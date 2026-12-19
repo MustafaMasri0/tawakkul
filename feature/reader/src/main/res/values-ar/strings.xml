@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_title">القرآن</string>
+    <string name="reader_open_hub">توكّل</string>
+    <string name="reader_open_contents">الفهرس</string>
+</resources>

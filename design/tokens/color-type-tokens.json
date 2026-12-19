@@ -1,0 +1,715 @@
+{
+ "version": "2026-12-19 r4 (contrast levels)",
+ "seeds": {
+  "skyTile": "#1F5FA8",
+  "shade": "#12263A",
+  "terracotta": "#D9653B",
+  "plaster": "#FFFFFF"
+ },
+ "paletteRecipe": {
+  "primary": "hue/chroma of Sky tile #1F5FA8 (HCT 260, 49)",
+  "secondary": "Shade hue 252, chroma 20",
+  "tertiary": "Terracotta #D9653B (HCT 37, 58)",
+  "neutral": "Shade hue 252, chroma 5",
+  "neutralVariant": "Shade hue 252, chroma 10",
+  "error": "M3 default",
+  "variant": "TONAL_SPOT, M3 2021 color spec"
+ },
+ "scheme": {
+  "light": {
+   "primary": "#1F5FA8",
+   "onPrimary": "#FFFFFF",
+   "primaryContainer": "#D5E3FF",
+   "onPrimaryContainer": "#004787",
+   "secondary": "#4E6075",
+   "onSecondary": "#FFFFFF",
+   "secondaryContainer": "#D1E4FE",
+   "onSecondaryContainer": "#36485D",
+   "tertiary": "#A33E16",
+   "onTertiary": "#FFFFFF",
+   "tertiaryContainer": "#FFDBCF",
+   "onTertiaryContainer": "#822700",
+   "error": "#BA1A1A",
+   "onError": "#FFFFFF",
+   "errorContainer": "#FFDAD6",
+   "onErrorContainer": "#93000A",
+   "background": "#F9F9FE",
+   "onBackground": "#191C1F",
+   "surface": "#F9F9FE",
+   "onSurface": "#191C1F",
+   "surfaceVariant": "#DDE3EE",
+   "onSurfaceVariant": "#414750",
+   "outline": "#717881",
+   "outlineVariant": "#C1C7D2",
+   "inverseSurface": "#2E3034",
+   "inverseOnSurface": "#F0F0F5",
+   "inversePrimary": "#A7C8FF",
+   "surfaceDim": "#D9DADE",
+   "surfaceBright": "#F9F9FE",
+   "surfaceContainerLowest": "#FFFFFF",
+   "surfaceContainerLow": "#F3F3F8",
+   "surfaceContainer": "#EDEDF2",
+   "surfaceContainerHigh": "#E7E8ED",
+   "surfaceContainerHighest": "#E1E2E7",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "dark": {
+   "primary": "#A7C8FF",
+   "onPrimary": "#003060",
+   "primaryContainer": "#004787",
+   "onPrimaryContainer": "#D5E3FF",
+   "secondary": "#B6C8E1",
+   "onSecondary": "#203245",
+   "secondaryContainer": "#36485D",
+   "onSecondaryContainer": "#D1E4FE",
+   "tertiary": "#FFB59C",
+   "onTertiary": "#5C1900",
+   "tertiaryContainer": "#822700",
+   "onTertiaryContainer": "#FFDBCF",
+   "error": "#FFB4AB",
+   "onError": "#690005",
+   "errorContainer": "#93000A",
+   "onErrorContainer": "#FFDAD6",
+   "background": "#111417",
+   "onBackground": "#E1E2E7",
+   "surface": "#111417",
+   "onSurface": "#E1E2E7",
+   "surfaceVariant": "#414750",
+   "onSurfaceVariant": "#C1C7D2",
+   "outline": "#8B919B",
+   "outlineVariant": "#414750",
+   "inverseSurface": "#E1E2E7",
+   "inverseOnSurface": "#2E3034",
+   "inversePrimary": "#1F5FA8",
+   "surfaceDim": "#111417",
+   "surfaceBright": "#37393D",
+   "surfaceContainerLowest": "#0C0E12",
+   "surfaceContainerLow": "#191C1F",
+   "surfaceContainer": "#1D2023",
+   "surfaceContainerHigh": "#282A2E",
+   "surfaceContainerHighest": "#333539",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "sepiaReaderOverrides": {
+   "background": "#FFF8F2",
+   "onBackground": "#221B0D",
+   "surface": "#FFF8F2",
+   "onSurface": "#221B0D",
+   "surfaceVariant": "#F5DFC0",
+   "onSurfaceVariant": "#53452E",
+   "outline": "#86755B",
+   "outlineVariant": "#D8C4A6",
+   "inverseSurface": "#372F20",
+   "inverseOnSurface": "#FEEFD8",
+   "surfaceDim": "#E6D8C2",
+   "surfaceBright": "#FFF8F2",
+   "surfaceContainerLowest": "#FFFFFF",
+   "surfaceContainerLow": "#FFF2DF",
+   "surfaceContainer": "#FBECD5",
+   "surfaceContainerHigh": "#F5E6D0",
+   "surfaceContainerHighest": "#EFE1CA"
+  },
+  "nightReaderOverrides": {
+   "background": "#000000",
+   "surface": "#000000",
+   "surfaceDim": "#000000",
+   "surfaceContainerLowest": "#000000",
+   "surfaceContainerLow": "#0B0D10",
+   "surfaceContainer": "#111417",
+   "surfaceContainerHigh": "#1B1E22",
+   "surfaceContainerHighest": "#25282C",
+   "surfaceBright": "#2A2D31"
+  },
+  "lightMedium": {
+   "primary": "#00366A",
+   "onPrimary": "#FFFFFF",
+   "primaryContainer": "#336EB8",
+   "onPrimaryContainer": "#FFFFFF",
+   "secondary": "#26374B",
+   "onSecondary": "#FFFFFF",
+   "secondaryContainer": "#5D6F85",
+   "onSecondaryContainer": "#FFFFFF",
+   "tertiary": "#661D00",
+   "onTertiary": "#FFFFFF",
+   "tertiaryContainer": "#B74C24",
+   "onTertiaryContainer": "#FFFFFF",
+   "error": "#740006",
+   "onError": "#FFFFFF",
+   "errorContainer": "#CF2C27",
+   "onErrorContainer": "#FFFFFF",
+   "background": "#F9F9FE",
+   "onBackground": "#191C1F",
+   "surface": "#F9F9FE",
+   "onSurface": "#0F1115",
+   "surfaceVariant": "#DDE3EE",
+   "onSurfaceVariant": "#30373F",
+   "outline": "#4C535C",
+   "outlineVariant": "#676E77",
+   "inverseSurface": "#2E3034",
+   "inverseOnSurface": "#F0F0F5",
+   "inversePrimary": "#A7C8FF",
+   "surfaceDim": "#C5C6CB",
+   "surfaceBright": "#F9F9FE",
+   "surfaceContainerLowest": "#FFFFFF",
+   "surfaceContainerLow": "#F3F3F8",
+   "surfaceContainer": "#E7E8ED",
+   "surfaceContainerHigh": "#DCDCE1",
+   "surfaceContainerHighest": "#D0D1D6",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "darkMedium": {
+   "primary": "#CBDDFF",
+   "onPrimary": "#00264D",
+   "primaryContainer": "#5C92DE",
+   "onPrimaryContainer": "#000000",
+   "secondary": "#CBDEF7",
+   "onSecondary": "#14273A",
+   "secondaryContainer": "#8092AA",
+   "onSecondaryContainer": "#000000",
+   "tertiary": "#FFD3C5",
+   "onTertiary": "#4A1200",
+   "tertiaryContainer": "#E56E43",
+   "onTertiaryContainer": "#000000",
+   "error": "#FFD2CC",
+   "onError": "#540003",
+   "errorContainer": "#FF5449",
+   "onErrorContainer": "#000000",
+   "background": "#111417",
+   "onBackground": "#E1E2E7",
+   "surface": "#111417",
+   "onSurface": "#FFFFFF",
+   "surfaceVariant": "#414750",
+   "onSurfaceVariant": "#D6DDE8",
+   "outline": "#ACB2BD",
+   "outlineVariant": "#8A919B",
+   "inverseSurface": "#E1E2E7",
+   "inverseOnSurface": "#282A2E",
+   "inversePrimary": "#004889",
+   "surfaceDim": "#111417",
+   "surfaceBright": "#424448",
+   "surfaceContainerLowest": "#06080A",
+   "surfaceContainerLow": "#1B1E21",
+   "surfaceContainer": "#26282C",
+   "surfaceContainerHigh": "#303336",
+   "surfaceContainerHighest": "#3B3E42",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "lightHigh": {
+   "primary": "#002C58",
+   "onPrimary": "#FFFFFF",
+   "primaryContainer": "#00498C",
+   "onPrimaryContainer": "#FFFFFF",
+   "secondary": "#1B2D41",
+   "onSecondary": "#FFFFFF",
+   "secondaryContainer": "#394B5F",
+   "onSecondaryContainer": "#FFFFFF",
+   "tertiary": "#551600",
+   "onTertiary": "#FFFFFF",
+   "tertiaryContainer": "#862901",
+   "onTertiaryContainer": "#FFFFFF",
+   "error": "#600004",
+   "onError": "#FFFFFF",
+   "errorContainer": "#98000A",
+   "onErrorContainer": "#FFFFFF",
+   "background": "#F9F9FE",
+   "onBackground": "#191C1F",
+   "surface": "#F9F9FE",
+   "onSurface": "#000000",
+   "surfaceVariant": "#DDE3EE",
+   "onSurfaceVariant": "#000000",
+   "outline": "#262D35",
+   "outlineVariant": "#434A53",
+   "inverseSurface": "#2E3034",
+   "inverseOnSurface": "#FFFFFF",
+   "inversePrimary": "#A7C8FF",
+   "surfaceDim": "#B7B8BD",
+   "surfaceBright": "#F9F9FE",
+   "surfaceContainerLowest": "#FFFFFF",
+   "surfaceContainerLow": "#F0F0F5",
+   "surfaceContainer": "#E1E2E7",
+   "surfaceContainerHigh": "#D3D4D9",
+   "surfaceContainerHighest": "#C5C6CB",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "darkHigh": {
+   "primary": "#EAF0FF",
+   "onPrimary": "#000000",
+   "primaryContainer": "#A0C4FF",
+   "onPrimaryContainer": "#000B1E",
+   "secondary": "#E8F1FF",
+   "onSecondary": "#000000",
+   "secondaryContainer": "#B2C4DD",
+   "onSecondaryContainer": "#000C1B",
+   "tertiary": "#FFECE6",
+   "onTertiary": "#000000",
+   "tertiaryContainer": "#FFAF95",
+   "onTertiaryContainer": "#1D0400",
+   "error": "#FFECE9",
+   "onError": "#000000",
+   "errorContainer": "#FFAEA4",
+   "onErrorContainer": "#220001",
+   "background": "#111417",
+   "onBackground": "#E1E2E7",
+   "surface": "#111417",
+   "onSurface": "#FFFFFF",
+   "surfaceVariant": "#414750",
+   "onSurfaceVariant": "#FFFFFF",
+   "outline": "#EAF0FC",
+   "outlineVariant": "#BDC3CE",
+   "inverseSurface": "#E1E2E7",
+   "inverseOnSurface": "#000000",
+   "inversePrimary": "#004889",
+   "surfaceDim": "#111417",
+   "surfaceBright": "#4E5054",
+   "surfaceContainerLowest": "#000000",
+   "surfaceContainerLow": "#1D2023",
+   "surfaceContainer": "#2E3034",
+   "surfaceContainerHigh": "#393B3F",
+   "surfaceContainerHighest": "#45474B",
+   "scrim": "#000000",
+   "shadow": "#000000"
+  },
+  "contrastLevels": {
+   "standard": "light, dark (contrastLevel 0)",
+   "medium": "lightMedium, darkMedium (0.5)",
+   "high": "lightHigh, darkHigh (1.0)",
+   "note": "Follow Android UiModeManager contrast setting (API 34+). Mushaf page palettes and reader overrides are unchanged by contrast level."
+  }
+ },
+ "tones": {
+  "primary": {
+   "0": "#000000",
+   "10": "#001C3B",
+   "20": "#003060",
+   "30": "#004787",
+   "40": "#1F5FA8",
+   "50": "#3F78C3",
+   "60": "#5C92DE",
+   "70": "#78ADFB",
+   "80": "#A7C8FF",
+   "90": "#D5E3FF",
+   "95": "#EBF1FF",
+   "98": "#F9F9FF",
+   "99": "#FDFBFF",
+   "100": "#FFFFFF"
+  },
+  "secondary": {
+   "0": "#000000",
+   "10": "#091D2F",
+   "20": "#203245",
+   "30": "#36485D",
+   "40": "#4E6075",
+   "50": "#67798F",
+   "60": "#8092AA",
+   "70": "#9AADC5",
+   "80": "#B6C8E1",
+   "90": "#D1E4FE",
+   "95": "#E9F1FF",
+   "98": "#F8F9FF",
+   "99": "#FDFCFF",
+   "100": "#FFFFFF"
+  },
+  "tertiary": {
+   "0": "#000000",
+   "10": "#390C00",
+   "20": "#5C1900",
+   "30": "#822700",
+   "40": "#A33E16",
+   "50": "#C4552D",
+   "60": "#E56E43",
+   "70": "#FF8B63",
+   "80": "#FFB59C",
+   "90": "#FFDBCF",
+   "95": "#FFEDE8",
+   "98": "#FFF8F6",
+   "99": "#FFFBFF",
+   "100": "#FFFFFF"
+  },
+  "neutral": {
+   "0": "#000000",
+   "10": "#191C1F",
+   "20": "#2E3034",
+   "30": "#45474B",
+   "40": "#5C5E62",
+   "50": "#75777B",
+   "60": "#8F9195",
+   "70": "#AAABB0",
+   "80": "#C5C6CB",
+   "90": "#E1E2E7",
+   "95": "#F0F0F5",
+   "98": "#F9F9FE",
+   "99": "#FDFCFF",
+   "100": "#FFFFFF"
+  },
+  "neutralVariant": {
+   "0": "#000000",
+   "10": "#161C24",
+   "20": "#2A3139",
+   "30": "#414750",
+   "40": "#585F68",
+   "50": "#717881",
+   "60": "#8B919B",
+   "70": "#A5ACB6",
+   "80": "#C1C7D2",
+   "90": "#DDE3EE",
+   "95": "#EBF1FC",
+   "98": "#F8F9FF",
+   "99": "#FDFCFF",
+   "100": "#FFFFFF"
+  }
+ },
+ "mushafPage": {
+  "light": {
+   "paper": "#FFFEFB",
+   "ink": "#1B1B1B",
+   "frame": "#5C6470"
+  },
+  "sepia": {
+   "paper": "#F3E9D2",
+   "ink": "#33291C",
+   "frame": "#6E5E45"
+  },
+  "night": {
+   "paper": "#000000",
+   "ink": "#DCD6C8",
+   "frame": "#9AA3AE"
+  }
+ },
+ "highlights": {
+  "sky": {
+   "light": "#D5E3FF",
+   "sepia": "#B9D3FF",
+   "night": "#2D486D"
+  },
+  "terracotta": {
+   "light": "#FFDBD0",
+   "sepia": "#FFC4B1",
+   "night": "#6C3927"
+  },
+  "sage": {
+   "light": "#C3EFAD",
+   "sepia": "#AEDF97",
+   "night": "#314E26"
+  },
+  "saffron": {
+   "light": "#FFDEA0",
+   "sepia": "#F9CB6A",
+   "night": "#5B4308"
+  },
+  "rose": {
+   "light": "#FFD9E2",
+   "sepia": "#FFC1D2",
+   "night": "#6A3748"
+  }
+ },
+ "tajweedToneMap": {
+  "red": {
+   "light": "#D02029",
+   "sepia": "#C51523",
+   "night": "#FF928B"
+  },
+  "green": {
+   "light": "#007C34",
+   "sepia": "#007330",
+   "night": "#54C76D"
+  },
+  "blue": {
+   "light": "#3262DB",
+   "sepia": "#285AD3",
+   "night": "#95AEFF"
+  },
+  "gray": {
+   "light": "#656B71",
+   "sepia": "#5E6469",
+   "night": "#ABB1B7"
+  },
+  "orange": {
+   "light": "#A75400",
+   "sepia": "#9C4E00",
+   "night": "#FF9645"
+  }
+ },
+ "verseFocus": {
+  "light": "#D5E3FF",
+  "sepia": "#B9D3FF",
+  "night": "#2D486D"
+ },
+ "dynamicColor": {
+  "default": "off",
+  "follows": "app chrome only",
+  "neverTinted": [
+   "Mushaf page",
+   "highlights",
+   "tajweed",
+   "verse focus",
+   "app icon artwork"
+  ]
+ },
+ "typefaces": {
+  "ui": {
+   "family": "Rubik",
+   "license": "SIL OFL 1.1, no reserved font name",
+   "axes": {
+    "wght": [
+     300,
+     900
+    ]
+   },
+   "weights": [
+    400,
+    500,
+    600,
+    700
+   ],
+   "scripts": [
+    "arabic",
+    "latin",
+    "latin-ext",
+    "hebrew",
+    "cyrillic"
+   ],
+   "status": "chosen by Mustafa 2026-12-19",
+   "note": "Add ḥ ṣ ḍ ṭ ẓ ʿ ʾ (composites + modifier letters) to the bundled Rubik for transliteration; ﷺ comes from Amiri"
+  },
+  "reading": {
+   "family": "Amiri",
+   "license": "SIL OFL 1.1",
+   "weights": [
+    400,
+    700
+   ],
+   "use": "vocalized adhkar, du’a, hadith, tafsir; also the ﷺ glyph"
+  },
+  "displayArabic": {
+   "family": "Rubik",
+   "weights": [
+    600,
+    700
+   ],
+   "status": "chosen 2026-12-19: headings use the interface family, no separate display face"
+  }
+ },
+ "typeScale": {
+  "latin": {
+   "displayLarge": {
+    "font": "Rubik",
+    "size": 57,
+    "line": 64,
+    "weight": 400
+   },
+   "displayMedium": {
+    "font": "Rubik",
+    "size": 45,
+    "line": 52,
+    "weight": 400
+   },
+   "displaySmall": {
+    "font": "Rubik",
+    "size": 36,
+    "line": 44,
+    "weight": 400
+   },
+   "headlineLarge": {
+    "font": "Rubik",
+    "size": 32,
+    "line": 40,
+    "weight": 400
+   },
+   "headlineMedium": {
+    "font": "Rubik",
+    "size": 28,
+    "line": 36,
+    "weight": 400
+   },
+   "headlineSmall": {
+    "font": "Rubik",
+    "size": 24,
+    "line": 32,
+    "weight": 400
+   },
+   "titleLarge": {
+    "font": "Rubik",
+    "size": 22,
+    "line": 28,
+    "weight": 400
+   },
+   "titleMedium": {
+    "font": "Rubik",
+    "size": 16,
+    "line": 24,
+    "weight": 500
+   },
+   "titleSmall": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 20,
+    "weight": 500
+   },
+   "bodyLarge": {
+    "font": "Rubik",
+    "size": 16,
+    "line": 24,
+    "weight": 400
+   },
+   "bodyMedium": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 20,
+    "weight": 400
+   },
+   "bodySmall": {
+    "font": "Rubik",
+    "size": 12,
+    "line": 16,
+    "weight": 400
+   },
+   "labelLarge": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 20,
+    "weight": 500
+   },
+   "labelMedium": {
+    "font": "Rubik",
+    "size": 12,
+    "line": 16,
+    "weight": 500
+   },
+   "labelSmall": {
+    "font": "Rubik",
+    "size": 11,
+    "line": 16,
+    "weight": 500
+   }
+  },
+  "arabic": {
+   "displayLarge": {
+    "font": "Rubik",
+    "size": 57,
+    "line": 80,
+    "weight": 600
+   },
+   "displayMedium": {
+    "font": "Rubik",
+    "size": 45,
+    "line": 64,
+    "weight": 600
+   },
+   "displaySmall": {
+    "font": "Rubik",
+    "size": 36,
+    "line": 52,
+    "weight": 600
+   },
+   "headlineLarge": {
+    "font": "Rubik",
+    "size": 32,
+    "line": 48,
+    "weight": 500
+   },
+   "headlineMedium": {
+    "font": "Rubik",
+    "size": 28,
+    "line": 42,
+    "weight": 500
+   },
+   "headlineSmall": {
+    "font": "Rubik",
+    "size": 24,
+    "line": 36,
+    "weight": 500
+   },
+   "titleLarge": {
+    "font": "Rubik",
+    "size": 22,
+    "line": 34,
+    "weight": 500
+   },
+   "titleMedium": {
+    "font": "Rubik",
+    "size": 16,
+    "line": 26,
+    "weight": 500
+   },
+   "titleSmall": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 22,
+    "weight": 500
+   },
+   "bodyLarge": {
+    "font": "Rubik",
+    "size": 16,
+    "line": 28,
+    "weight": 400
+   },
+   "bodyMedium": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 24,
+    "weight": 400
+   },
+   "bodySmall": {
+    "font": "Rubik",
+    "size": 13,
+    "line": 20,
+    "weight": 400
+   },
+   "labelLarge": {
+    "font": "Rubik",
+    "size": 14,
+    "line": 22,
+    "weight": 500
+   },
+   "labelMedium": {
+    "font": "Rubik",
+    "size": 13,
+    "line": 20,
+    "weight": 500
+   },
+   "labelSmall": {
+    "font": "Rubik",
+    "size": 12,
+    "line": 18,
+    "weight": 500
+   }
+  },
+  "emphasized": "+100 weight on the same style",
+  "reading": {
+   "adhkarArabic": {
+    "font": "Amiri",
+    "size": 24,
+    "line": 48,
+    "weight": 400,
+    "userScale": [
+     20,
+     36
+    ]
+   },
+   "longArabic (tafsir, hadith)": {
+    "font": "Amiri",
+    "size": 19,
+    "line": 36,
+    "weight": 400
+   },
+   "translation": {
+    "font": "Rubik",
+    "size": 17,
+    "line": 28,
+    "weight": 400
+   },
+   "transliteration": {
+    "font": "Rubik",
+    "size": 15,
+    "line": 24,
+    "weight": 400,
+    "color": "onSurfaceVariant"
+   }
+  }
+ }
+}

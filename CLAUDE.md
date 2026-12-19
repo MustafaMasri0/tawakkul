@@ -1,0 +1,35 @@
+# Tawakkul
+
+Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expressive, Arabic and English (RTL).
+
+## Build
+
+- `./gradlew assembleDebug`
+- `./gradlew ktlintCheck detekt lint test` runs everything CI runs. `./gradlew ktlintFormat` fixes formatting.
+- Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.
+
+## Structure
+
+- `app`: activity, Navigation 3 host, wiring only.
+- `feature:*`: one module per feature, depends only on `core:*`. Each exposes an `EntryProviderScope<NavKey>.xEntry(...)` function.
+- `core:navigation`: every route key. `core:designsystem`: theme, fonts, the 4 custom components. `core:model`: pure Kotlin types such as `VerseKey`.
+- `build-logic`: convention plugins (`tawakkul.android.application`, `.library`, `.compose`, `.feature`, `tawakkul.hilt`, `tawakkul.jvm.library`). Versions only in `gradle/libs.versions.toml`.
+
+## Rules
+
+- No hard-coded strings, colors, dimensions or text styles. Every string has English and Arabic.
+- start/end, never left/right.
+- Stock Material 3 components; custom ones only where the design system defines them. Use the material-3 skill for any Material work.
+- Stateless composables with `Modifier` as first optional parameter. One immutable `UiState` `StateFlow` per ViewModel.
+- Fakes from `core:testing`, not mocking libraries.
+- Almost no code comments. Run the no-comments skill after every implementation.
+
+## Agent skills
+
+### Issue tracker
+
+Specs and issues are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

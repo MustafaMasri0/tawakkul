@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.tawakkul.android.library)
+    alias(libs.plugins.tawakkul.android.compose)
+}
+
+android {
+    androidResources.enable = true
+}
+
+dependencies {
+    api(libs.androidx.compose.foundation)
+    api(libs.androidx.compose.material3)
+    api(libs.androidx.compose.ui)
+}

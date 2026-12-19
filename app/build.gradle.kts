@@ -1,0 +1,50 @@
+plugins {
+    alias(libs.plugins.tawakkul.android.application)
+    alias(libs.plugins.tawakkul.android.compose)
+    alias(libs.plugins.tawakkul.hilt)
+}
+
+android {
+    namespace = "app.tawakkul"
+
+    defaultConfig {
+        applicationId = "app.tawakkul"
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        generateLocaleConfig = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+}
+
+dependencies {
+    implementation(projects.core.designsystem)
+    implementation(projects.core.navigation)
+    implementation(projects.feature.adhkar)
+    implementation(projects.feature.calendar)
+    implementation(projects.feature.contentsSearch)
+    implementation(projects.feature.hub)
+    implementation(projects.feature.names)
+    implementation(projects.feature.onboarding)
+    implementation(projects.feature.prayer)
+    implementation(projects.feature.reader)
+    implementation(projects.feature.settings)
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+}

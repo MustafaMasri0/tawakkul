@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contentssearch_contents_title">Contents</string>
+    <string name="contentssearch_search_title">Search</string>
+</resources>

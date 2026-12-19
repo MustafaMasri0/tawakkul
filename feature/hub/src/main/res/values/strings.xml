@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_title">Tawakkul</string>
+    <string name="hub_prayer">Prayer times</string>
+    <string name="hub_adhkar">Adhkar</string>
+    <string name="hub_qibla">Qibla</string>
+    <string name="hub_names">Names of Allah</string>
+    <string name="hub_calendar">Hijri calendar</string>
+    <string name="hub_settings">Settings</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_title">توكّل</string>
+    <string name="hub_prayer">مواقيت الصلاة</string>
+    <string name="hub_adhkar">الأذكار</string>
+    <string name="hub_qibla">القبلة</string>
+    <string name="hub_names">أسماء الله الحسنى</string>
+    <string name="hub_calendar">التقويم الهجري</string>
+    <string name="hub_settings">الإعدادات</string>
+</resources>
