@@ -16,6 +16,22 @@ _Avoid_: Mushaf type, Quran version
 One page of a **mushaf edition**. Each edition maps its pages to **verse keys**.
 _Avoid_: Sheet, screen
 
+**Page font**:
+The font made for one **page** of a **mushaf edition**, whose glyphs are the words of that page. Every verse shown anywhere in the app is drawn in its page's font.
+_Avoid_: Quran font, glyph font
+
+**Reading view**:
+One way of showing the Quran in the reader: Mushaf (whole printed **pages**), Flowing (the words reflowing at any size) or Verse by verse (each verse with its translation).
+_Avoid_: Mode, layout, display type
+
+**Reading position**:
+The **verse key** where the person last read, which the reader reopens on in any **reading view**.
+_Avoid_: Last page, progress, resume point
+
+**Bookmark**:
+A saved **verse key** the person chose to come back to, either for a whole **page** (its first verse) or for one verse.
+_Avoid_: Favourite, saved page, marker
+
 ## Daily rhythm
 
 **Moment**:
