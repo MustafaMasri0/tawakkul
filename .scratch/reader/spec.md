@@ -127,8 +127,6 @@ The reader opens straight onto the **page** the person was last reading. Every p
 - Tablet and foldables pick layouts by window size class, not device type; tabletop posture gets nothing special. The side panel is a Navigation 3 scene showing one feature at a time.
 - Accessibility: each verse is one semantics node with its Unicode text and verse number, and Bookmark/Copy/Share as custom actions. The mushaf page ignores font scale; chrome follows it.
 
-- Technical outline (shared with Mustafa): Room for both databases; Proto DataStore for reading settings; `QuranRepository`, `PageFontCache` (about five pages warm) and `ResourceRepository` in `core:quran`; one `ReaderUiState` from `ReaderViewModel` combining repository and settings flows. Pages use a right-to-left `HorizontalPager` (a `LazyColumn` in landscape phone); each line is measured once with `TextMeasurer` in its page font and drawn on a `Canvas`, which also yields word rectangles for hit testing and tints. Task 2 starts with a spike proving smooth page turns on a low-end emulator profile. No new libraries.
-
 ## Testing Decisions
 
 - Test external behaviour only: what the reader shows and saves, not how it computes it.
