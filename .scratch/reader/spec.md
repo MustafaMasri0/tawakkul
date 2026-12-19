@@ -120,6 +120,7 @@ The reader opens straight onto the **page** the person was last reading. Every p
 - Progress text counts mushaf pages to the end of the current surah in every view.
 - Bookmarks: one table in the user DB; a bookmark is a verse key with a kind (page or verse) and a created time. The toolbar Bookmark toggles a page bookmark keyed to the page's first verse. Unlimited, no folders. Saved lists them newest first.
 - Verse actions in slice 2: Bookmark, Copy, Share as text. Format: ﴿text﴾ [Surah name s:a], translation appended in Verse by verse, multiple verses joined into one block. Other actions are added by their features.
+- The live pill frame is built in slice 1: the split button beside the Tawakkul button, driven by a single live-state input that later features (prayer times, audio, adhkar) supply. With no live state only the Tawakkul button shows.
 - Toolbar shows only working actions: Bookmark and the Tawakkul button until audio and prayer times exist; Play and the live pill states arrive with those features.
 - Reading settings (view, page colour Automatic/Light/Sepia/Night, text size 24–48, line spacing, page numbers, keep screen on, volume keys turn pages) are one global set in DataStore. Sepia uses its own warm highlight colours from the generated theme.
 - Built-in translations for Verse by verse: Saheeh International (English) and Tafsir Al-Muyassar (Arabic), as pre-installed resource files. The Saheeh International license must be confirmed before release.
