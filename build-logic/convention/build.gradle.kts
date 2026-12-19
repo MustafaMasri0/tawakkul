@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "app.tawakkul.buildlogic"
+group = "com.tawakkul.buildlogic"
 
 java {
     toolchain {

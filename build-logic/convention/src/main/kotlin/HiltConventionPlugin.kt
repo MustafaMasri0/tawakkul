@@ -1,5 +1,5 @@
-import app.tawakkul.buildlogic.libs
-import app.tawakkul.buildlogic.library
+import com.tawakkul.buildlogic.libs
+import com.tawakkul.buildlogic.library
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies

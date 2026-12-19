@@ -1,8 +1,8 @@
-import app.tawakkul.buildlogic.configureCodeQuality
-import app.tawakkul.buildlogic.configureKotlinAndroid
-import app.tawakkul.buildlogic.libs
-import app.tawakkul.buildlogic.namespaceFromPath
-import app.tawakkul.buildlogic.version
+import com.tawakkul.buildlogic.configureCodeQuality
+import com.tawakkul.buildlogic.configureKotlinAndroid
+import com.tawakkul.buildlogic.libs
+import com.tawakkul.buildlogic.namespaceFromPath
+import com.tawakkul.buildlogic.version
 import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project

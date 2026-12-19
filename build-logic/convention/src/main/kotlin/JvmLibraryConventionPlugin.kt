@@ -1,6 +1,6 @@
-import app.tawakkul.buildlogic.JAVA_VERSION
-import app.tawakkul.buildlogic.configureCodeQuality
-import app.tawakkul.buildlogic.configureKotlin
+import com.tawakkul.buildlogic.JAVA_VERSION
+import com.tawakkul.buildlogic.configureCodeQuality
+import com.tawakkul.buildlogic.configureKotlin
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension

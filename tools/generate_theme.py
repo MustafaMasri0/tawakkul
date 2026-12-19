@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKENS = ROOT / "design/tokens/color-type-tokens.json"
-OUT = ROOT / "core/designsystem/src/main/kotlin/app/tawakkul/core/designsystem/theme"
+OUT = ROOT / "core/designsystem/src/main/kotlin/com/tawakkul/core/designsystem/theme"
 
 ROLES = [
     "primary", "onPrimary", "primaryContainer", "onPrimaryContainer",
@@ -80,7 +80,7 @@ def typography_block(name, scale):
 
 def main():
     tokens = json.loads(TOKENS.read_text())
-    header = "package app.tawakkul.core.designsystem.theme\n\n"
+    header = "package com.tawakkul.core.designsystem.theme\n\n"
     schemes = (
         header
         + "import androidx.compose.material3.darkColorScheme\n"
