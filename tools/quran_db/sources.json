@@ -1,0 +1,17 @@
+{
+  "layout_text_metadata": {
+    "repo": "https://github.com/TarteelAI/quran-assets",
+    "commit": "a5284b17034d36567e4a4bac982a17ba56837448",
+    "paths": ["pages", "metadata", "text/quran-uthmani.json", "translations/tanzil/en-sahih.json", "translations/tanzil/ar-muyassar.json"]
+  },
+  "page_fonts": {
+    "repo": "https://github.com/quran/quran.com-frontend-next",
+    "commit": "4e2473e7fc659554f493234833f2466146a0c5b4",
+    "paths": ["public/fonts/quran/hafs/v1/ttf", "public/fonts/quran/surah-names/v1/sura_names.ttf"]
+  },
+  "basmala_font": {
+    "repo": "https://github.com/mustafa0x/qpc-fonts",
+    "commit": "8a4f39d563ea69c994416a1692827e38156c548d",
+    "paths": ["mushaf/QCF_BSML.TTF"]
+  }
+}

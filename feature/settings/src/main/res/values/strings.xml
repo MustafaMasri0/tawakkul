@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_settings_title">Settings</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_credit_mushaf_title">Mushaf fonts</string>
+    <string name="settings_credit_mushaf_detail">The Madani mushaf pages, surah names and basmala are drawn in the fonts of the King Fahd Glorious Qur\'an Printing Complex (KFGQPC), Madinah. They are included unchanged and are not for sale.</string>
+    <string name="settings_credit_data_title">Quran text and layout</string>
+    <string name="settings_credit_data_detail">Page layout and surah names from the Quranic Universal Library by Tarteel and Quran.com. Uthmani text and Quran metadata from Tanzil.net.</string>
+    <string name="settings_credit_translations_title">Translation and tafsir</string>
+    <string name="settings_credit_translations_detail">Saheeh International translation. Al-Tafsir Al-Muyassar by the King Fahd Glorious Qur\'an Printing Complex.</string>
 </resources>

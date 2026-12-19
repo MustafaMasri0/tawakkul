@@ -1,0 +1,81 @@
+package com.tawakkul.core.quran
+
+import com.tawakkul.core.database.dao.QuranDao
+import com.tawakkul.core.database.model.PageLineEntity
+import com.tawakkul.core.database.model.SurahEntity
+import com.tawakkul.core.database.model.VerseEntity
+import com.tawakkul.core.database.model.WordWithVerse
+import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.QuranPage
+import com.tawakkul.core.model.Revelation
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.Verse
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.Word
+import javax.inject.Inject
+
+internal class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : QuranRepository {
+    override suspend fun page(number: Int, edition: MushafEdition): QuranPage {
+        require(number in edition.pages) { "page $number is outside ${edition.pages}" }
+        val lines = dao.pageLines(edition.id, number)
+        val firstWord = lines.mapNotNull(PageLineEntity::firstWord).minOrNull()
+        val lastWord = lines.mapNotNull(PageLineEntity::lastWord).maxOrNull()
+        val words = if (firstWord == null || lastWord == null) emptyList() else dao.words(firstWord, lastWord)
+        return QuranPage(edition = edition, number = number, lines = lines.map { it.toPageLine(words) })
+    }
+
+    override suspend fun verse(key: VerseKey, edition: MushafEdition): Verse? =
+        dao.verse(key.surah, key.ayah)?.toVerse()
+
+    override suspend fun surahs(): List<Surah> = dao.surahs().map(SurahEntity::toSurah)
+}
+
+private fun PageLineEntity.toPageLine(pageWords: List<WordWithVerse>): PageLine {
+    val first = firstWord
+    val last = lastWord
+    return when (type) {
+        "surah_name" -> PageLine.SurahName(number = line, surah = surah)
+
+        "basmala" -> PageLine.Basmala(number = line, surah = surah)
+
+        "verse" -> PageLine.Verses(
+            number = line,
+            surah = surah,
+            centered = centered,
+            words = if (first == null || last == null) {
+                emptyList()
+            } else {
+                pageWords.filter { it.id in first..last }.map(WordWithVerse::toWord)
+            },
+        )
+
+        else -> error("unknown line type $type")
+    }
+}
+
+private fun WordWithVerse.toWord() = Word(
+    id = id,
+    verse = VerseKey(surah, ayah),
+    position = position,
+    glyph = glyph,
+    isVerseEnd = isVerseEnd,
+)
+
+private fun VerseEntity.toVerse() = Verse(
+    key = VerseKey(surah, ayah),
+    page = page,
+    juz = juz,
+    hizbQuarter = hizbQuarter,
+    textUthmani = textUthmani,
+)
+
+private fun SurahEntity.toSurah() = Surah(
+    number = number,
+    nameArabic = nameAr,
+    nameEnglish = nameEn,
+    meaning = meaning,
+    verseCount = verseCount,
+    revelation = Revelation.valueOf(revelation),
+    firstPage = firstPage,
+)
