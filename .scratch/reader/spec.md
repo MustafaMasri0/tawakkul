@@ -99,6 +99,18 @@ The reader opens straight onto the **page** the person was last reading. Every p
 
 - Modules: `feature:reader` (screen, view models, Aa sheet, verse sheet), `core:quran` (Quran content repository, V1 page model, font loading, page rendering composables), `core:database` (prebuilt read-only Quran DB plus the user DB), `core:datastore` (reading settings), `core:model` (verse key, mushaf edition, page and line types), `feature:contents-search` (Saved tab in slice 2). `app` wires the adaptive scenes for slice 4. No feature depends on another feature; cross-feature jumps go through route keys in `core:navigation`.
 - Quran content source: QUL (qul.tarteel.ai): the Madani 604-page V1 layout (lines with type ayah / surah name / basmala and the word glyph codes on each line), the 604 V1 page fonts, the surah-name font and the basmala glyphs, the Unicode Uthmani Hafs text per verse, surah and juz/hizb metadata. KFGQPC is credited in Settings › About; fonts ship unmodified (see ADR 0007).
+- Quran database shape (agreed with Mustafa; read-only, opened by Room from assets):
+
+  ```
+  edition    id, name, page_count
+  surah      number, name_ar, name_en, meaning, verse_count, revelation, first_page
+  verse      id 1–6236, surah, ayah, page, juz, hizb_quarter, text_uthmani
+  word       id, verse_id, position, glyph, is_verse_end
+  page_line  edition, page, line 1–15, type (verse | surah_name | basmala), centered, first_word, last_word, surah
+  ```
+
+  `glyph` is the word's V1 code, shown only in its page font; the verse-number marker is its own word so it can be tapped. `page_line` mirrors QUL's layout rows. A page is drawn by loading its 15 lines with their words (each word knows its verse key), loading that page's font, and drawing each line as one glyph run fitted to the page width or centred; surah-name lines use the KFGQPC surah-name font and basmala lines its basmala glyph. Word positions on screen drive long-press hit testing and verse tinting.
+- Translations and tafsirs are never stored in the Quran database (ADR 0008). Each is its own small read-only SQLite file with one shape, `info(id, name, language, author, type translation|tafsir, version)` and `entry(from_verse, to_verse, text)`; translations have one entry per verse, tafsir entries may span verses. An installed-resources list records what is present and its version. The built-in Saheeh International and Muyassar ship as pre-installed files in the same format. Downloaded files are not in Auto Backup.
 - A script in `tools/` turns the QUL exports into the read-only Quran database. Its output is committed and its build is reproducible; a test checks it against the source counts (6,236 verses, 604 pages, 15 lines per page except the opening pages).
 - All 604 page fonts are bundled. Measure the size impact before slice 1 merges and record it in ADR 0007.
 - Every stored and saved location is a verse key plus mushaf edition id, never a page (ADR 0002). Only the Madani V1 edition ships; other editions later arrive as downloads without touching user data.
@@ -110,7 +122,7 @@ The reader opens straight onto the **page** the person was last reading. Every p
 - Verse actions in slice 2: Bookmark, Copy, Share as text. Format: ﴿text﴾ [Surah name s:a], translation appended in Verse by verse, multiple verses joined into one block. Other actions are added by their features.
 - Toolbar shows only working actions: Bookmark and the Tawakkul button until audio and prayer times exist; Play and the live pill states arrive with those features.
 - Reading settings (view, page colour Automatic/Light/Sepia/Night, text size 24–48, line spacing, page numbers, keep screen on, volume keys turn pages) are one global set in DataStore. Sepia uses its own warm highlight colours from the generated theme.
-- Built-in translations for Verse by verse: Saheeh International (English) and Tafsir Al-Muyassar (Arabic). The Saheeh International license must be confirmed before release.
+- Built-in translations for Verse by verse: Saheeh International (English) and Tafsir Al-Muyassar (Arabic), as pre-installed resource files. The Saheeh International license must be confirmed before release.
 - Tablet and foldables pick layouts by window size class, not device type; tabletop posture gets nothing special. The side panel is a Navigation 3 scene showing one feature at a time.
 - Accessibility: each verse is one semantics node with its Unicode text and verse number, and Bookmark/Copy/Share as custom actions. The mushaf page ignores font scale; chrome follows it.
 
