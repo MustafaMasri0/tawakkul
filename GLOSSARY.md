@@ -32,6 +32,14 @@ _Avoid_: Last page, progress, resume point
 A saved **verse key** the person chose to come back to, either for a whole **page** (its first verse) or for one verse.
 _Avoid_: Favourite, saved page, marker
 
+**Jump**:
+Opening the reader somewhere other than the **reading position**, from Contents, search, a **bookmark** or another feature. A jump offers a way back and leaves the **reading position** unchanged until the person turns a **page**.
+_Avoid_: Navigate, go to, deep link
+
+**Recent place**:
+A **reading position** the person had when a **jump** took them elsewhere. The last five are kept so they can return.
+_Avoid_: History, recent page, last read
+
 ## Daily rhythm
 
 **Moment**:
