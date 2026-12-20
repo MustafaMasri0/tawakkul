@@ -1,0 +1,21 @@
+package com.tawakkul.core.designsystem.component
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
+import java.text.NumberFormat
+import java.util.Locale
+
+private val ArabicDigits: Locale = Locale.forLanguageTag("ar-u-nu-arab")
+
+fun formatNumber(value: Int, locale: Locale): String {
+    val format = NumberFormat.getIntegerInstance(if (locale.language == ArabicDigits.language) ArabicDigits else locale)
+    format.isGroupingUsed = false
+    return format.format(value)
+}
+
+fun formatArabicNumber(value: Int): String = formatNumber(value, ArabicDigits)
+
+@Composable
+@ReadOnlyComposable
+fun localizedNumber(value: Int): String = formatNumber(value, LocalConfiguration.current.locales[0])

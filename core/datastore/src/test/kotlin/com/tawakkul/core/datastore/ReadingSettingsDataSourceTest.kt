@@ -1,0 +1,42 @@
+package com.tawakkul.core.datastore
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.tawakkul.core.model.PageColour
+import com.tawakkul.core.model.ReadingSettings
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ReadingSettingsDataSourceTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun startsWithTheDefaults() = runTest {
+        assertEquals(ReadingSettings(), dataSource().settings.first())
+    }
+
+    @Test
+    fun keepsEachSettingItWasGiven() = runTest {
+        val dataSource = dataSource()
+
+        dataSource.setPageColour(PageColour.Sepia)
+        dataSource.setKeepScreenOn(false)
+        dataSource.setVolumeKeysTurnPages(true)
+
+        assertEquals(
+            ReadingSettings(pageColour = PageColour.Sepia, keepScreenOn = false, volumeKeysTurnPages = true),
+            dataSource.settings.first(),
+        )
+    }
+
+    private fun TestScope.dataSource() = ReadingSettingsDataSource(
+        PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.newFile("settings.preferences_pb").also { it.delete() }
+        },
+    )
+}

@@ -1,0 +1,215 @@
+package com.tawakkul.core.quran
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.QuranPage
+import com.tawakkul.core.model.VerseKey
+
+enum class PageFit { FillHeight, FitWidth }
+
+internal data class PageFonts(val page: FontFamily, val surahNames: FontFamily, val basmala: FontFamily)
+
+internal data class PageGeometry(
+    val width: Float,
+    val height: Float,
+    val margin: Float,
+    val linesTop: Float,
+    val lineHeight: Float,
+    val fontSize: Float,
+) {
+    val textWidth: Float get() = width - 2 * margin
+
+    val linesBottom: Float get() = linesTop + LINES_PER_PAGE * lineHeight
+
+    fun lineTop(row: Int): Float = linesTop + row * lineHeight
+
+    companion object {
+        const val LINES_PER_PAGE = 15
+        private const val MARGIN_PER_WIDTH = 0.046f
+        private const val FONT_PER_TEXT_WIDTH = 0.0689f
+        private const val LINE_PER_FONT = 1.76f
+        private const val MIN_LINE_PER_FONT = 1.55f
+
+        fun filling(width: Float, height: Float, top: Float, bottom: Float): PageGeometry {
+            val margin = width * MARGIN_PER_WIDTH
+            val lineHeight = (height - top - bottom) / LINES_PER_PAGE
+            val fontSize = minOf((width - 2 * margin) * FONT_PER_TEXT_WIDTH, lineHeight / MIN_LINE_PER_FONT)
+            return PageGeometry(width, height, margin, top, lineHeight, fontSize)
+        }
+
+        fun scrolling(width: Float, top: Float, bottom: Float): PageGeometry {
+            val margin = width * MARGIN_PER_WIDTH
+            val fontSize = (width - 2 * margin) * FONT_PER_TEXT_WIDTH
+            val lineHeight = fontSize * LINE_PER_FONT
+            return PageGeometry(width, top + LINES_PER_PAGE * lineHeight + bottom, margin, top, lineHeight, fontSize)
+        }
+    }
+}
+
+internal data class PlacedGlyph(
+    val layout: TextLayoutResult,
+    val topLeft: Offset,
+    val scaleX: Float,
+    val verse: VerseKey?,
+    val row: Int,
+) {
+    val bounds: Rect
+        get() = Rect(topLeft, Size(layout.size.width * scaleX, layout.size.height.toFloat()))
+}
+
+internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<PlacedGlyph>, val rowOf: Map<Int, Int>) {
+    fun verseRows(verse: VerseKey): List<Pair<Int, ClosedFloatingPointRange<Float>>> = glyphs
+        .filter { it.verse == verse }
+        .groupBy(PlacedGlyph::row)
+        .map { (row, words) -> row to words.minOf { it.bounds.left }..words.maxOf { it.bounds.right } }
+
+    fun verseBounds(verse: VerseKey): Rect? {
+        val rows = verseRows(verse)
+        if (rows.isEmpty()) return null
+        return Rect(
+            left = rows.minOf { it.second.start },
+            top = geometry.lineTop(rows.minOf { it.first }),
+            right = rows.maxOf { it.second.endInclusive },
+            bottom = geometry.lineTop(rows.maxOf { it.first } + 1),
+        )
+    }
+
+    fun firstRowOf(verse: VerseKey): Int? = glyphs.firstOrNull { it.verse == verse }?.row
+}
+
+internal fun layoutPage(
+    page: QuranPage,
+    geometry: PageGeometry,
+    fonts: PageFonts,
+    measurer: TextMeasurer,
+    density: Density,
+): PageLayout {
+    val firstRow = (PageGeometry.LINES_PER_PAGE - page.lines.size).coerceAtLeast(0) / 2
+    val rowOf = page.lines.mapIndexed { index, line -> line.number to firstRow + index }.toMap()
+    val glyphs = page.lines.flatMap { line ->
+        val row = rowOf.getValue(line.number)
+        when (line) {
+            is PageLine.Verses -> placeWords(line, row, geometry, fonts.page, measurer, density)
+
+            is PageLine.SurahName -> listOf(
+                placeCentred(
+                    text = MadaniV1Fonts.surahNameGlyph(line.surah) + MadaniV1Fonts.SURAH_WORD_GLYPH,
+                    style = glyphStyle(fonts.surahNames, geometry.fontSize * SURAH_NAME_SCALE, density),
+                    row = row,
+                    geometry = geometry,
+                    measurer = measurer,
+                ),
+            )
+
+            is PageLine.Basmala -> listOf(
+                placeCentred(
+                    text = MadaniV1Fonts.BASMALA_GLYPHS,
+                    style = glyphStyle(fonts.basmala, geometry.fontSize * BASMALA_SCALE, density),
+                    row = row,
+                    geometry = geometry,
+                    measurer = measurer,
+                ),
+            )
+        }
+    }
+    return PageLayout(geometry, glyphs, rowOf)
+}
+
+private fun placeWords(
+    line: PageLine.Verses,
+    row: Int,
+    geometry: PageGeometry,
+    font: FontFamily,
+    measurer: TextMeasurer,
+    density: Density,
+): List<PlacedGlyph> {
+    if (line.words.isEmpty()) return emptyList()
+    val style = glyphStyle(font, geometry.fontSize, density)
+    val layouts = line.words.map { measure(measurer, it.glyph, style) }
+    val widths = layouts.sumOf { it.size.width }.toFloat()
+    val count = layouts.size
+    val justified = !line.centered && count > 1
+    val minimumGap = geometry.fontSize * if (justified) JUSTIFIED_MIN_GAP else CENTRED_GAP
+    val natural = widths + minimumGap * (count - 1)
+    val scale = if (natural > geometry.textWidth) geometry.textWidth / natural else 1f
+    val gap = when {
+        scale < 1f -> minimumGap * scale
+        justified -> (geometry.textWidth - widths) / (count - 1)
+        else -> minimumGap
+    }
+    val total = widths * scale + gap * (count - 1)
+    var end = if (justified ||
+        scale < 1f
+    ) {
+        geometry.margin + geometry.textWidth
+    } else {
+        geometry.margin + (geometry.textWidth + total) / 2
+    }
+    val lineTop = geometry.lineTop(row)
+    return line.words.zip(layouts) { word, layout ->
+        val width = layout.size.width * scale
+        val left = end - width
+        end = left - gap
+        PlacedGlyph(
+            layout = layout,
+            topLeft = Offset(left, lineTop + (geometry.lineHeight - layout.size.height) / 2),
+            scaleX = scale,
+            verse = word.verse,
+            row = row,
+        )
+    }
+}
+
+private fun placeCentred(
+    text: String,
+    style: TextStyle,
+    row: Int,
+    geometry: PageGeometry,
+    measurer: TextMeasurer,
+): PlacedGlyph {
+    val layout = measure(measurer, text, style)
+    val scale = minOf(1f, geometry.textWidth / layout.size.width)
+    val width = layout.size.width * scale
+    return PlacedGlyph(
+        layout = layout,
+        topLeft = Offset(
+            geometry.margin + (geometry.textWidth - width) / 2,
+            geometry.lineTop(row) + (geometry.lineHeight - layout.size.height) / 2,
+        ),
+        scaleX = scale,
+        verse = null,
+        row = row,
+    )
+}
+
+private fun measure(measurer: TextMeasurer, text: String, style: TextStyle) = measurer.measure(
+    text = AnnotatedString(text),
+    style = style,
+    overflow = TextOverflow.Visible,
+    softWrap = false,
+    maxLines = 1,
+    layoutDirection = LayoutDirection.Ltr,
+    constraints = Constraints(),
+)
+
+internal fun glyphStyle(font: FontFamily, sizePx: Float, density: Density) =
+    TextStyle(fontFamily = font, fontSize = density.fixedSp(sizePx))
+
+internal fun Density.fixedSp(px: Float) = (px / (density * fontScale)).sp
+
+private const val SURAH_NAME_SCALE = 1.3f
+private const val BASMALA_SCALE = 1f
+private const val JUSTIFIED_MIN_GAP = 0.05f
+private const val CENTRED_GAP = 0.2f

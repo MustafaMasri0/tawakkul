@@ -99,6 +99,29 @@ class OfflineQuranRepositoryTest {
         assertEquals(76, surahs[3].firstPage)
     }
 
+    @Test
+    fun findsTheLastPageOfASurah() = runTest {
+        assertEquals(49, repository.surahLastPage(2))
+        assertEquals(1, repository.surahLastPage(1))
+        assertEquals(604, repository.surahLastPage(114))
+    }
+
+    @Test
+    fun listsTheVersesOfAPageInOrder() = runTest {
+        val verses = repository.pageVerses(42)
+
+        assertEquals(VerseKey(2, 253), verses.first().key)
+        assertEquals(VerseKey(2, 256), verses.last().key)
+    }
+
+    @Test
+    fun marksWhereEachHizbQuarterBegins() = runTest {
+        assertEquals(listOf(VerseKey(2, 253)), repository.hizbQuarterStarts(42).map { it.key })
+        assertEquals(17, repository.hizbQuarterStarts(42).single().hizbQuarter)
+        assertEquals(listOf(VerseKey(1, 1)), repository.hizbQuarterStarts(1).map { it.key })
+        assertTrue(repository.hizbQuarterStarts(43).isEmpty())
+    }
+
     private companion object {
         const val AL_IKHLAS_1 = "قُلْ هُوَ ٱللَّهُ أَحَدٌ"
         const val AYAT_AL_KURSI_END = "ٱلْعَلِىُّ ٱلْعَظِيمُ"

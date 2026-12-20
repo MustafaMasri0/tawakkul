@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reader_title">Quran</string>
-    <string name="reader_open_hub">Tawakkul</string>
-    <string name="reader_open_contents">Contents</string>
+    <string name="reader_juz_page">Juz %1$s · Page %2$s</string>
+    <plurals name="reader_pages_left">
+        <item quantity="one">%1$s page left in the surah</item>
+        <item quantity="other">%1$s pages left in the surah</item>
+    </plurals>
+    <string name="reader_last_page">Last page of the surah</string>
+    <string name="reader_open_contents">%1$s, page %2$s, %3$s. Open contents</string>
+    <string name="reader_reading_settings">Reading view and page colour</string>
+    <string name="reader_search">Search</string>
+    <string name="reader_open_hub">Open the Tawakkul page</string>
+    <string name="reader_back_to_page">Back to page %1$s</string>
+    <string name="reader_toggle_bars">Show or hide controls</string>
+    <string name="reader_page_colour">Page colour</string>
+    <string name="reader_page_colour_automatic">Automatic</string>
+    <string name="reader_page_colour_light">Light</string>
+    <string name="reader_page_colour_sepia">Sepia</string>
+    <string name="reader_page_colour_night">Night</string>
+    <string name="reader_page_colour_hint">Automatic follows your phone\'s dark theme.</string>
 </resources>

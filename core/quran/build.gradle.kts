@@ -5,13 +5,16 @@ plugins {
 }
 
 android {
+    androidResources.enable = true
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
     api(projects.core.model)
     implementation(projects.core.database)
-    implementation(libs.androidx.compose.ui)
+    implementation(projects.core.designsystem)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

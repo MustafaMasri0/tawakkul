@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quran_page_juz_hizb" translatable="false">الجزء %1$s · الحزب %2$s</string>
+    <string name="quran_marker_juz" translatable="false">الجزء %1$s</string>
+    <string name="quran_marker_hizb" translatable="false">الحزب %1$s</string>
+    <string name="quran_marker_quarter" translatable="false">ربع الحزب %1$s</string>
+    <string name="quran_marker_half" translatable="false">نصف الحزب %1$s</string>
+    <string name="quran_marker_three_quarters" translatable="false">ثلاثة أرباع الحزب %1$s</string>
+    <string name="quran_verse_description">%1$s, verse %2$s</string>
+</resources>

@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reader_title">القرآن</string>
-    <string name="reader_open_hub">توكّل</string>
-    <string name="reader_open_contents">الفهرس</string>
+    <string name="reader_juz_page">الجزء %1$s · الصفحة %2$s</string>
+    <plurals name="reader_pages_left">
+        <item quantity="zero">%1$s صفحة متبقية في السورة</item>
+        <item quantity="one">صفحة واحدة متبقية في السورة</item>
+        <item quantity="two">صفحتان متبقيتان في السورة</item>
+        <item quantity="few">%1$s صفحات متبقية في السورة</item>
+        <item quantity="many">%1$s صفحة متبقية في السورة</item>
+        <item quantity="other">%1$s صفحة متبقية في السورة</item>
+    </plurals>
+    <string name="reader_last_page">آخر صفحة في السورة</string>
+    <string name="reader_open_contents">%1$s، الصفحة %2$s، %3$s. افتح الفهرس</string>
+    <string name="reader_reading_settings">طريقة العرض ولون الصفحة</string>
+    <string name="reader_search">بحث</string>
+    <string name="reader_open_hub">افتح صفحة توكّل</string>
+    <string name="reader_back_to_page">العودة إلى الصفحة %1$s</string>
+    <string name="reader_toggle_bars">إظهار عناصر التحكم أو إخفاؤها</string>
+    <string name="reader_page_colour">لون الصفحة</string>
+    <string name="reader_page_colour_automatic">تلقائي</string>
+    <string name="reader_page_colour_light">فاتح</string>
+    <string name="reader_page_colour_sepia">بني فاتح</string>
+    <string name="reader_page_colour_night">ليلي</string>
+    <string name="reader_page_colour_hint">التلقائي يتبع المظهر الداكن في هاتفك.</string>
 </resources>

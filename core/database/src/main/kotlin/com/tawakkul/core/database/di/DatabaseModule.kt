@@ -3,7 +3,9 @@ package com.tawakkul.core.database.di
 import android.content.Context
 import androidx.room.Room
 import com.tawakkul.core.database.QuranDatabase
+import com.tawakkul.core.database.UserDatabase
 import com.tawakkul.core.database.dao.QuranDao
+import com.tawakkul.core.database.dao.ReadingPositionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -20,6 +22,14 @@ internal object DatabaseModule {
 
     @Provides
     fun quranDao(database: QuranDatabase): QuranDao = database.quranDao()
+
+    @Provides
+    @Singleton
+    fun userDatabase(@ApplicationContext context: Context): UserDatabase =
+        Room.databaseBuilder(context, UserDatabase::class.java, UserDatabase.FILE_NAME).build()
+
+    @Provides
+    fun readingPositionDao(database: UserDatabase): ReadingPositionDao = database.readingPositionDao()
 }
 
 fun quranDatabaseBuilder(context: Context) = Room

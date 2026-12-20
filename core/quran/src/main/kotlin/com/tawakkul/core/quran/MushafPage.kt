@@ -1,0 +1,234 @@
+package com.tawakkul.core.quran
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.tawakkul.core.designsystem.component.formatArabicNumber
+import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.theme.PageColors
+import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.HizbQuarter
+import com.tawakkul.core.model.VerseKey
+import kotlin.math.roundToInt
+
+@Composable
+fun MushafPage(
+    content: MushafPageContent,
+    top: Dp,
+    bottom: Dp,
+    modifier: Modifier = Modifier,
+    fit: PageFit = PageFit.FillHeight,
+    highlight: VerseKey? = null,
+) {
+    val colors = TawakkulTheme.pageColors
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val fonts = remember(content.number) {
+        PageFonts(
+            page = MadaniV1Fonts.pageFontFamily(content.number, context.assets),
+            surahNames = MadaniV1Fonts.surahNamesFontFamily(context.assets),
+            basmala = MadaniV1Fonts.basmalaFontFamily(context.assets),
+        )
+    }
+    BoxWithConstraints(modifier.background(colors.paper)) {
+        val width = constraints.maxWidth.toFloat()
+        val topPx = with(density) { top.toPx() }
+        val bottomPx = with(density) { bottom.toPx() }
+        val geometry = when (fit) {
+            PageFit.FillHeight -> PageGeometry.filling(width, constraints.maxHeight.toFloat(), topPx, bottomPx)
+            PageFit.FitWidth -> PageGeometry.scrolling(width, topPx, bottomPx)
+        }
+        val layout = remember(content.page, geometry, fonts, density) {
+            layoutPage(content.page, geometry, fonts, measurer, density)
+        }
+        val pageModifier = if (fit == PageFit.FitWidth) {
+            Modifier.fillMaxWidth().height(with(density) { geometry.height.toDp() })
+        } else {
+            Modifier.fillMaxSize()
+        }
+        Box(pageModifier) {
+            Canvas(Modifier.matchParentSize()) {
+                drawPageEdges(content.number, colors)
+                if (highlight != null) drawHighlight(layout, highlight, colors.verseFocus)
+                drawGlyphs(layout, colors.ink)
+            }
+            PageDecorations(content, layout, colors)
+            VerseSemantics(content, layout)
+        }
+    }
+}
+
+@Composable
+private fun PageDecorations(content: MushafPageContent, layout: PageLayout, colors: PageColors) {
+    val density = LocalDensity.current
+    val geometry = layout.geometry
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(
+        fontSize = density.fixedSp(geometry.width * LABEL_PER_WIDTH),
+        lineHeight = density.fixedSp(geometry.width * LABEL_PER_WIDTH * LABEL_LINE),
+        fontWeight = FontWeight.Medium,
+        color = colors.frame,
+    )
+    val labelHeight = geometry.width * LABEL_PER_WIDTH * LABEL_LINE
+    PageHeader(content, geometry, labelStyle, labelHeight)
+    Text(
+        text = formatArabicNumber(content.number),
+        style = labelStyle,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .absoluteOffset {
+                val band = geometry.height - geometry.linesBottom
+                IntOffset(0, (geometry.linesBottom + band - labelHeight - band / BOTTOM_LABEL_DIVISOR).roundToInt())
+            }
+            .clearAndSetSemantics {},
+    )
+    MarginMarkers(content, layout, labelStyle)
+}
+
+@Composable
+private fun PageHeader(content: MushafPageContent, geometry: PageGeometry, style: TextStyle, labelHeight: Float) {
+    val margin = with(LocalDensity.current) { geometry.margin.toDp() }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .absoluteOffset {
+                    IntOffset(0, (geometry.linesTop - labelHeight - geometry.lineHeight * HEADER_GAP).roundToInt())
+                }
+                .padding(horizontal = margin)
+                .clearAndSetSemantics {},
+        ) {
+            Text(text = content.surahName, style = style, modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(
+                    R.string.quran_page_juz_hizb,
+                    formatArabicNumber(content.juz),
+                    formatArabicNumber(content.hizb),
+                ),
+                style = style,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MarginMarkers(content: MushafPageContent, layout: PageLayout, style: TextStyle) {
+    val density = LocalDensity.current
+    val geometry = layout.geometry
+    val outerLeft = content.number % 2 == 0
+    val markerStyle = style.copy(
+        fontSize = density.fixedSp(geometry.width * MARKER_PER_WIDTH),
+        lineHeight = density.fixedSp(geometry.width * MARKER_PER_WIDTH * LABEL_LINE),
+    )
+    content.quarterStarts.forEach { (verse, quarter) ->
+        val row = layout.firstRowOf(verse) ?: return@forEach
+        val centreY = geometry.lineTop(row) + geometry.lineHeight / 2
+        val inset = geometry.margin * MARKER_CENTRE
+        val centreX = if (outerLeft) inset else geometry.width - inset
+        Text(
+            text = markerLabel(quarter),
+            style = markerStyle,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .absoluteOffset { IntOffset(centreX.roundToInt(), centreY.roundToInt()) }
+                .centredOnOrigin()
+                .rotate(if (outerLeft) -QUARTER_TURN else QUARTER_TURN)
+                .clearAndSetSemantics {},
+        )
+    }
+}
+
+@Composable
+private fun VerseSemantics(content: MushafPageContent, layout: PageLayout) {
+    val density = LocalDensity.current
+    val verses = content.page.verses
+    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+        verses.forEachIndexed { index, verse ->
+            val bounds = layout.verseBounds(verse) ?: return@forEachIndexed
+            val description = verseDescription(content.verseTexts[verse].orEmpty(), verse.ayah)
+            Box(
+                Modifier
+                    .absoluteOffset { IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()) }
+                    .width(with(density) { bounds.width.toDp() })
+                    .height(with(density) { bounds.height.toDp() })
+                    .semantics {
+                        contentDescription = description
+                        traversalIndex = index.toFloat()
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun verseDescription(text: String, ayah: Int): String =
+    stringResource(R.string.quran_verse_description, text, localizedNumber(ayah))
+
+private fun Modifier.centredOnOrigin() = layout { measurable, _ ->
+    val placeable = measurable.measure(Constraints())
+    layout(0, 0) { placeable.place(-placeable.width / 2, -placeable.height / 2) }
+}
+
+@Composable
+private fun markerLabel(quarter: HizbQuarter): String {
+    val hizb = formatArabicNumber(quarter.hizb)
+    return when {
+        quarter.startsJuz -> stringResource(R.string.quran_marker_juz, formatArabicNumber(quarter.juz))
+        quarter.quarterOfHizb == 0 -> stringResource(R.string.quran_marker_hizb, hizb)
+        quarter.quarterOfHizb == 1 -> stringResource(R.string.quran_marker_quarter, hizb)
+        quarter.quarterOfHizb == 2 -> stringResource(R.string.quran_marker_half, hizb)
+        else -> stringResource(R.string.quran_marker_three_quarters, hizb)
+    }
+}
+
+private const val LABEL_PER_WIDTH = 0.0333f
+private const val MARKER_PER_WIDTH = 0.024f
+private const val LABEL_LINE = 1.5f
+private const val MARKER_CENTRE = 0.62f
+private const val QUARTER_TURN = 90f
+private const val BOTTOM_LABEL_DIVISOR = 3
+private const val HEADER_GAP = 0.25f

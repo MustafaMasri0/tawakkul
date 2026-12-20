@@ -25,6 +25,7 @@ rootProject.name = "Tawakkul"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
+include(":benchmarks")
 include(":widgets")
 
 include(":core:alarms")
