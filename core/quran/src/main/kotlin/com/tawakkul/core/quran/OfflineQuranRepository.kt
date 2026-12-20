@@ -4,14 +4,19 @@ import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.model.PageLineEntity
 import com.tawakkul.core.database.model.SurahEntity
 import com.tawakkul.core.database.model.VerseEntity
+import com.tawakkul.core.database.model.VerseStart
 import com.tawakkul.core.database.model.WordWithVerse
+import com.tawakkul.core.model.HizbQuarter
+import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.PageSummary
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.Word
 import javax.inject.Inject
 
@@ -29,6 +34,22 @@ class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : Qu
         dao.verse(key.surah, key.ayah)?.toVerse()
 
     override suspend fun surahs(): List<Surah> = dao.surahs().map(SurahEntity::toSurah)
+
+    override suspend fun juzs(): List<Juz> = dao.hizbQuarterStarts()
+        .groupBy(VerseStart::juz)
+        .map { (number, starts) ->
+            val quarters = starts.map { HizbQuarter(it.hizbQuarter, VerseKey(it.surah, it.ayah), it.page) }
+            Juz(number = number, start = quarters.first().start, page = quarters.first().page, quarters = quarters)
+        }
+
+    override suspend fun pageSummary(page: Int, edition: MushafEdition): PageSummary {
+        require(page in edition.pages) { "page $page is outside ${edition.pages}" }
+        val verses = dao.pageVerses(page)
+        val ranges = verses.groupBy(VerseEntity::surah).map { (surah, inSurah) ->
+            VerseRange(surah = surah, firstAyah = inSurah.first().ayah, lastAyah = inSurah.last().ayah)
+        }
+        return PageSummary(page = page, juz = verses.first().juz, ranges = ranges)
+    }
 
     override suspend fun surahLastPage(surah: Int): Int = dao.surahLastPage(surah)
 

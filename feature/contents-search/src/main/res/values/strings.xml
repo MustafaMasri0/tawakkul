@@ -2,4 +2,41 @@
 <resources>
     <string name="contentssearch_contents_title">Contents</string>
     <string name="contentssearch_search_title">Search</string>
+    <string name="contentssearch_tab_surahs">Surahs</string>
+    <string name="contentssearch_tab_juz">Juz</string>
+    <string name="contentssearch_tab_page">Page</string>
+    <string name="contentssearch_number">%1$d</string>
+    <string name="contentssearch_separator">" · "</string>
+    <string name="contentssearch_meccan">Meccan</string>
+    <string name="contentssearch_medinan">Medinan</string>
+    <string name="contentssearch_page_number">page %1$d</string>
+    <plurals name="contentssearch_verses">
+        <item quantity="one">%1$d verse</item>
+        <item quantity="other">%1$d verses</item>
+    </plurals>
+    <string name="contentssearch_reading_now">Reading now</string>
+    <plurals name="contentssearch_pages_left">
+        <item quantity="one">%1$d page left</item>
+        <item quantity="other">%1$d pages left</item>
+    </plurals>
+    <string name="contentssearch_last_page">Last page of the surah</string>
+    <string name="contentssearch_juz_number">Juz %1$d</string>
+    <string name="contentssearch_verse">%1$s %2$d</string>
+    <string name="contentssearch_from_verse">From %1$s %2$d</string>
+    <string name="contentssearch_hizb">Hizb %1$d</string>
+    <string name="contentssearch_hizb_quarter">¼ Hizb %1$d</string>
+    <string name="contentssearch_hizb_half">½ Hizb %1$d</string>
+    <string name="contentssearch_hizb_three_quarters">¾ Hizb %1$d</string>
+    <string name="contentssearch_show_quarters">Show the quarters of juz %1$d</string>
+    <string name="contentssearch_hide_quarters">Hide the quarters of juz %1$d</string>
+    <string name="contentssearch_expanded">Expanded</string>
+    <string name="contentssearch_collapsed">Collapsed</string>
+    <string name="contentssearch_page_label">Page</string>
+    <string name="contentssearch_page_of">of %1$d</string>
+    <string name="contentssearch_previous_page">Previous page</string>
+    <string name="contentssearch_next_page">Next page</string>
+    <string name="contentssearch_verse_range">%1$s %2$d–%3$d</string>
+    <string name="contentssearch_go_to_page">Go to page %1$d</string>
+    <string name="contentssearch_continue">Continue · %1$s %2$d</string>
+    <string name="contentssearch_page_and_juz">Page %1$d · Juz %2$d</string>
 </resources>

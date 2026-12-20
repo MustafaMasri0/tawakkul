@@ -30,10 +30,10 @@ suspend fun QuranRepository.mushafPage(
         page = page,
         surahName = surahName,
         juz = first.juz,
-        hizb = HizbQuarter(first.hizbQuarter).hizb,
+        hizb = (first.hizbQuarter - 1) / HizbQuarter.QUARTERS_PER_HIZB + 1,
         verseTexts = verses.associate { it.key to it.textUthmani },
         quarterStarts = hizbQuarterStarts(number, edition)
             .filterNot { it.key == VerseKey(1, 1) }
-            .associate { it.key to HizbQuarter(it.hizbQuarter) },
+            .associate { it.key to HizbQuarter(it.hizbQuarter, it.key, it.page) },
     )
 }

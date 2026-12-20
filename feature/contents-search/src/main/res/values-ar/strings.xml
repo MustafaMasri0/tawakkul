@@ -2,4 +2,49 @@
 <resources>
     <string name="contentssearch_contents_title">الفهرس</string>
     <string name="contentssearch_search_title">بحث</string>
+    <string name="contentssearch_tab_surahs">السور</string>
+    <string name="contentssearch_tab_juz">الأجزاء</string>
+    <string name="contentssearch_tab_page">الصفحة</string>
+    <string name="contentssearch_number">%1$d</string>
+    <string name="contentssearch_separator">" · "</string>
+    <string name="contentssearch_meccan">مكية</string>
+    <string name="contentssearch_medinan">مدنية</string>
+    <string name="contentssearch_page_number">صفحة %1$d</string>
+    <plurals name="contentssearch_verses">
+        <item quantity="zero">%1$d آية</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%1$d آيات</item>
+        <item quantity="many">%1$d آية</item>
+        <item quantity="other">%1$d آية</item>
+    </plurals>
+    <string name="contentssearch_reading_now">تقرؤها الآن</string>
+    <plurals name="contentssearch_pages_left">
+        <item quantity="zero">بقيت %1$d صفحة</item>
+        <item quantity="one">بقيت صفحة واحدة</item>
+        <item quantity="two">بقيت صفحتان</item>
+        <item quantity="few">بقيت %1$d صفحات</item>
+        <item quantity="many">بقيت %1$d صفحة</item>
+        <item quantity="other">بقيت %1$d صفحة</item>
+    </plurals>
+    <string name="contentssearch_last_page">آخر صفحة في السورة</string>
+    <string name="contentssearch_juz_number">الجزء %1$d</string>
+    <string name="contentssearch_verse">%1$s %2$d</string>
+    <string name="contentssearch_from_verse">من %1$s %2$d</string>
+    <string name="contentssearch_hizb">الحزب %1$d</string>
+    <string name="contentssearch_hizb_quarter">ربع الحزب %1$d</string>
+    <string name="contentssearch_hizb_half">نصف الحزب %1$d</string>
+    <string name="contentssearch_hizb_three_quarters">ثلاثة أرباع الحزب %1$d</string>
+    <string name="contentssearch_show_quarters">إظهار أرباع الجزء %1$d</string>
+    <string name="contentssearch_hide_quarters">إخفاء أرباع الجزء %1$d</string>
+    <string name="contentssearch_expanded">موسَّع</string>
+    <string name="contentssearch_collapsed">مطوي</string>
+    <string name="contentssearch_page_label">الصفحة</string>
+    <string name="contentssearch_page_of">من %1$d</string>
+    <string name="contentssearch_previous_page">الصفحة السابقة</string>
+    <string name="contentssearch_next_page">الصفحة التالية</string>
+    <string name="contentssearch_verse_range">%1$s %2$d–%3$d</string>
+    <string name="contentssearch_go_to_page">اذهب إلى الصفحة %1$d</string>
+    <string name="contentssearch_continue">تابع · %1$s %2$d</string>
+    <string name="contentssearch_page_and_juz">صفحة %1$d · الجزء %2$d</string>
 </resources>

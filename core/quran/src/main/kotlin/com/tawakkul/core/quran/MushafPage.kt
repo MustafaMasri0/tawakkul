@@ -218,9 +218,9 @@ private fun markerLabel(quarter: HizbQuarter): String {
     val hizb = formatArabicNumber(quarter.hizb)
     return when {
         quarter.startsJuz -> stringResource(R.string.quran_marker_juz, formatArabicNumber(quarter.juz))
-        quarter.quarterOfHizb == 0 -> stringResource(R.string.quran_marker_hizb, hizb)
-        quarter.quarterOfHizb == 1 -> stringResource(R.string.quran_marker_quarter, hizb)
-        quarter.quarterOfHizb == 2 -> stringResource(R.string.quran_marker_half, hizb)
+        quarter.quarter == 0 -> stringResource(R.string.quran_marker_hizb, hizb)
+        quarter.quarter == 1 -> stringResource(R.string.quran_marker_quarter, hizb)
+        quarter.quarter == 2 -> stringResource(R.string.quran_marker_half, hizb)
         else -> stringResource(R.string.quran_marker_three_quarters, hizb)
     }
 }

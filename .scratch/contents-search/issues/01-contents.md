@@ -1,6 +1,6 @@
 # Contents: Surahs, Juz and Page
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 1, stories 1–20)
 Blocked by: reader 01 (Quran database), reader 02 (reader top bar)
 
