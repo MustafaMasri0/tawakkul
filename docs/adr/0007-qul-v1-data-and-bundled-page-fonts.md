@@ -2,7 +2,9 @@
 
 The Madani mushaf is drawn from the KFGQPC V1 page fonts: each of the 604 pages has its own font whose glyphs are the words of that page, so the printed layout is reproduced exactly. The layout (lines and glyph codes per page), the fonts, the surah-name font, the Unicode Hafs text and the surah and juz metadata come from QUL (Tarteel's Quranic Universal Library, the source Quran.com uses). A script in `tools/` builds the read-only Quran database from the QUL exports, and its output is committed so anyone can rebuild and compare it. All 604 fonts ship inside the app, so the mushaf works offline from the first launch, at the cost of a larger download. The fonts are redistributed unmodified and not for sale, as the KFGQPC license requires, with credit in Settings › About.
 
-Size impact: to be measured and recorded here before the first reader slice merges.
+Size impact, measured on the release APK in December 2026: the app grew from 2.2 MB to 59.6 MB. The 604 page fonts are 95.0 MB on disk and 54.4 MB compressed in the APK; the Quran database adds 1.5 MB, the built-in translation and tafsir 1.1 MB, the surah-name and basmala fonts 0.3 MB. The fonts cannot be slimmed by stripping their hinting and layout tables, because the licence requires them unmodified.
+
+`tools/quran_db/build_quran_db.py` downloads the QUL exports from QUL's own file host, each pinned by path and SHA-256 in `tools/quran_db/sources.json`: the V1 15-line layout, the V1 word glyph codes, the V1 page fonts, the surah-name font, the Uthmani text, the surah, juz and quarter-hizb metadata, Saheeh International and Al-Tafsir Al-Muyassar. Two pieces QUL does not offer come from pinned Git commits: the English surah meanings from Tarteel's quran-assets, and KFGQPC's QCF_BSML basmala font. The script checks every word's glyph against its page font, that every page has its 15 lines (8 on the opening pages), and that QUL's centred lines agree with each line's width measured in its page font.
 
 ## Considered Options
 

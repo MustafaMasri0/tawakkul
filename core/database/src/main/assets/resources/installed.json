@@ -1,0 +1,18 @@
+{
+  "resources": [
+    {
+      "id": "en-saheeh",
+      "type": "translation",
+      "language": "en",
+      "version": 1,
+      "file": "en-saheeh.db"
+    },
+    {
+      "id": "ar-muyassar",
+      "type": "tafsir",
+      "language": "ar",
+      "version": 1,
+      "file": "ar-muyassar.db"
+    }
+  ]
+}

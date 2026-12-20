@@ -1,0 +1,106 @@
+package com.tawakkul.core.quran
+
+import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.database.QuranDatabase
+import com.tawakkul.core.database.di.quranDatabaseBuilder
+import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.Revelation
+import com.tawakkul.core.model.VerseKey
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class OfflineQuranRepositoryTest {
+    private lateinit var database: QuranDatabase
+    private lateinit var repository: QuranRepository
+
+    @Before
+    fun open() {
+        database = quranDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
+        repository = OfflineQuranRepository(database.quranDao())
+    }
+
+    @After
+    fun close() = database.close()
+
+    @Test
+    fun opensWithAlFatihahCentredUnderItsName() = runTest {
+        val page = repository.page(1)
+
+        assertEquals(PageLine.SurahName(number = 1, surah = 1), page.lines.first())
+        assertEquals(8, page.lines.size)
+        assertTrue(page.lines.drop(1).all { it is PageLine.Verses && it.centered })
+        assertEquals((1..7).map { VerseKey(1, it) }, page.verses)
+    }
+
+    @Test
+    fun startsAlBaqarahWithNameAndBasmala() = runTest {
+        val lines = repository.page(2).lines
+
+        assertEquals(PageLine.SurahName(number = 1, surah = 2), lines[0])
+        assertEquals(PageLine.Basmala(number = 2, surah = 2), lines[1])
+    }
+
+    @Test
+    fun givesAtTawbahNoBasmala() = runTest {
+        val page = repository.page(187)
+        val nameIndex = page.lines.indexOfFirst { it is PageLine.SurahName && it.surah == 9 }
+
+        assertTrue(page.lines[nameIndex + 1] is PageLine.Verses)
+    }
+
+    @Test
+    fun fillsAMiddlePageWithFifteenJustifiedLines() = runTest {
+        val page = repository.page(51)
+
+        assertEquals(15, page.lines.size)
+        assertTrue(page.lines.all { it is PageLine.Verses && !it.centered && it.words.isNotEmpty() })
+        assertEquals(VerseKey(3, 10), page.verses.first())
+    }
+
+    @Test
+    fun centresTheShortLastLinesOfTheMushaf() = runTest {
+        val lines = repository.page(604).lines.filterIsInstance<PageLine.Verses>()
+
+        assertEquals(listOf(9, 14, 15), lines.filter { it.centered }.map { it.number })
+        assertEquals(VerseKey(114, 6), lines.last().words.last().verse)
+        assertTrue(lines.last().words.last().isVerseEnd)
+    }
+
+    @Test
+    fun findsAyatAlKursiByItsKey() = runTest {
+        val verse = repository.verse(VerseKey(2, 255))!!
+
+        assertEquals(42, verse.page)
+        assertEquals(3, verse.juz)
+        assertTrue(verse.textUthmani.endsWith(AYAT_AL_KURSI_END))
+        assertNull(repository.verse(VerseKey(1, 8)))
+    }
+
+    @Test
+    fun keepsTheUnicodeTextOfEachVerse() = runTest {
+        assertEquals(AL_IKHLAS_1, repository.verse(VerseKey(112, 1))?.textUthmani)
+    }
+
+    @Test
+    fun listsEverySurah() = runTest {
+        val surahs = repository.surahs()
+
+        assertEquals(114, surahs.size)
+        assertEquals(Revelation.Medinan, surahs[1].revelation)
+        assertEquals(604, surahs.last().firstPage)
+        assertEquals(76, surahs[3].firstPage)
+    }
+
+    private companion object {
+        const val AL_IKHLAS_1 = "قُلْ هُوَ ٱللَّهُ أَحَدٌ"
+        const val AYAT_AL_KURSI_END = "ٱلْعَلِىُّ ٱلْعَظِيمُ"
+    }
+}

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_settings_title">الإعدادات</string>
+    <string name="settings_about_title">حول التطبيق</string>
+    <string name="settings_credit_mushaf_title">خطوط المصحف</string>
+    <string name="settings_credit_mushaf_detail">صفحات مصحف المدينة وأسماء السور والبسملة مرسومة بخطوط مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، وهي مضمّنة دون تعديل وليست للبيع.</string>
+    <string name="settings_credit_data_title">نص القرآن وتخطيط الصفحات</string>
+    <string name="settings_credit_data_detail">تخطيط الصفحات ورموز الكلمات والنص العثماني وبيانات القرآن من المكتبة القرآنية الشاملة (QUL) من ترتيل.</string>
+    <string name="settings_credit_translations_title">الترجمة والتفسير</string>
+    <string name="settings_credit_translations_detail">ترجمة صحيح إنترناشونال، والتفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف.</string>
 </resources>
