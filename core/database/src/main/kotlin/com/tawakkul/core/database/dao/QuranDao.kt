@@ -26,6 +26,21 @@ interface QuranDao {
     @Query("SELECT * FROM verse WHERE surah = :surah AND ayah = :ayah")
     suspend fun verse(surah: Int, ayah: Int): VerseEntity?
 
+    @Query("SELECT * FROM verse WHERE page = :page ORDER BY id")
+    suspend fun pageVerses(page: Int): List<VerseEntity>
+
+    @Query(
+        """
+        SELECT verse.* FROM verse LEFT JOIN verse AS previous ON previous.id = verse.id - 1
+        WHERE verse.page = :page AND (previous.id IS NULL OR previous.hizb_quarter != verse.hizb_quarter)
+        ORDER BY verse.id
+        """,
+    )
+    suspend fun hizbQuarterStarts(page: Int): List<VerseEntity>
+
+    @Query("SELECT MAX(page) FROM verse WHERE surah = :surah")
+    suspend fun surahLastPage(surah: Int): Int
+
     @Query("SELECT * FROM surah ORDER BY number")
     suspend fun surahs(): List<SurahEntity>
 
@@ -37,10 +52,4 @@ interface QuranDao {
         """,
     )
     suspend fun hizbQuarterStarts(): List<VerseStart>
-
-    @Query("SELECT * FROM verse WHERE page = :page ORDER BY id")
-    suspend fun pageVerses(page: Int): List<VerseEntity>
-
-    @Query("SELECT MAX(page) FROM verse WHERE surah = :surah")
-    suspend fun surahLastPage(surah: Int): Int
 }

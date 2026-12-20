@@ -1,6 +1,6 @@
 # Mushaf view on phone
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 1, stories 1–32)
 Blocked by: 01
 

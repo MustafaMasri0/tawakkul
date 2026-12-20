@@ -20,7 +20,7 @@ import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.Word
 import javax.inject.Inject
 
-internal class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : QuranRepository {
+class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : QuranRepository {
     override suspend fun page(number: Int, edition: MushafEdition): QuranPage {
         require(number in edition.pages) { "page $number is outside ${edition.pages}" }
         val lines = dao.pageLines(edition.id, number)
@@ -52,6 +52,12 @@ internal class OfflineQuranRepository @Inject constructor(private val dao: Quran
     }
 
     override suspend fun surahLastPage(surah: Int): Int = dao.surahLastPage(surah)
+
+    override suspend fun pageVerses(page: Int, edition: MushafEdition): List<Verse> =
+        dao.pageVerses(page).map(VerseEntity::toVerse)
+
+    override suspend fun hizbQuarterStarts(page: Int, edition: MushafEdition): List<Verse> =
+        dao.hizbQuarterStarts(page).map(VerseEntity::toVerse)
 }
 
 private fun PageLineEntity.toPageLine(pageWords: List<WordWithVerse>): PageLine {

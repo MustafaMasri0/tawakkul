@@ -1,0 +1,259 @@
+package com.tawakkul.feature.reader
+
+import androidx.lifecycle.SavedStateHandle
+import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.PageColour
+import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.QuranPage
+import com.tawakkul.core.model.Revelation
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.Verse
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.Word
+import com.tawakkul.core.navigation.LiveState
+import com.tawakkul.core.navigation.PrayerRoute
+import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.testing.FakeLiveStateRepository
+import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeReadingPositionRepository
+import com.tawakkul.core.testing.FakeReadingSettingsRepository
+import com.tawakkul.core.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ReaderViewModelTest {
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val positions = FakeReadingPositionRepository()
+    private val settings = FakeReadingSettingsRepository()
+    private val liveStates = FakeLiveStateRepository()
+
+    @Test
+    fun opensOnTheFirstPageBeforeAnythingWasRead() = runTest {
+        val state = ready(viewModel())
+
+        assertEquals(1, state.page)
+        assertEquals(VerseKey(1, 1), state.readingPosition)
+    }
+
+    @Test
+    fun reopensOnTheSavedReadingPosition() = runTest {
+        positions.saved.value = VerseKey(2, 5)
+
+        val state = ready(viewModel())
+
+        assertEquals(4, state.page)
+        assertEquals(VerseKey(2, 5), state.readingPosition)
+        assertNull(state.backToPage)
+    }
+
+    @Test
+    fun savesTheFirstVerseOfEachPageTurnedTo() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageSettled(3)
+
+        assertEquals(VerseKey(2, 3), positions.saved.value)
+        assertEquals(3, ready(viewModel).page)
+    }
+
+    @Test
+    fun keepsTheSavedVerseWhileItsPageIsShown() = runTest {
+        positions.saved.value = VerseKey(2, 6)
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageSettled(4)
+
+        assertEquals(VerseKey(2, 6), positions.saved.value)
+        assertEquals(VerseKey(2, 6), ready(viewModel).readingPosition)
+    }
+
+    @Test
+    fun aJumpLeavesTheSavedPositionUntilAPageIsTurned() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+
+        val jumped = ready(viewModel)
+        assertEquals(5, jumped.page)
+        assertEquals(VerseKey(2, 7), jumped.highlight)
+        assertEquals(2, jumped.backToPage)
+        assertEquals(VerseKey(2, 1), positions.saved.value)
+
+        viewModel.onPageSettled(4)
+
+        assertEquals(VerseKey(2, 5), positions.saved.value)
+        assertNull(ready(viewModel).highlight)
+        assertEquals(2, ready(viewModel).backToPage)
+    }
+
+    @Test
+    fun aJumpWithoutHighlightOnlyOffersTheWayBack() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+
+        val state = ready(viewModel(ReaderRoute(VerseKey(2, 3))))
+
+        assertEquals(3, state.page)
+        assertNull(state.highlight)
+        assertEquals(2, state.backToPage)
+    }
+
+    @Test
+    fun goingBackDismissesTheChip() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+        collect(viewModel)
+
+        viewModel.onBackToPageShown()
+
+        assertNull(ready(viewModel).backToPage)
+        assertNull(ready(viewModel).highlight)
+    }
+
+    @Test
+    fun theJumpHighlightFades() = runTest {
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+        collect(viewModel)
+
+        advanceTimeBy(HIGHLIGHT_MILLIS)
+
+        assertNull(ready(viewModel).highlight)
+    }
+
+    @Test
+    fun aRestoredReaderOpensWhereItWasNotOnTheOldJump() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val savedState = SavedStateHandle()
+        val route = ReaderRoute(VerseKey(2, 7), highlight = true)
+        val first = viewModel(route, savedState)
+        collect(first)
+        first.onPageSettled(50)
+
+        val restored = ready(viewModel(route, savedState))
+
+        assertEquals(50, restored.page)
+        assertNull(restored.highlight)
+        assertEquals(2, restored.backToPage)
+    }
+
+    @Test
+    fun aLongJumpKeepsThePageOnScreen() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageSettled(50)
+
+        val state = ready(viewModel)
+        assertEquals(50, state.page)
+        assertTrue(state.pages.keys.all { it in 46..54 })
+    }
+
+    @Test
+    fun countsThePagesLeftInTheSurah() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageSettled(3)
+        assertEquals(2, ready(viewModel).surah.pagesLeft)
+        assertEquals(0.5f, ready(viewModel).surah.fraction)
+
+        viewModel.onPageSettled(5)
+        assertEquals(0, ready(viewModel).surah.pagesLeft)
+        assertEquals(1f, ready(viewModel).surah.fraction)
+    }
+
+    @Test
+    fun savesThePageColour() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageColourChange(PageColour.Sepia)
+
+        assertEquals(PageColour.Sepia, ready(viewModel).settings.pageColour)
+    }
+
+    @Test
+    fun showsWhatIsLiveNow() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        assertNull(ready(viewModel).liveState)
+
+        liveStates.current.value = LiveState("Maghrib 17:35", PrayerRoute)
+
+        assertEquals("Maghrib 17:35", ready(viewModel).liveState?.label)
+    }
+
+    private fun viewModel(route: ReaderRoute = ReaderRoute(), savedState: SavedStateHandle = SavedStateHandle()) =
+        ReaderViewModel(route, savedState, quran(), positions, settings, liveStates)
+
+    private fun TestScope.collect(viewModel: ReaderViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+    }
+
+    private fun TestScope.ready(viewModel: ReaderViewModel): ReaderUiState.Ready {
+        collect(viewModel)
+        return viewModel.uiState.value as ReaderUiState.Ready
+    }
+
+    private fun quran(): FakeQuranRepository {
+        val verses = listOf(verse(1, 1, page = 1), verse(1, 2, page = 1)) +
+            (1..8).map { ayah -> verse(2, ayah, page = 2 + (ayah - 1) / 2) } +
+            (6..MushafEdition.MadaniV1.pageCount).map { page -> verse(3, page - 5, page = page) }
+        val pages = verses.groupBy(Verse::page).map { (page, onPage) ->
+            QuranPage(
+                edition = MushafEdition.MadaniV1,
+                number = page,
+                lines = listOf(
+                    PageLine.Verses(
+                        number = 1,
+                        surah = onPage.first().key.surah,
+                        centered = false,
+                        words = onPage.mapIndexed { index, verse ->
+                            Word(
+                                id = verse.key.ayah * 10 + index,
+                                verse = verse.key,
+                                position = 1,
+                                glyph = "x",
+                                isVerseEnd = true,
+                            )
+                        },
+                    ),
+                ),
+            )
+        }
+        return FakeQuranRepository(
+            surahs = listOf(surah(1, firstPage = 1), surah(2, firstPage = 2), surah(3, firstPage = 6)),
+            verses = verses,
+            pages = pages,
+        )
+    }
+
+    private fun verse(surah: Int, ayah: Int, page: Int) =
+        Verse(key = VerseKey(surah, ayah), page = page, juz = 1, hizbQuarter = 1, textUthmani = "")
+
+    private fun surah(number: Int, firstPage: Int) = Surah(
+        number = number,
+        nameArabic = "",
+        nameEnglish = "",
+        meaning = "",
+        verseCount = 0,
+        revelation = Revelation.Meccan,
+        firstPage = firstPage,
+    )
+
+    private companion object {
+        const val HIGHLIGHT_MILLIS = 4_001L
+    }
+}

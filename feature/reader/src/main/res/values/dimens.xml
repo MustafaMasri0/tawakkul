@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="reader_action_spacing">8dp</dimen>
+    <dimen name="reader_bar_height">64dp</dimen>
+    <dimen name="reader_bar_padding">4dp</dimen>
+    <dimen name="reader_title_height">56dp</dimen>
+    <dimen name="reader_title_padding">12dp</dimen>
+    <dimen name="reader_title_gap">6dp</dimen>
+    <dimen name="reader_progress_width">168dp</dimen>
+    <dimen name="reader_progress_gap">6dp</dimen>
+    <dimen name="reader_lines_gap">4dp</dimen>
+    <dimen name="reader_page_bottom">52dp</dimen>
+    <dimen name="reader_landscape_page_top">40dp</dimen>
+    <dimen name="reader_landscape_page_bottom">40dp</dimen>
+    <dimen name="reader_toolbar_bottom">24dp</dimen>
+    <dimen name="reader_chip_gap">12dp</dimen>
+    <dimen name="reader_sheet_padding">24dp</dimen>
+    <dimen name="reader_sheet_gap">16dp</dimen>
+    <dimen name="reader_pill_width">150dp</dimen>
 </resources>

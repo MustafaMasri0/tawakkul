@@ -17,7 +17,7 @@ class FakeQuranRepository(
     var pageSummaries: List<PageSummary> = emptyList(),
 ) : QuranRepository {
     override suspend fun page(number: Int, edition: MushafEdition): QuranPage =
-        pages.first { it.number == number && it.edition == edition }
+        pages.firstOrNull { it.number == number && it.edition == edition } ?: QuranPage(edition, number, emptyList())
 
     override suspend fun verse(key: VerseKey, edition: MushafEdition): Verse? = verses.find { it.key == key }
 
@@ -29,4 +29,11 @@ class FakeQuranRepository(
         pageSummaries.first { it.page == page }
 
     override suspend fun surahLastPage(surah: Int): Int = verses.filter { it.key.surah == surah }.maxOf(Verse::page)
+
+    override suspend fun pageVerses(page: Int, edition: MushafEdition): List<Verse> = verses.filter { it.page == page }
+
+    override suspend fun hizbQuarterStarts(page: Int, edition: MushafEdition): List<Verse> =
+        verses.filterIndexed { index, verse ->
+            verse.page == page && (index == 0 || verses[index - 1].hizbQuarter != verse.hizbQuarter)
+        }
 }

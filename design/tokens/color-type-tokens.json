@@ -108,8 +108,12 @@
    "surfaceContainerLowest": "#FFFFFF",
    "surfaceContainerLow": "#FFF2DF",
    "surfaceContainer": "#FBECD5",
-   "surfaceContainerHigh": "#F5E6D0",
-   "surfaceContainerHighest": "#EFE1CA"
+   "surfaceContainerHigh": "#E6D9BD",
+   "surfaceContainerHighest": "#DFD0B2",
+   "primary": "#7A5A32",
+   "onPrimary": "#F8F0DC",
+   "secondaryContainer": "#E0CB9E",
+   "onSecondaryContainer": "#3D2F1C"
   },
   "nightReaderOverrides": {
    "background": "#000000",
@@ -436,7 +440,7 @@
  },
  "verseFocus": {
   "light": "#D5E3FF",
-  "sepia": "#B9D3FF",
+  "sepia": "#E6D2A4",
   "night": "#2D486D"
  },
  "dynamicColor": {

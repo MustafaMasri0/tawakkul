@@ -20,4 +20,8 @@ interface QuranRepository {
     suspend fun pageSummary(page: Int, edition: MushafEdition = MushafEdition.MadaniV1): PageSummary
 
     suspend fun surahLastPage(surah: Int): Int
+
+    suspend fun pageVerses(page: Int, edition: MushafEdition = MushafEdition.MadaniV1): List<Verse>
+
+    suspend fun hizbQuarterStarts(page: Int, edition: MushafEdition = MushafEdition.MadaniV1): List<Verse>
 }
