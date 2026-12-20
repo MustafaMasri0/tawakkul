@@ -54,7 +54,7 @@ class ContentsScreenshotTest(private val locale: String, private val mode: Readi
                 }
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/contents-$name-$locale-${mode.name.lowercase()}.png")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/contents-$name-$locale-${mode.name.lowercase()}.png")
     }
 
     private val base = ContentsUiState(
