@@ -82,6 +82,14 @@ jobs:
           disable-animations: true
           script: ./gradlew :benchmarks:connectedBenchmarkAndroidTest
 
+      - name: Summarise benchmark results
+        if: always()
+        run: |
+          find benchmarks/build/outputs -name '*benchmarkData.json' -exec jq -r '
+            .benchmarks[] | .name as $test | .metrics | to_entries[] |
+            "| \($test) | \(.key) | \(.value.minimum) | \(.value.median) | \(.value.maximum) |"' {} + > rows.md || true
+          { echo "| Test | Metric | Min | Median | Max |"; echo "|---|---|---|---|---|"; cat rows.md; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@v7
