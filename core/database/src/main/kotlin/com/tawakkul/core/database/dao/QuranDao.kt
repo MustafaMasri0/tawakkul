@@ -5,6 +5,7 @@ import androidx.room.Query
 import com.tawakkul.core.database.model.PageLineEntity
 import com.tawakkul.core.database.model.SurahEntity
 import com.tawakkul.core.database.model.VerseEntity
+import com.tawakkul.core.database.model.VerseStart
 import com.tawakkul.core.database.model.WordWithVerse
 
 @Dao
@@ -27,4 +28,19 @@ interface QuranDao {
 
     @Query("SELECT * FROM surah ORDER BY number")
     suspend fun surahs(): List<SurahEntity>
+
+    @Query(
+        """
+        SELECT hizb_quarter, juz, surah, ayah, page FROM verse
+        WHERE id IN (SELECT MIN(id) FROM verse GROUP BY hizb_quarter)
+        ORDER BY id
+        """,
+    )
+    suspend fun hizbQuarterStarts(): List<VerseStart>
+
+    @Query("SELECT * FROM verse WHERE page = :page ORDER BY id")
+    suspend fun pageVerses(page: Int): List<VerseEntity>
+
+    @Query("SELECT MAX(page) FROM verse WHERE surah = :surah")
+    suspend fun surahLastPage(surah: Int): Int
 }

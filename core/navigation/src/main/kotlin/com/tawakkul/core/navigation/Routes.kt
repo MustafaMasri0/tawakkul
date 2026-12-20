@@ -5,10 +5,10 @@ import com.tawakkul.core.model.VerseKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ReaderRoute(val verse: VerseKey? = null) : NavKey
+data class ReaderRoute(val verse: VerseKey? = null, val highlight: Boolean = false) : NavKey
 
 @Serializable
-data object ContentsRoute : NavKey
+data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : NavKey
 
 @Serializable
 data object SearchRoute : NavKey
