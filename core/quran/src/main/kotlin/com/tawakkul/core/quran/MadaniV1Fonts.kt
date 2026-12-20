@@ -21,7 +21,7 @@ object MadaniV1Fonts {
     const val SURAH_NAMES_FONT_PATH = "$DIRECTORY/surah_names.ttf"
     const val BASMALA_FONT_PATH = "$DIRECTORY/basmala.ttf"
 
-    fun surahNameGlyph(surah: Int): String = Character.toString(SURAH_GLYPH_BASE + surah)
+    fun surahNameGlyph(surah: Int): String = String(Character.toChars(SURAH_GLYPH_BASE + surah))
 
     fun pageFontFamily(page: Int, assets: AssetManager): FontFamily = FontFamily(Font(pageFontPath(page), assets))
 

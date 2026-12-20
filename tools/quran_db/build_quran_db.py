@@ -222,6 +222,12 @@ def build_quran_db(sources: Sources) -> None:
     first_page = {}
     for word in words:
         first_page.setdefault(word["key"], page_of_word[word["id"]])
+    header_page = {}
+    for _, page, _, kind, _, _, _, surah in lines:
+        if kind == "surah_name":
+            header_page.setdefault(surah, page)
+    if sorted(header_page) != list(range(1, 115)):
+        raise ValueError("layout does not name every surah")
 
     juz_starts = starts(load_json(sources.qul("juz")), verse_ids)
     quarter_starts = starts(load_json(sources.qul("rub")), verse_ids)
@@ -249,7 +255,7 @@ def build_quran_db(sources: Sources) -> None:
                 meanings[str(number)]["nameEnTrans"],
                 verse_count,
                 REVELATION[name["revelation_place"]],
-                first_page[(number, 1)],
+                header_page[number],
             ),
         )
     for (surah, ayah), verse_id in verse_ids.items():

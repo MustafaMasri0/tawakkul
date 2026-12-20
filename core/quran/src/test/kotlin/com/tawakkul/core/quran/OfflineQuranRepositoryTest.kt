@@ -96,6 +96,7 @@ class OfflineQuranRepositoryTest {
         assertEquals(114, surahs.size)
         assertEquals(Revelation.Medinan, surahs[1].revelation)
         assertEquals(604, surahs.last().firstPage)
+        assertEquals(76, surahs[3].firstPage)
     }
 
     private companion object {
