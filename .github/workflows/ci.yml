@@ -86,9 +86,11 @@ jobs:
         if: always()
         run: |
           find benchmarks/build/outputs -name '*benchmarkData.json' -exec jq -r '
-            .benchmarks[] | .name as $test | .metrics | to_entries[] |
-            "| \($test) | \(.key) | \(.value.minimum) | \(.value.median) | \(.value.maximum) |"' {} + > rows.md || true
-          { echo "| Test | Metric | Min | Median | Max |"; echo "|---|---|---|---|---|"; cat rows.md; } | tee -a "$GITHUB_STEP_SUMMARY"
+            .benchmarks[] | .name as $test |
+            ((.metrics // {}) | to_entries[] | "| \($test) | \(.key) | min \(.value.minimum) · median \(.value.median) · max \(.value.maximum) |"),
+            ((.sampledMetrics // {}) | to_entries[] | "| \($test) | \(.key) | P50 \(.value.P50) · P90 \(.value.P90) · P99 \(.value.P99) |")
+          ' {} + > rows.md || true
+          { echo "| Test | Metric | Result (ms or count) |"; echo "|---|---|---|"; cat rows.md; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload benchmark results
         if: always()
