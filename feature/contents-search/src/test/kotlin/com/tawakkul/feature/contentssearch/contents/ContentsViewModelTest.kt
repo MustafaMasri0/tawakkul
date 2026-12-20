@@ -25,6 +25,12 @@ class ContentsViewModelTest {
     }
 
     @Test
+    fun fallsBackToTheReadingPositionForAnUnknownVerse() {
+        assertEquals(42, viewModel(VerseKey(1, 8), readingPosition = VerseKey(2, 255)).uiState.value.reading?.page)
+        assertEquals(1, viewModel(VerseKey(1, 8), readingPosition = VerseKey(2, 300)).uiState.value.reading?.surah)
+    }
+
+    @Test
     fun countsTheLastPageOfTheSurahAsNoneLeft() {
         val state = viewModel(VerseKey(2, 286)).uiState.value
 

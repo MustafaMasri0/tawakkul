@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.quran.QuranRepository
 import dagger.assisted.Assisted
@@ -67,7 +68,9 @@ class ContentsViewModel @AssistedInject constructor(
     }
 
     private suspend fun readingPlace(surahs: List<Surah>): ReadingPlace {
-        val shown = repository.verse(route.shown, edition) ?: error("unknown verse ${route.shown}")
+        val shown = repository.verse(route.shown, edition)
+            ?: repository.verse(route.readingPosition, edition)
+            ?: checkNotNull(repository.verse(VerseKey(1, 1), edition))
         val firstPage = surahs.first { it.number == shown.key.surah }.firstPage
         val lastPage = repository.surahLastPage(shown.key.surah)
         return ReadingPlace(

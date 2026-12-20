@@ -19,10 +19,11 @@ import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 
 fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
-    entry<ReaderRoute> {
+    entry<ReaderRoute> { route ->
+        val readingPosition = VerseKey(1, 1)
         ReaderScreen(
             onOpenHub = { navigator.navigate(HubRoute) },
-            onOpenContents = { navigator.navigate(ContentsRoute(VerseKey(1, 1), VerseKey(1, 1))) },
+            onOpenContents = { navigator.navigate(ContentsRoute(route.verse ?: readingPosition, readingPosition)) },
         )
     }
 }
