@@ -18,7 +18,7 @@ class MadaniV1FontsTest {
     @Test
     fun mapsSurahNumbersToTheirNameGlyphs() {
         assertEquals("\uE001", MadaniV1Fonts.surahNameGlyph(1))
-        assertEquals("\uE010", MadaniV1Fonts.surahNameGlyph(10))
-        assertEquals("\uE114", MadaniV1Fonts.surahNameGlyph(114))
+        assertEquals("\uE00A", MadaniV1Fonts.surahNameGlyph(10))
+        assertEquals("\uE072", MadaniV1Fonts.surahNameGlyph(114))
     }
 }

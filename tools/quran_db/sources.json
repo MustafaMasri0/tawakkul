@@ -1,17 +1,29 @@
 {
-  "layout_text_metadata": {
-    "repo": "https://github.com/TarteelAI/quran-assets",
-    "commit": "a5284b17034d36567e4a4bac982a17ba56837448",
-    "paths": ["pages", "metadata", "text/quran-uthmani.json", "translations/tanzil/en-sahih.json", "translations/tanzil/ar-muyassar.json"]
+  "qul": {
+    "base_url": "https://static-cdn.tarteel.ai/qul-exports/",
+    "files": {
+      "layout": {"path": "mushaf-layout/1748288147-1ggpu-qpc-v1-15-lines.db.zip", "sha256": "fb04bdfb0da38925853bc0ccdecd08b1536ac74fb1c8e9ff27a9af7ad7a452f9", "page": "https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print"},
+      "glyphs": {"path": "quran-script/1748435458-mhvdf-qpc-v1-glyph-codes-wbw.json.zip", "sha256": "a20e2cdf3d7604a4ad284b8832a567d50101282372c2626c9ced66d2febb4ff8", "page": "https://qul.tarteel.ai/resources/quran-script/qpc-v1-glyphs-word-by-word"},
+      "page_fonts": {"path": "font/1728989178-379tb-ttf.zip", "sha256": "b276e07b6e7c8df255c0a61fa9ae7f0d02fde074eec4e04c13fec75cf72e0031", "page": "https://qul.tarteel.ai/resources/font/qpc-v1-font"},
+      "surah_name_font": {"path": "font/1748868692-okrnn-surah-name-v1.ttf.zip", "sha256": "614cf6f6eac71ce6d4c1ad1bf4e4b7e73340f94ce205b3ca7d07eb62e6d5e4f4", "page": "https://qul.tarteel.ai/resources/font/surah-name-font-v1"},
+      "uthmani": {"path": "quran-script/1748325321-h6nna-uthmani.json.zip", "sha256": "2d0b0e29cf7218695de1f96472c896ac90258f80cfeb3c9fa3f6e600ef3f7cd5", "page": "https://qul.tarteel.ai/resources/quran-script/uthmani-ayah-by-ayah"},
+      "surah_names": {"path": "quran-metadata/1752670833-bqrxu-quran-metadata-surah-name.json.zip", "sha256": "e0118c8aab8a25aa81b9e722479a2875520285d00a34a213331cefc8b0670ded", "page": "https://qul.tarteel.ai/resources/quran-metadata/surah-names"},
+      "juz": {"path": "quran-metadata/1748289340-0wii4-quran-metadata-juz.json.zip", "sha256": "c4d0a2d49bae035201cde5b7f330afe312e6c23872a71399fa8c8d2c5d592a21", "page": "https://qul.tarteel.ai/resources/quran-metadata/juz"},
+      "rub": {"path": "quran-metadata/1748289332-9raio-quran-metadata-rub.json.zip", "sha256": "8d60aa266393e46af95f86d93c2529e629e328ab258174e1614ed04606f2e62d", "page": "https://qul.tarteel.ai/resources/quran-metadata/rub"},
+      "saheeh": {"path": "translation/1787054827-pm4cv-en-sahih-international-simple.json.zip", "sha256": "5ea008e2635be26ea1530cfb3f94872d0a46a8d3edab48e14d2b214a5db47304", "page": "https://qul.tarteel.ai/resources/translation/saheeh-international"},
+      "muyassar": {"path": "tafsir/1748288894-auhwv-ar-tafsir-muyassar.json.zip", "sha256": "1abd889ab39a2db6cfeec101558727a0b71496346bb2e0cddb8339fd322d56ab", "page": "https://qul.tarteel.ai/resources/tafsir/tafsir-muyassar"}
+    }
   },
-  "page_fonts": {
-    "repo": "https://github.com/quran/quran.com-frontend-next",
-    "commit": "4e2473e7fc659554f493234833f2466146a0c5b4",
-    "paths": ["public/fonts/quran/hafs/v1/ttf", "public/fonts/quran/surah-names/v1/sura_names.ttf"]
-  },
-  "basmala_font": {
-    "repo": "https://github.com/mustafa0x/qpc-fonts",
-    "commit": "8a4f39d563ea69c994416a1692827e38156c548d",
-    "paths": ["mushaf/QCF_BSML.TTF"]
+  "git": {
+    "surah_meanings": {
+      "repo": "https://github.com/TarteelAI/quran-assets",
+      "commit": "a5284b17034d36567e4a4bac982a17ba56837448",
+      "paths": ["metadata/surah-info.json"]
+    },
+    "basmala_font": {
+      "repo": "https://github.com/mustafa0x/qpc-fonts",
+      "commit": "8a4f39d563ea69c994416a1692827e38156c548d",
+      "paths": ["mushaf/QCF_BSML.TTF"]
+    }
   }
 }

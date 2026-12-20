@@ -8,7 +8,6 @@ import com.tawakkul.core.model.MushafEdition
 object MadaniV1Fonts {
     private const val DIRECTORY = "fonts/madani_v1"
     private const val SURAH_GLYPH_BASE = 0xE000
-    private const val HEX = 16
     private const val PAGE_DIGITS = 3
 
     const val SURAH_WORD_GLYPH = "\uE000"
@@ -22,7 +21,7 @@ object MadaniV1Fonts {
     const val SURAH_NAMES_FONT_PATH = "$DIRECTORY/surah_names.ttf"
     const val BASMALA_FONT_PATH = "$DIRECTORY/basmala.ttf"
 
-    fun surahNameGlyph(surah: Int): String = Character.toString(SURAH_GLYPH_BASE + surah.toString().toInt(HEX))
+    fun surahNameGlyph(surah: Int): String = Character.toString(SURAH_GLYPH_BASE + surah)
 
     fun pageFontFamily(page: Int, assets: AssetManager): FontFamily = FontFamily(Font(pageFontPath(page), assets))
 
