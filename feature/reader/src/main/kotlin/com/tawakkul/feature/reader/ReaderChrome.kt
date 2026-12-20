@@ -281,6 +281,8 @@ internal fun ReaderWindowEffects(barsVisible: Boolean, darkPage: Boolean, keepSc
     DisposableEffect(activity, view, barsVisible, darkPage) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val lightStatusBars = controller?.isAppearanceLightStatusBars
+        val lightNavigationBars = controller?.isAppearanceLightNavigationBars
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.isAppearanceLightStatusBars = !darkPage
         controller?.isAppearanceLightNavigationBars = !darkPage
@@ -289,7 +291,11 @@ internal fun ReaderWindowEffects(barsVisible: Boolean, darkPage: Boolean, keepSc
         } else {
             controller?.hide(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            lightStatusBars?.let { controller.isAppearanceLightStatusBars = it }
+            lightNavigationBars?.let { controller.isAppearanceLightNavigationBars = it }
+        }
     }
     DisposableEffect(view, keepScreenOn) {
         view.keepScreenOn = keepScreenOn

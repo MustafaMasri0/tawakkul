@@ -1,5 +1,6 @@
 package com.tawakkul.feature.reader
 
+import androidx.lifecycle.SavedStateHandle
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.PageLine
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -131,6 +133,34 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun aRestoredReaderOpensWhereItWasNotOnTheOldJump() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val savedState = SavedStateHandle()
+        val route = ReaderRoute(VerseKey(2, 7), highlight = true)
+        val first = viewModel(route, savedState)
+        collect(first)
+        first.onPageSettled(50)
+
+        val restored = ready(viewModel(route, savedState))
+
+        assertEquals(50, restored.page)
+        assertNull(restored.highlight)
+        assertEquals(2, restored.backToPage)
+    }
+
+    @Test
+    fun aLongJumpKeepsThePageOnScreen() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onPageSettled(50)
+
+        val state = ready(viewModel)
+        assertEquals(50, state.page)
+        assertTrue(state.pages.keys.all { it in 46..54 })
+    }
+
+    @Test
     fun countsThePagesLeftInTheSurah() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
@@ -165,8 +195,8 @@ class ReaderViewModelTest {
         assertEquals("Maghrib 17:35", ready(viewModel).liveState?.label)
     }
 
-    private fun viewModel(route: ReaderRoute = ReaderRoute()) =
-        ReaderViewModel(route, quran(), positions, settings, liveStates)
+    private fun viewModel(route: ReaderRoute = ReaderRoute(), savedState: SavedStateHandle = SavedStateHandle()) =
+        ReaderViewModel(route, savedState, quran(), positions, settings, liveStates)
 
     private fun TestScope.collect(viewModel: ReaderViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }

@@ -31,9 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,7 +70,6 @@ import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.quran.MushafPage
 import com.tawakkul.core.quran.PageFit
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 
 fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
     entry<ReaderRoute> { route ->
@@ -117,22 +116,17 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     var barsVisible by rememberSaveable { mutableStateOf(true) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val pagerState = rememberPagerState(initialPage = state.page - 1) { MushafEdition.MadaniV1.pageCount }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.page - 1)
-    val scope = rememberCoroutineScope()
-    val goToPage: (Int) -> Unit = { page ->
-        val index = (page - 1).coerceIn(0, MushafEdition.MadaniV1.pageCount - 1)
-        scope.launch {
-            if (landscape) listState.animateScrollToItem(index) else pagerState.animateScrollToPage(index)
-        }
-    }
+    val pagerState =
+        key(landscape) { rememberPagerState(initialPage = state.page - 1) { MushafEdition.MadaniV1.pageCount } }
+    val listState = key(landscape) { rememberLazyListState(initialFirstVisibleItemIndex = state.page - 1) }
+    val turner = rememberPageTurner(landscape, pagerState, listState)
     ReaderWindowEffects(barsVisible = barsVisible, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
     Box(
         Modifier
             .fillMaxSize()
             .readerInput(
                 volumeKeysTurnPages = state.settings.volumeKeysTurnPages,
-                onTurn = { delta -> goToPage(state.page + delta) },
+                onTurn = turner::turn,
                 onToggleBars = { barsVisible = !barsVisible },
             ),
     ) {
@@ -148,7 +142,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
             onOpenSettings = { sheetOpen = true },
             onBackToPage = { page ->
                 actions.onBackToPageShown()
-                goToPage(page)
+                turner.goTo(page)
             },
         )
     }

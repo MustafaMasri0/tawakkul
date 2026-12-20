@@ -3,6 +3,7 @@ package com.tawakkul.core.datastore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingSettings
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -34,9 +35,16 @@ class ReadingSettingsDataSourceTest {
         )
     }
 
-    private fun TestScope.dataSource() = ReadingSettingsDataSource(
+    @Test
+    fun aDamagedFileFallsBackToTheDefaults() = runTest {
+        val dataSource = dataSource { it.writeBytes(byteArrayOf(1, 2, 3)) }
+
+        assertEquals(ReadingSettings(), dataSource.settings.first())
+    }
+
+    private fun TestScope.dataSource(prepare: (File) -> Unit = { it.delete() }) = ReadingSettingsDataSource(
         PreferenceDataStoreFactory.create(scope = backgroundScope) {
-            folder.newFile("settings.preferences_pb").also { it.delete() }
+            folder.newFile("settings.preferences_pb").also(prepare)
         },
     )
 }

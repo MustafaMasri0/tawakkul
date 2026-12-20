@@ -1,5 +1,6 @@
 package com.tawakkul.feature.reader
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.LiveStateRepository
@@ -23,7 +24,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +38,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
     @Assisted private val route: ReaderRoute,
+    private val savedState: SavedStateHandle,
     private val quran: QuranRepository,
     private val positions: ReadingPositionRepository,
     private val settings: ReadingSettingsRepository,
@@ -40,6 +48,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val pages = MutableStateFlow<Map<Int, MushafPageContent>>(emptyMap())
     private var surahs: List<Surah> = emptyList()
     private var highlightJob: Job? = null
+    private var settleJob: Job? = null
 
     val uiState: StateFlow<ReaderUiState> = combine(
         reading,
@@ -71,37 +80,47 @@ class ReaderViewModel @AssistedInject constructor(
             surahs = quran.surahs()
             val saved = positions.position().first()
             val savedPage = saved?.let { quran.verse(it)?.page } ?: MushafEdition.MadaniV1.pages.first
-            val jump = route.verse
+            val restoredPage = savedState.get<Int>(PAGE)
+            val jump = route.verse.takeIf { restoredPage == null }
             val jumpPage = jump?.let { quran.verse(it)?.page }
-            val page = jumpPage ?: savedPage
+            val page = restoredPage ?: jumpPage ?: savedPage
             val first = loadAround(page).page.verses.first()
             reading.value = Reading(
                 page = page,
                 surah = progress(page, first),
                 position = saved ?: first,
-                jumpPage = jumpPage,
-                backToPage = savedPage.takeIf { saved != null && jumpPage != null && it != jumpPage },
+                jumpPage = if (restoredPage == null) jumpPage else savedState.get<Int>(JUMP_PAGE),
+                backToPage = if (restoredPage == null) {
+                    savedPage.takeIf { saved != null && jumpPage != null && it != jumpPage }
+                } else {
+                    savedState.get<Int>(BACK_TO_PAGE)
+                },
                 highlight = jump?.takeIf { route.highlight },
             )
             if (route.highlight && jump != null) fadeHighlight()
+            persist()
         }
     }
 
     fun onPageSettled(page: Int) {
         if (reading.value?.page == page) return
-        viewModelScope.launch {
+        settleJob?.cancel()
+        settleJob = viewModelScope.launch {
             val verses = loadAround(page).page.verses
-            val current = reading.value ?: return@launch
-            val onJump = current.jumpPage == page
-            val position = if (onJump || current.position in verses) current.position else verses.first()
-            if (position != current.position) positions.save(position)
-            reading.value = current.copy(
-                page = page,
-                surah = progress(page, verses.first()),
-                position = position,
-                jumpPage = current.jumpPage.takeIf { onJump },
-                highlight = current.highlight.takeIf { onJump },
-            )
+            val surah = progress(page, verses.first())
+            reading.update { current ->
+                current?.let {
+                    val onJump = it.jumpPage == page
+                    it.copy(
+                        page = page,
+                        surah = surah,
+                        position = if (onJump || it.position in verses) it.position else verses.first(),
+                        jumpPage = it.jumpPage.takeIf { onJump },
+                        highlight = it.highlight.takeIf { onJump },
+                    )
+                }
+            }
+            pages.update { current -> current.filterKeys { it in (page - KEEP)..(page + KEEP) } }
         }
     }
 
@@ -111,6 +130,20 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onPageColourChange(colour: PageColour) {
         viewModelScope.launch { settings.setPageColour(colour) }
+    }
+
+    private fun persist() {
+        reading.filterNotNull()
+            .onEach {
+                savedState[PAGE] = it.page
+                savedState[JUMP_PAGE] = it.jumpPage
+                savedState[BACK_TO_PAGE] = it.backToPage
+            }
+            .map { it.position }
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach(positions::save)
+            .launchIn(viewModelScope)
     }
 
     private fun fadeHighlight() {
@@ -125,7 +158,7 @@ class ReaderViewModel @AssistedInject constructor(
         val wanted = ((page - PREFETCH)..(page + PREFETCH)).filter { it in MushafEdition.MadaniV1.pages }
         val loaded = pages.value
         val fresh = wanted.filterNot(loaded::containsKey).associateWith { quran.mushafPage(it) }
-        pages.update { current -> (current + fresh).filterKeys { it in (page - KEEP)..(page + KEEP) } }
+        pages.update { current -> current + fresh }
         return loaded[page] ?: fresh.getValue(page)
     }
 
@@ -160,5 +193,8 @@ class ReaderViewModel @AssistedInject constructor(
         const val HIGHLIGHT_MILLIS = 4_000L
         const val PREFETCH = 2
         const val KEEP = 4
+        const val PAGE = "page"
+        const val JUMP_PAGE = "jump_page"
+        const val BACK_TO_PAGE = "back_to_page"
     }
 }
