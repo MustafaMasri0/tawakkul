@@ -12,16 +12,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.PlaceholderScreen
+import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 
 fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
-    entry<ReaderRoute> {
+    entry<ReaderRoute> { route ->
+        val readingPosition = VerseKey(1, 1)
         ReaderScreen(
             onOpenHub = { navigator.navigate(HubRoute) },
-            onOpenContents = { navigator.navigate(ContentsRoute) },
+            onOpenContents = { navigator.navigate(ContentsRoute(route.verse ?: readingPosition, readingPosition)) },
         )
     }
 }

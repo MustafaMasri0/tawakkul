@@ -9,9 +9,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.navigation.open
 import com.tawakkul.feature.adhkar.adhkarEntry
 import com.tawakkul.feature.calendar.calendarEntry
-import com.tawakkul.feature.contentssearch.contentsEntry
+import com.tawakkul.feature.contentssearch.contents.contentsEntry
 import com.tawakkul.feature.contentssearch.searchEntry
 import com.tawakkul.feature.hub.hubEntry
 import com.tawakkul.feature.names.namesEntry
@@ -24,7 +25,7 @@ import com.tawakkul.feature.settings.settingsEntry
 @Composable
 fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(ReaderRoute())
-    val navigator = Navigator { route -> backStack.add(route) }
+    val navigator = Navigator { route -> backStack.open(route) }
     val onBack: () -> Unit = { backStack.removeLastOrNull() }
     NavDisplay(
         backStack = backStack,
@@ -39,7 +40,7 @@ fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
             entryProvider {
                 readerEntry(navigator)
                 hubEntry(navigator, onBack)
-                contentsEntry(onBack)
+                contentsEntry(navigator, onBack)
                 searchEntry(onBack)
                 prayerEntry(onBack)
                 qiblaEntry(onBack)

@@ -3,9 +3,11 @@ package com.tawakkul.core.quran
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.QuranDatabase
 import com.tawakkul.core.database.di.quranDatabaseBuilder
+import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VerseRange
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -97,6 +99,35 @@ class OfflineQuranRepositoryTest {
         assertEquals(Revelation.Medinan, surahs[1].revelation)
         assertEquals(604, surahs.last().firstPage)
         assertEquals(76, surahs[3].firstPage)
+    }
+
+    @Test
+    fun dividesTheMushafIntoThirtyJuzOfEightQuarters() = runTest {
+        val juzs = repository.juzs()
+
+        assertEquals(30, juzs.size)
+        assertTrue(juzs.all { it.quarters.size == HizbQuarter.PER_JUZ })
+        assertEquals(VerseKey(2, 253), juzs[2].start)
+        assertEquals(42, juzs[2].page)
+        assertEquals(VerseKey(2, 26), juzs[0].quarters[1].start)
+        assertEquals(240, juzs.last().quarters.last().number)
+    }
+
+    @Test
+    fun summarisesWhatIsOnAPage() = runTest {
+        val ayatAlKursi = repository.pageSummary(42)
+        val lastPage = repository.pageSummary(604)
+
+        assertEquals(3, ayatAlKursi.juz)
+        assertEquals(listOf(VerseRange(2, 253, 256)), ayatAlKursi.ranges)
+        assertEquals(listOf(112, 113, 114), lastPage.ranges.map(VerseRange::surah))
+    }
+
+    @Test
+    fun findsTheLastPageOfASurah() = runTest {
+        assertEquals(49, repository.surahLastPage(2))
+        assertEquals(1, repository.surahLastPage(1))
+        assertEquals(604, repository.surahLastPage(114))
     }
 
     private companion object {
