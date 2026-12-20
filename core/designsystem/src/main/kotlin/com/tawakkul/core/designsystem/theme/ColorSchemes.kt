@@ -233,15 +233,15 @@ internal val DarkHighContrastScheme = darkColorScheme(
 )
 
 internal val SepiaScheme = lightColorScheme(
-    primary = Color(0xFF1F5FA8),
-    onPrimary = Color(0xFFFFFFFF),
+    primary = Color(0xFF7A5A32),
+    onPrimary = Color(0xFFF8F0DC),
     primaryContainer = Color(0xFFD5E3FF),
     onPrimaryContainer = Color(0xFF004787),
     inversePrimary = Color(0xFFA7C8FF),
     secondary = Color(0xFF4E6075),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD1E4FE),
-    onSecondaryContainer = Color(0xFF36485D),
+    secondaryContainer = Color(0xFFE0CB9E),
+    onSecondaryContainer = Color(0xFF3D2F1C),
     tertiary = Color(0xFFA33E16),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFFFDBCF),
