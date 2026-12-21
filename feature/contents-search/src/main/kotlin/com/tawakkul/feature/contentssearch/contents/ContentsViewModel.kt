@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,18 +43,20 @@ class ContentsViewModel @AssistedInject constructor(
             val surahs = repository.surahs()
             val juzs = repository.juzs()
             val reading = readingPlace(surahs)
+            val places = recentPlaces.cards(repository, edition, flowOf(route.readingPosition))
+                .map { cards -> cards.filterNot { it.page == reading.page } }
+            val firstPlaces = places.first()
             state.update {
                 it.copy(
                     surahs = surahs,
                     juzs = juzs,
                     reading = reading,
+                    recentPlaces = firstPlaces,
                     pickedPage = reading.page,
                 )
             }
             pickedPage.value = reading.page
-            recentPlaces.cards(repository, edition).collect { cards ->
-                state.update { it.copy(recentPlaces = cards.filterNot { card -> card.page == reading.page }) }
-            }
+            places.collect { shown -> state.update { it.copy(recentPlaces = shown) } }
         }
         viewModelScope.launch {
             bookmarks.bookmarks(edition).collectLatest { saved ->

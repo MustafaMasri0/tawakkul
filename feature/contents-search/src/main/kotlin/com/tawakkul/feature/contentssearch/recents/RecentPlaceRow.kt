@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -34,10 +34,9 @@ internal fun RecentPlaceRow(
         contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.contentssearch_screen_margin)),
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_chip_spacing)),
     ) {
-        itemsIndexed(places, key = { _, place -> place.verse.toString() }) { index, place ->
+        items(places, key = { it.verse.toString() }) { place ->
             PlaceCard(
                 place = place,
-                latest = index == 0,
                 now = now,
                 onClick = { onOpen(place) },
                 modifier = Modifier.fillParentMaxWidth(if (places.size == 1) 1f else PEEKING_CARD_WIDTH),
@@ -47,15 +46,12 @@ internal fun RecentPlaceRow(
 }
 
 @Composable
-private fun PlaceCard(
-    place: RecentPlaceCard,
-    latest: Boolean,
-    now: Long,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val container = with(MaterialTheme.colorScheme) { if (latest) primaryContainer else surfaceContainer }
+private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val continues = place.isReadingPosition
+    val colors = MaterialTheme.colorScheme
+    val container = if (continues) colors.primaryContainer else colors.surfaceContainer
     val content = contentColorFor(container)
+    val icon = if (continues) R.drawable.contentssearch_ic_auto_stories else R.drawable.contentssearch_ic_history
     val left = DateUtils.getRelativeTimeSpanString(
         place.left.toEpochMilli(),
         now,
@@ -71,9 +67,7 @@ private fun PlaceCard(
         ListItem(
             leadingContent = {
                 Icon(
-                    painter = painterResource(
-                        if (latest) R.drawable.contentssearch_ic_auto_stories else R.drawable.contentssearch_ic_history,
-                    ),
+                    painter = painterResource(icon),
                     contentDescription = null,
                 )
             },
@@ -96,7 +90,7 @@ private fun PlaceCard(
         ) {
             Text(
                 text = stringResource(
-                    if (latest) R.string.contentssearch_continue else R.string.contentssearch_verse,
+                    if (continues) R.string.contentssearch_continue else R.string.contentssearch_verse,
                     surahName(place.surah),
                     place.verse.ayah,
                 ),

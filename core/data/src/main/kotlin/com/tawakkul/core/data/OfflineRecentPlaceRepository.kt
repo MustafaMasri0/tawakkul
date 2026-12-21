@@ -1,5 +1,7 @@
 package com.tawakkul.core.data
 
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import com.tawakkul.core.database.dao.RecentPlaceDao
 import com.tawakkul.core.database.model.RecentPlaceEntity
 import com.tawakkul.core.model.MushafEdition
@@ -20,10 +22,15 @@ internal class OfflineRecentPlaceRepository @Inject constructor(
     }
 
     override suspend fun add(verse: VerseKey, edition: MushafEdition) {
-        dao.add(RecentPlaceEntity(edition.id, verse.surah, verse.ayah, leftAt = clock.millis()), keep = KEPT)
+        try {
+            dao.add(RecentPlaceEntity(edition.id, verse.surah, verse.ayah, leftAt = clock.millis()), keep = KEPT)
+        } catch (error: SQLiteException) {
+            Log.w(TAG, "Recent place not saved", error)
+        }
     }
 
     private companion object {
         const val KEPT = 5
+        const val TAG = "RecentPlaces"
     }
 }

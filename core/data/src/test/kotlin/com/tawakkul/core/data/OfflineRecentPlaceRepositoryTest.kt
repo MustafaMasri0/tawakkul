@@ -1,8 +1,11 @@
 package com.tawakkul.core.data
 
+import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.UserDatabase
+import com.tawakkul.core.database.dao.RecentPlaceDao
+import com.tawakkul.core.database.model.RecentPlaceEntity
 import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.VerseKey
 import java.time.Clock
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,5 +47,16 @@ class OfflineRecentPlaceRepositoryTest {
         repository.add(VerseKey(2, 255))
 
         assertEquals(listOf(VerseKey(2, 255), VerseKey(18, 10)), repository.places().first().map(RecentPlace::verse))
+    }
+
+    @Test
+    fun aFullPhoneKeepsNothingButDoesNotFail() = runTest {
+        val full = object : RecentPlaceDao by database.recentPlaceDao() {
+            override suspend fun add(place: RecentPlaceEntity, keep: Int) = throw SQLiteFullException()
+        }
+
+        OfflineRecentPlaceRepository(full, Clock.systemUTC()).add(VerseKey(2, 255))
+
+        assertTrue(repository.places().first().isEmpty())
     }
 }

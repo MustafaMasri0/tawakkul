@@ -2,6 +2,7 @@ package com.tawakkul.feature.contentssearch.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.data.RecentSearchRepository
 import com.tawakkul.core.model.ArabicSearchText
@@ -31,6 +32,7 @@ class SearchViewModel @Inject constructor(
     private val search: QuranSearchRepository,
     private val recentSearches: RecentSearchRepository,
     private val recentPlaces: RecentPlaceRepository,
+    private val positions: ReadingPositionRepository,
 ) : ViewModel() {
     private val edition = MushafEdition.MadaniV1
     private val state = MutableStateFlow(SearchUiState())
@@ -57,7 +59,9 @@ class SearchViewModel @Inject constructor(
             recentSearches.searches.collect { searches -> state.update { it.copy(recentSearches = searches) } }
         }
         viewModelScope.launch {
-            recentPlaces.cards(quran, edition).collect { cards -> state.update { it.copy(recentPlaces = cards) } }
+            recentPlaces.cards(quran, edition, positions.position(edition)).collect { cards ->
+                state.update { it.copy(recentPlaces = cards) }
+            }
         }
     }
 

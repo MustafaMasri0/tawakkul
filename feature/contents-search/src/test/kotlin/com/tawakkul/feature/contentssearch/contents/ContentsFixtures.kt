@@ -66,7 +66,14 @@ internal object ContentsFixtures {
     )
 
     fun recentPlaces(now: Instant) = listOf(
-        RecentPlaceCard(surahs[1], VerseKey(2, 142), page = 22, juz = 2, left = now.minusSeconds(180)),
+        RecentPlaceCard(
+            surah = surahs[1],
+            verse = VerseKey(2, 142),
+            page = 22,
+            juz = 2,
+            left = now.minusSeconds(180),
+            isReadingPosition = true,
+        ),
         RecentPlaceCard(surahs[6], VerseKey(7, 88), page = 162, juz = 9, left = now.minusSeconds(7_200)),
         RecentPlaceCard(surahs[2], VerseKey(3, 33), page = 54, juz = 3, left = now.minusSeconds(200_000)),
     )

@@ -32,6 +32,10 @@ class ContentsScreenshotTest(private val locale: String, private val mode: Readi
         capture("surahs", base.copy(recentPlaces = ContentsFixtures.recentPlaces(Instant.now()).take(1)))
 
     @Test
+    fun surahsAfterReadingOn() =
+        capture("surahs-read-on", base.copy(recentPlaces = ContentsFixtures.recentPlaces(Instant.now()).drop(1)))
+
+    @Test
     fun surahsWithRecentPlaces() =
         capture("surahs-recents", base.copy(recentPlaces = ContentsFixtures.recentPlaces(Instant.now())))
 

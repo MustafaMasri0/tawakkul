@@ -5,6 +5,7 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeQuranSearchRepository
+import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeRecentPlaceRepository
 import com.tawakkul.core.testing.FakeRecentSearchRepository
 import com.tawakkul.core.testing.MainDispatcherRule
@@ -30,8 +31,9 @@ class SearchViewModelTest {
     private val search = FakeQuranSearchRepository(verses = SearchFixtures.verses)
     private val recentSearches = FakeRecentSearchRepository()
     private val recentPlaces = FakeRecentPlaceRepository()
+    private val positions = FakeReadingPositionRepository(VerseKey(2, 255))
     private val viewModel by lazy {
-        SearchViewModel(SearchFixtures.repository(), search, recentSearches, recentPlaces)
+        SearchViewModel(SearchFixtures.repository(), search, recentSearches, recentPlaces, positions)
     }
 
     @Test
@@ -223,6 +225,11 @@ class SearchViewModelTest {
         assertTrue(viewModel.uiState.value.showsRecents)
         assertEquals(listOf("رحم", "2:255"), viewModel.uiState.value.recentSearches)
         assertEquals(listOf(42), viewModel.uiState.value.recentPlaces.map { it.page })
+        assertTrue(viewModel.uiState.value.recentPlaces.single().isReadingPosition)
+
+        positions.saved.value = VerseKey(2, 286)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.recentPlaces.single().isReadingPosition)
 
         viewModel.onQueryChange("رحم")
         assertFalse(viewModel.uiState.value.showsRecents)

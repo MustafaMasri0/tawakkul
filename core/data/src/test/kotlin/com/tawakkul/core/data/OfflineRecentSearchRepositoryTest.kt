@@ -1,8 +1,11 @@
 package com.tawakkul.core.data
 
+import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.DeviceDatabase
+import com.tawakkul.core.database.dao.RecentSearchDao
+import com.tawakkul.core.database.model.RecentSearchEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -54,6 +57,17 @@ class OfflineRecentSearchRepositoryTest {
         assertEquals(listOf("kahf", "رحمة"), repository.searches.first())
 
         repository.clear()
+        assertTrue(repository.searches.first().isEmpty())
+    }
+
+    @Test
+    fun aFullPhoneKeepsNothingButDoesNotFail() = runTest {
+        val full = object : RecentSearchDao by database.recentSearchDao() {
+            override suspend fun add(search: RecentSearchEntity, keep: Int) = throw SQLiteFullException()
+        }
+
+        OfflineRecentSearchRepository(full).add("رحمة")
+
         assertTrue(repository.searches.first().isEmpty())
     }
 }
