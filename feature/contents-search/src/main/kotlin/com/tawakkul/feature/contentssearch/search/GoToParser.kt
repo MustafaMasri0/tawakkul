@@ -63,8 +63,11 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
 
     private fun oneLetterSurahs(words: String): List<Int>? = words
         .takeIf(ArabicSearchText::containsArabic)
-        ?.let { arabicVariants(it, dropSurahWord = true).singleOrNull { form -> form.length < MIN_NAME_LENGTH } }
+        ?.let {
+            arabicVariants(it, dropSurahWord = true).singleOrNull()?.takeIf { form -> form.length < MIN_NAME_LENGTH }
+        }
         ?.let { letter -> names.filter { letter in it.arabic }.map { it.number } }
+        ?.takeIf(List<Int>::isNotEmpty)
 
     private fun matchingSurahs(words: String): List<Int> {
         val arabic = ArabicSearchText.containsArabic(words)

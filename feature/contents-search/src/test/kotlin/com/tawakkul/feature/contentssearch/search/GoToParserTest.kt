@@ -99,6 +99,8 @@ class GoToParserTest {
         "سورة ص" to listOf(GoToTarget.Surah(38)),
         "ص 5" to listOf(verse(38, 5), GoToTarget.Page(5)),
         "ب" to emptyList(),
+        "الب" to listOf(GoToTarget.Surah(2)),
+        "الن" to listOf(GoToTarget.Surah(4), GoToTarget.Surah(114)),
     )
 
     private fun expect(vararg cases: Pair<String, List<GoToTarget>>) {
