@@ -35,7 +35,10 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -218,20 +221,25 @@ private fun <T> ConnectedGroup(
 @Composable
 private fun TextSizeControl(size: Int, enabled: Boolean, onSizeChange: (Int) -> Unit) {
     val sliderLabel = stringResource(R.string.reader_text_size)
-    val sizeText = localizedNumber(size)
+    var requested by remember { mutableIntStateOf(size) }
+    val sizeText = localizedNumber(requested)
     val sliderState = rememberSliderState(
         value = size.toFloat(),
         steps = (TextSize.MAX - TextSize.MIN) / TextSize.STEP - 1,
         trackRange = TextSize.MIN.toFloat()..TextSize.MAX.toFloat(),
     )
-    LaunchedEffect(size) { sliderState.value = size.toFloat() }
+    val request = { next: Int ->
+        requested = next
+        sliderState.value = next.toFloat()
+        onSizeChange(next)
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_sheet_label_gap)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
-            onClick = { onSizeChange(size - TextSize.STEP) },
-            enabled = enabled && size > TextSize.MIN,
+            onClick = { request(requested - TextSize.STEP) },
+            enabled = enabled && requested > TextSize.MIN,
         ) {
             Icon(
                 painter = painterResource(R.drawable.reader_ic_text_decrease),
@@ -242,7 +250,11 @@ private fun TextSizeControl(size: Int, enabled: Boolean, onSizeChange: (Int) -> 
             state = sliderState,
             onValueChange = { value ->
                 sliderState.value = value
-                TextSize.nearest(value).let { if (it != size) onSizeChange(it) }
+                val next = TextSize.nearest(value)
+                if (next != requested) {
+                    requested = next
+                    onSizeChange(next)
+                }
             },
             enabled = enabled,
             modifier = Modifier.weight(1f).semantics {
@@ -251,8 +263,8 @@ private fun TextSizeControl(size: Int, enabled: Boolean, onSizeChange: (Int) -> 
             },
         )
         FilledTonalIconButton(
-            onClick = { onSizeChange(size + TextSize.STEP) },
-            enabled = enabled && size < TextSize.MAX,
+            onClick = { request(requested + TextSize.STEP) },
+            enabled = enabled && requested < TextSize.MAX,
         ) {
             Icon(
                 painter = painterResource(R.drawable.reader_ic_text_increase),

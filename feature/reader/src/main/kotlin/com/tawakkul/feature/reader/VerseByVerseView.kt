@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,9 +22,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +52,11 @@ import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.QuranTextStyle
 import com.tawakkul.core.quran.SurahHeading
 import com.tawakkul.core.quran.VerseText
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 internal class VerseIndex(private val surahs: List<Surah>) {
     private val starts = surahs.runningFold(0) { start, surah -> start + surah.verseCount }
@@ -64,16 +71,45 @@ internal class VerseIndex(private val surahs: List<Surah>) {
     }
 }
 
-internal class VerseScroller(val listState: LazyListState, val verses: VerseIndex, private val scope: CoroutineScope) :
+internal class VerseScroller(val listState: LazyListState, val verses: VerseIndex, scope: CoroutineScope) :
     ReaderScroller {
+    private val screens = ScreenScroller(listState, scope)
+    private var style: QuranTextStyle? = null
+    private var resize by mutableStateOf<VerseResize?>(null)
+
     override val shownPage: Int? get() = null
 
-    override fun turn(delta: Int) {
-        scope.launch { listState.scrollByScreen(delta) }
-    }
+    override fun turn(delta: Int) = screens.turn(delta)
 
     override fun backTo(verse: Verse) = listState.requestScrollToItem(verses.indexOf(verse.key))
+
+    fun onStyle(next: QuranTextStyle) {
+        val changed = style != null && style != next
+        style = next
+        if (!changed) return
+        val index = listState.firstVisibleItemIndex
+        val layout = listState.layoutInfo
+        val height = layout.heightOf(index) ?: return
+        val part = resize?.takeIf { it.index == index }?.part
+            ?: (listState.firstVisibleItemScrollOffset.toFloat() / height)
+        resize = VerseResize(index, part, layout)
+        listState.requestScrollToItem(index)
+    }
+
+    suspend fun holdPlace() {
+        snapshotFlow { resize }.filterNotNull().collectLatest { held ->
+            val height = snapshotFlow { listState.layoutInfo }.first { it !== held.before }.heightOf(held.index)
+            if (height != null && listState.firstVisibleItemIndex == held.index && !listState.isScrollInProgress) {
+                listState.requestScrollToItem(held.index, (held.part * height).roundToInt())
+            }
+            resize = null
+        }
+    }
+
+    private fun LazyListLayoutInfo.heightOf(index: Int) = visibleItemsInfo.firstOrNull { it.index == index }?.size
 }
+
+private class VerseResize(val index: Int, val part: Float, val before: LazyListLayoutInfo)
 
 @Composable
 internal fun VerseByVerseView(
@@ -100,6 +136,8 @@ internal fun VerseByVerseView(
         state.pages.values.flatMap { content -> content.page.verses.map { it to content } }.toMap()
     }
     val style = state.settings.quranTextStyle()
+    SideEffect { scroller.onStyle(style) }
+    LaunchedEffect(scroller) { scroller.holdPlace() }
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,

@@ -19,6 +19,7 @@ import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.quran.QuranRepository
+import com.tawakkul.core.quran.TranslationRepository
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository
@@ -29,10 +30,12 @@ import com.tawakkul.core.testing.MainDispatcherRule
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -428,6 +431,62 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun leavingVerseByVerseLeavesItsTranslationsBehind() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        assertFalse(ready(viewModel).translations.isEmpty())
+
+        viewModel.readingActions.onViewChange(ReadingView.Flowing)
+
+        assertTrue(ready(viewModel).translations.isEmpty())
+    }
+
+    @Test
+    fun theLastViewTappedWins() = runTest {
+        val slow = object : TranslationRepository {
+            override suspend fun translations(first: VerseKey, last: VerseKey, language: String) =
+                FakeTranslationRepository().translations(first, last, language).also { delay(1_000) }
+        }
+        val viewModel = viewModel(translations = slow)
+        collect(viewModel)
+
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.readingActions.onViewChange(ReadingView.Mushaf)
+        advanceUntilIdle()
+
+        assertEquals(ReadingView.Mushaf, ready(viewModel).settings.view)
+    }
+
+    @Test
+    fun comingBackBeforeAPageLoadsKeepsThePosition() = runTest {
+        ReadingView.entries.forEach { view ->
+            settings.current.value = ReadingSettings(view = view)
+            positions.saved.value = VerseKey(2, 5)
+            val fake = quran()
+            val slow = object : QuranRepository by fake {
+                override suspend fun page(number: Int, edition: MushafEdition) =
+                    fake.page(number, edition).also { delay(1_000) }
+            }
+            val viewModel = viewModel(quran = slow)
+            collect(viewModel)
+            advanceUntilIdle()
+
+            if (view == ReadingView.Mushaf) {
+                viewModel.onPageSettled(20)
+                viewModel.onPageSettled(4)
+            } else {
+                viewModel.onVerseSettled(VerseKey(3, 15))
+                viewModel.onVerseSettled(VerseKey(2, 5))
+            }
+            advanceUntilIdle()
+
+            assertEquals(VerseKey(2, 5), positions.saved.value)
+            assertEquals(4, ready(viewModel).page)
+        }
+    }
+
+    @Test
     fun savesTheTextSettings() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
@@ -446,12 +505,13 @@ class ReaderViewModelTest {
         route: ReaderRoute = ReaderRoute(),
         savedState: SavedStateHandle = SavedStateHandle(),
         quran: QuranRepository = quran(),
+        translations: TranslationRepository = FakeTranslationRepository(),
     ) = ReaderViewModel(
         route,
         "en",
         savedState,
         quran,
-        FakeTranslationRepository(),
+        translations,
         positions,
         settings,
         bookmarks,

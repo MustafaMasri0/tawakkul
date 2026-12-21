@@ -1,22 +1,22 @@
 package com.tawakkul.feature.reader
 
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal sealed interface ReaderScroller {
@@ -59,10 +59,38 @@ internal class ColumnScroller(val listState: LazyListState, private val scope: C
 
 private fun Int.coerceInMushaf() = coerceIn(0, MushafEdition.MadaniV1.pageCount - 1)
 
-internal suspend fun LazyListState.scrollByScreen(delta: Int) {
-    val visible = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
-    animateScrollBy(visible * SCREEN_PART * delta)
+internal class ScreenScroller(private val listState: LazyListState, private val scope: CoroutineScope) {
+    private var remaining = 0f
+    private var job: Job? = null
+
+    fun turn(delta: Int) {
+        val visible = listState.layoutInfo.run { viewportEndOffset - afterContentPadding }
+        val carried = if (job?.isActive == true) remaining else 0f
+        job?.cancel()
+        val distance = carried + visible * SCREEN_PART * delta
+        remaining = distance
+        job = scope.launch {
+            listState.scroll {
+                animate(0f, distance) { value, _ ->
+                    scrollBy(value - (distance - remaining))
+                    remaining = distance - value
+                }
+            }
+        }
+    }
 }
+
+private fun <T : Any, S : Any> Saver<T, S>.onlyIf(isCurrent: (T) -> Boolean): Saver<T, S> {
+    val saver = this
+    return Saver(
+        save = { with(saver) { save(it) } },
+        restore = { saved -> saver.restore(saved)?.takeIf(isCurrent) },
+    )
+}
+
+@Composable
+private fun rememberListState(first: Int): LazyListState =
+    rememberSaveable(saver = LazyListState.Saver.onlyIf { it.firstVisibleItemIndex == first }) { LazyListState(first) }
 
 @Composable
 internal fun rememberReaderScroller(state: ReaderUiState.Ready, landscape: Boolean): ReaderScroller {
@@ -71,22 +99,27 @@ internal fun rememberReaderScroller(state: ReaderUiState.Ready, landscape: Boole
     return key(view, landscape) {
         when (view) {
             ReadingView.Mushaf -> if (landscape) {
-                val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.page - 1)
+                val listState = rememberListState(state.page - 1)
                 remember(listState, scope) { ColumnScroller(listState, scope) }
             } else {
-                val pagerState = rememberPagerState(initialPage = state.page - 1) { MushafEdition.MadaniV1.pageCount }
+                val pagerState = remember { PagerState(state.page - 1) { MushafEdition.MadaniV1.pageCount } }
                 remember(pagerState, scope) { PagerScroller(pagerState, scope) }
             }
 
             ReadingView.Flowing -> {
                 val start = FlowAnchor(page = state.page, verse = state.anchor)
-                val place = rememberSaveable(saver = FlowPlace.Saver) { FlowPlace(start) }
+                val place =
+                    rememberSaveable(
+                        saver = FlowPlace.Saver.onlyIf {
+                            it.anchor.verse == state.anchor
+                        },
+                    ) { FlowPlace(start) }
                 remember(place, scope) { FlowingScroller(place, scope) }
             }
 
             ReadingView.VerseByVerse -> {
                 val verses = remember(state.surahs) { VerseIndex(state.surahs) }
-                val listState = rememberLazyListState(initialFirstVisibleItemIndex = verses.indexOf(state.anchor))
+                val listState = rememberListState(verses.indexOf(state.anchor))
                 remember(listState, verses, scope) { VerseScroller(listState, verses, scope) }
             }
         }

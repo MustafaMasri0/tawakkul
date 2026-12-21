@@ -58,13 +58,15 @@ class ReaderViewModel @AssistedInject constructor(
     private val loaded = LoadedPages(quran, translations, settings, language)
     private var surahs: List<Surah> = emptyList()
     private var settleJob: Job? = null
+    private var viewJob: Job? = null
     private val bookmarkLock = Mutex()
 
     val selector = VerseSelector(viewModelScope, quran, loaded)
 
     internal val readingActions = ReadingActions(
         onViewChange = { view ->
-            viewModelScope.launch {
+            viewJob?.cancel()
+            viewJob = viewModelScope.launch {
                 loaded.prepareFor(view)
                 settings.setView(view)
             }
@@ -109,7 +111,7 @@ class ReaderViewModel @AssistedInject constructor(
                 },
                 selection = chrome.selection,
                 surahs = surahs,
-                translations = translations,
+                translations = translations.takeIf { chrome.settings.view == ReadingView.VerseByVerse }.orEmpty(),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ReaderUiState.Loading)
@@ -145,6 +147,7 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     fun onPageSettled(page: Int) {
+        settleJob?.cancel()
         if (reading.value?.page == page) return
         settle {
             val verses = loaded.around(page).page.verses
@@ -154,6 +157,7 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     fun onVerseSettled(verse: VerseKey) {
+        settleJob?.cancel()
         if (reading.value?.top?.verse == verse) return
         settle {
             val page = quran.verse(verse)?.page ?: return@settle

@@ -164,6 +164,37 @@ class ReadingViewsScreenTest {
     }
 
     @Test
+    fun quickTapsOnLargerTextAddUp() {
+        val sizes = mutableListOf<Int>()
+        show(ReadingView.Flowing, ReaderActions(reading = ReadingActions(onTextSizeChange = sizes::add)))
+        compose.onNodeWithContentDescription("Reading view and text size").performClick()
+
+        repeat(2) { compose.onNodeWithContentDescription("Larger text").performClick() }
+
+        assertEquals(listOf(36, 40), sizes)
+    }
+
+    @Test
+    fun shrinkingTheTextDeepInALongVerseStaysInIt() {
+        val debt = VerseKey(2, 282)
+        val large = ReadingSettings(view = ReadingView.VerseByVerse, textSize = 48)
+        state = realReaderState(48, large).copy(shown = debt, anchor = debt)
+        compose.setContent { state?.let { ReaderScreen(state = it, actions = ReaderActions()) } }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeWithVelocity(bottomCenter, topCenter, endVelocity = 0f) }
+        }
+
+        state = state?.copy(settings = large.copy(textSize = 24))
+        compose.waitForIdle()
+
+        val verse = compose.onNodeWithContentDescription(", verse 282", substring = true).fetchSemanticsNode()
+        assertTrue("${verse.positionInRoot}", verse.positionInRoot.y < 0)
+        assertTrue(
+            compose.onNodeWithContentDescription("More for Al-Baqarah 283").fetchSemanticsNode().positionInRoot.y > 480,
+        )
+    }
+
+    @Test
     fun theSheetChangesTheTextSettings() {
         var size = 0
         var numbers: Boolean? = null

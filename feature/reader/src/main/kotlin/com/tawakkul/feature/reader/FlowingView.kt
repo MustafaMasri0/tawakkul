@@ -35,12 +35,12 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.quran.FlowPositions
 import com.tawakkul.core.quran.FlowingPageText
 import com.tawakkul.core.quran.PageInteraction
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 internal data class FlowAnchor(
     val page: Int,
@@ -52,10 +52,12 @@ internal data class FlowAnchor(
 internal class FlowPlace(anchor: FlowAnchor) {
     val listState = LazyListState(firstVisibleItemIndex = textIndex(anchor.page))
     private val positions = mutableStateMapOf<Int, FlowPositions>()
-    private var anchor by mutableStateOf(anchor)
+    var anchor by mutableStateOf(anchor)
+        private set
 
     fun onPosition(page: Int, position: FlowPositions) {
         positions[page] = position
+        positions.keys.filter { abs(it - page) > KEPT_PAGES }.forEach(positions::remove)
     }
 
     fun goTo(page: Int, verse: VerseKey) {
@@ -81,34 +83,41 @@ internal class FlowPlace(anchor: FlowAnchor) {
         listState.collectScrollEnds {
             val index = listState.firstVisibleItemIndex
             val page = index / ITEMS_PER_PAGE + 1
+            if (anchor.placedIn == null && index == textIndex(anchor.page)) return@collectScrollEnds
             val offset = if (index == textIndex(page)) listState.firstVisibleItemScrollOffset.toFloat() else 0f
-            val position = snapshotFlow { positions[page] }.filterNotNull().first()
-            val verse = position.verseAt(offset) ?: return@collectScrollEnds
+            val position = positionOf(page)
+            val verse = position.verseAt(offset) ?: positionOf(page + 1).verseAt(0f) ?: return@collectScrollEnds
             anchor = FlowAnchor(page, verse, position.glyphAt(offset), position)
             onVerseSettle(verse)
         }
     }
 
+    private suspend fun positionOf(page: Int) = snapshotFlow { positions[page] }.filterNotNull().first()
+
     companion object {
         const val ITEMS_PER_PAGE = 2
+        private const val KEPT_PAGES = 4
+
+        private const val GLYPH = 3
 
         fun textIndex(page: Int) = (page - 1) * ITEMS_PER_PAGE + 1
 
         val Saver = listSaver<FlowPlace, Int>(
             save = { place -> place.anchor.run { listOfNotNull(page, verse.surah, verse.ayah, glyph) } },
-            restore = { (page, surah, ayah, glyph) ->
-                FlowPlace(FlowAnchor(page, VerseKey(surah, ayah), glyph))
+            restore = { saved ->
+                val (page, surah, ayah) = saved
+                FlowPlace(FlowAnchor(page, VerseKey(surah, ayah), saved.getOrNull(GLYPH)))
             },
         )
     }
 }
 
-internal class FlowingScroller(val place: FlowPlace, private val scope: CoroutineScope) : ReaderScroller {
+internal class FlowingScroller(val place: FlowPlace, scope: CoroutineScope) : ReaderScroller {
+    private val screens = ScreenScroller(place.listState, scope)
+
     override val shownPage: Int get() = place.listState.firstVisibleItemIndex / FlowPlace.ITEMS_PER_PAGE + 1
 
-    override fun turn(delta: Int) {
-        scope.launch { place.listState.scrollByScreen(delta) }
-    }
+    override fun turn(delta: Int) = screens.turn(delta)
 
     override fun backTo(verse: Verse) = place.goTo(verse.page, verse.key)
 }
