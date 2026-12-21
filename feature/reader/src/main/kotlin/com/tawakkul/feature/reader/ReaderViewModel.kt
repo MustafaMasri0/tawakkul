@@ -7,6 +7,7 @@ import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.data.LiveStateRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
+import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.MushafEdition
@@ -50,6 +51,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val positions: ReadingPositionRepository,
     private val settings: ReadingSettingsRepository,
     private val bookmarks: BookmarkRepository,
+    private val recentPlaces: RecentPlaceRepository,
     liveStates: LiveStateRepository,
 ) : ViewModel() {
     private val reading = MutableStateFlow<Reading?>(null)
@@ -114,6 +116,7 @@ class ReaderViewModel @AssistedInject constructor(
             )
             if (route.highlight && jump != null) fadeHighlight()
             persist()
+            if (saved != null && jumpPage != null && jumpPage != savedPage) recentPlaces.add(saved)
         }
     }
 

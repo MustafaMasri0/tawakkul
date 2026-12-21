@@ -5,6 +5,7 @@ import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.PageSummary
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import java.time.Instant
 
 enum class ContentsTab { Surahs, Juz, Page, Saved }
@@ -14,7 +15,7 @@ data class ContentsUiState(
     val surahs: List<Surah> = emptyList(),
     val juzs: List<Juz> = emptyList(),
     val reading: ReadingPlace? = null,
-    val continueReading: ContinuePlace? = null,
+    val recentPlaces: List<RecentPlaceCard> = emptyList(),
     val expandedJuz: Set<Int> = emptySet(),
     val pageCount: Int = 0,
     val pickedPage: Int = 1,
@@ -25,7 +26,5 @@ data class ContentsUiState(
 }
 
 data class ReadingPlace(val surah: Int, val page: Int, val juz: Int, val pagesLeft: Int, val progress: Float)
-
-data class ContinuePlace(val verse: VerseKey, val page: Int, val juz: Int)
 
 data class SavedPlace(val verse: VerseKey, val kind: BookmarkKind, val created: Instant, val page: Int, val juz: Int)

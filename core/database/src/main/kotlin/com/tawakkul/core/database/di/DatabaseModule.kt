@@ -2,12 +2,15 @@ package com.tawakkul.core.database.di
 
 import android.content.Context
 import androidx.room.Room
+import com.tawakkul.core.database.DeviceDatabase
 import com.tawakkul.core.database.QuranDatabase
 import com.tawakkul.core.database.UserDatabase
 import com.tawakkul.core.database.dao.BookmarkDao
 import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.dao.QuranSearchDao
 import com.tawakkul.core.database.dao.ReadingPositionDao
+import com.tawakkul.core.database.dao.RecentPlaceDao
+import com.tawakkul.core.database.dao.RecentSearchDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,6 +40,17 @@ internal object DatabaseModule {
 
     @Provides
     fun bookmarkDao(database: UserDatabase): BookmarkDao = database.bookmarkDao()
+
+    @Provides
+    fun recentPlaceDao(database: UserDatabase): RecentPlaceDao = database.recentPlaceDao()
+
+    @Provides
+    @Singleton
+    fun deviceDatabase(@ApplicationContext context: Context): DeviceDatabase =
+        Room.databaseBuilder(context, DeviceDatabase::class.java, DeviceDatabase.FILE_NAME).build()
+
+    @Provides
+    fun recentSearchDao(database: DeviceDatabase): RecentSearchDao = database.recentSearchDao()
 }
 
 fun userDatabaseBuilder(context: Context) = Room

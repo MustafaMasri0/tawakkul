@@ -28,10 +28,12 @@ class ContentsScreenshotTest(private val locale: String, private val mode: Readi
     val compose = createComposeRule()
 
     @Test
-    fun surahsWithContinueCard() = capture(
-        "surahs",
-        base.copy(continueReading = ContinuePlace(VerseKey(2, 142), page = 22, juz = 2)),
-    )
+    fun surahsWithOneRecentPlace() =
+        capture("surahs", base.copy(recentPlaces = ContentsFixtures.recentPlaces(Instant.now()).take(1)))
+
+    @Test
+    fun surahsWithRecentPlaces() =
+        capture("surahs-recents", base.copy(recentPlaces = ContentsFixtures.recentPlaces(Instant.now())))
 
     @Test
     fun juzWithQuartersExpanded() = capture("juz", base.copy(tab = ContentsTab.Juz, expandedJuz = setOf(1)))
