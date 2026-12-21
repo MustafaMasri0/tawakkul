@@ -6,6 +6,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 
 - `./gradlew assembleDebug`
 - `./gradlew ktlintCheck detekt lint test` runs everything CI runs. `./gradlew ktlintFormat` fixes formatting.
+- Benchmarks run weekly, not on every PR. To run them on a PR, add the `benchmark` label (remove and re-add to repeat).
 - Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.
 
 ## Structure
