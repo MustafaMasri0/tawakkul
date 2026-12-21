@@ -19,16 +19,29 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 
 - No hard-coded strings, colors, dimensions or text styles. Every string has English and Arabic.
 - start/end, never left/right.
-- Stock Material 3 components; custom ones only where the design system defines them. Use the material-3 skill for any Material work.
+- Stock Material 3 components; custom ones only where the design system defines them. Use the material-3 skill for any Material work, design or code (if it isn't installed, follow https://github.com/hamen/material-3-skill).
+- Screens follow the hi-fi board and the design decisions in `docs/design.md`. Ask before deviating.
 - Stateless composables with `Modifier` as first optional parameter. One immutable `UiState` `StateFlow` per ViewModel.
 - Fakes from `core:testing`, not mocking libraries.
-- Almost no code comments. Run the no-comments skill after every implementation.
+- Almost no code comments. Run the no-comments skill after every implementation; where it isn't available, run the `comment-sicko` agent on the diff.
+
+## Workflow
+
+- Each feature is grilled with Mustafa from every angle it needs (UX/UI, data, logic, platform, quality), then written up with the to-spec skill under `.scratch/<feature>/`.
+- One session and one PR per issue; independent issues can run in parallel. Set the issue's `Status:` as it moves.
+- Code review runs in a separate session with the code-review skill, never in the session that wrote the code.
+- Screenshots are for checking work only. Never commit them; share them in the conversation instead.
+- Docs stay short and open with a two-line summary. Mustafa prefers brief over thorough.
 
 ## Agent skills
 
 ### Issue tracker
 
 Specs and issues are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Design
+
+Board links and design decisions: `docs/design.md`. Feature scope: `docs/scope.pdf`.
 
 ### Domain docs
 

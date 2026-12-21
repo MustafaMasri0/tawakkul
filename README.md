@@ -9,6 +9,6 @@ Kotlin · Jetpack Compose · Material 3 Expressive · Navigation 3 · Hilt · mi
 ./gradlew ktlintCheck detekt lint test
 ```
 
-See `CLAUDE.md` for structure and rules, `docs/adr/` for decisions and `GLOSSARY.md` for terms.
+See `CLAUDE.md` for structure, rules and workflow, `docs/design.md` for the design, `docs/adr/` for technical decisions and `GLOSSARY.md` for terms.
 
 Fonts: Rubik and Amiri, SIL Open Font License 1.1 (`design/tokens/OFL-*.txt`).
