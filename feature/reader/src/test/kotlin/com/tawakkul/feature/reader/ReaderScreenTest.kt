@@ -3,6 +3,9 @@ package com.tawakkul.feature.reader
 import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -98,20 +101,18 @@ class ReaderScreenTest {
     }
 
     @Test
-    fun theToolbarBookmarkTogglesThePage() {
-        var toggled = false
+    fun theToolbarBookmarkTogglesThePageOnScreen() {
+        var toggled: Int? = null
         compose.setContent {
             ReaderScreen(
                 state = realReaderState(42),
-                actions = ReaderActions(onTogglePageBookmark = {
-                    toggled = true
-                }),
+                actions = ReaderActions(onTogglePageBookmark = { toggled = it }),
             )
         }
 
         compose.onNodeWithContentDescription("Bookmark this page").assertIsOff().performClick()
 
-        assertTrue(toggled)
+        assertEquals(42, toggled)
     }
 
     @Test
@@ -191,6 +192,20 @@ class ReaderScreenTest {
         val node = compose.onNodeWithContentDescription(", verse 255", substring = true).fetchSemanticsNode()
         val labels = node.config[SemanticsActions.CustomActions].map { it.label }
         assertTrue(labels.containsAll(listOf("Remove bookmark", "Copy", "Share")))
+    }
+
+    @Test
+    fun talkBackRelabelsTheBookmarkActionOnceTheVerseIsSaved() {
+        var state by mutableStateOf(realReaderState(42))
+        compose.setContent { ReaderScreen(state = state, actions = ReaderActions()) }
+        val verse = compose.onNodeWithContentDescription(", verse 255", substring = true)
+        assertTrue(verse.fetchSemanticsNode().config[SemanticsActions.CustomActions].any { it.label == "Bookmark" })
+
+        state = state.copy(bookmarkedVerses = setOf(VerseKey(2, 255)))
+        compose.waitForIdle()
+
+        val labels = verse.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertTrue("Remove bookmark" in labels)
     }
 
     private fun clipboard(): String {

@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.map
 internal class OfflineBookmarkRepository @Inject constructor(private val dao: BookmarkDao, private val clock: Clock) :
     BookmarkRepository {
     override fun bookmarks(edition: MushafEdition): Flow<List<Bookmark>> = dao.observe(edition.id).map { entities ->
-        entities.map { entity ->
-            Bookmark(
-                verse = VerseKey(entity.surah, entity.ayah),
-                kind = BookmarkKind.valueOf(entity.kind),
-                created = Instant.ofEpochMilli(entity.createdAt),
-            )
+        entities.mapNotNull { entity ->
+            BookmarkKind.entries.firstOrNull { it.name == entity.kind }?.let { kind ->
+                Bookmark(
+                    verse = VerseKey(entity.surah, entity.ayah),
+                    kind = kind,
+                    created = Instant.ofEpochMilli(entity.createdAt),
+                )
+            }
         }
     }
 

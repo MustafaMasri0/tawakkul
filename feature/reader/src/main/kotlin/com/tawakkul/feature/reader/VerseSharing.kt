@@ -99,11 +99,11 @@ internal fun pageInteraction(
     val removeBookmark = stringResource(R.string.reader_remove_bookmark)
     val copy = stringResource(R.string.reader_action_copy)
     val share = stringResource(R.string.reader_action_share)
-    val bookmarked by rememberUpdatedState(state.bookmarkedVerses)
+    val bookmarked = state.bookmarkedVerses
     val pages by rememberUpdatedState(state.pages)
     val toggleBars by rememberUpdatedState(onToggleBars)
     val verseText = { verse: VerseKey -> pages.values.firstNotNullOfOrNull { it.verseTexts[verse] }.orEmpty() }
-    val verseActions = remember(actions, sharing, bookmark, removeBookmark, copy, share) {
+    val verseActions = remember(actions, sharing, bookmarked, bookmark, removeBookmark, copy, share) {
         listOf(
             VerseAccessibilityAction(
                 label = { if (it in bookmarked) removeBookmark else bookmark },

@@ -39,6 +39,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
@@ -56,6 +58,8 @@ class ReaderViewModel @AssistedInject constructor(
     private var surahs: List<Surah> = emptyList()
     private var highlightJob: Job? = null
     private var settleJob: Job? = null
+    private var selectJob: Job? = null
+    private val bookmarkLock = Mutex()
 
     private val chrome = combine(settings.settings, liveStates.liveState, bookmarks.bookmarks(), selection, ::Chrome)
 
@@ -139,24 +143,26 @@ class ReaderViewModel @AssistedInject constructor(
         reading.update { it?.copy(backToPage = null, jumpPage = null, highlight = null) }
     }
 
-    fun onTogglePageBookmark() {
+    fun onTogglePageBookmark(page: Int) {
         val state = uiState.value as? ReaderUiState.Ready ?: return
-        viewModelScope.launch { bookmarks.toggle(state.shown, BookmarkKind.Page, state.pageBookmarked) }
+        val first = state.pages[page]?.page?.verses?.first() ?: state.shown
+        toggleBookmark(first, BookmarkKind.Page)
     }
 
     fun onToggleVerseBookmark(verse: VerseKey) {
-        val state = uiState.value as? ReaderUiState.Ready ?: return
-        viewModelScope.launch { bookmarks.toggle(verse, BookmarkKind.Verse, verse in state.bookmarkedVerses) }
+        toggleBookmark(verse, BookmarkKind.Verse)
     }
 
     fun onSelectVerse(verse: VerseKey) {
-        viewModelScope.launch {
-            val current = selection.value
+        selectJob?.cancel()
+        val current = selection.value
+        selectJob = viewModelScope.launch {
             val surah = surahs.first { it.number == verse.surah }
             val anchor = current?.anchor?.takeIf { current.extending && it.surah == verse.surah } ?: verse
             val ayahs = if (anchor.ayah <= verse.ayah) anchor.ayah..verse.ayah else verse.ayah..anchor.ayah
             val verses = ayahs.mapNotNull { quran.verse(VerseKey(verse.surah, it)) }
-            selection.value = VerseSelection(surah, anchor, verses, extending = current?.extending == true)
+            val next = VerseSelection(surah, anchor, verses, extending = current?.extending == true)
+            selection.compareAndSet(current, next)
         }
     }
 
@@ -165,11 +171,21 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     fun onClearSelection() {
+        selectJob?.cancel()
         selection.value = null
     }
 
     fun onPageColourChange(colour: PageColour) {
         viewModelScope.launch { settings.setPageColour(colour) }
+    }
+
+    private fun toggleBookmark(verse: VerseKey, kind: BookmarkKind) {
+        viewModelScope.launch {
+            bookmarkLock.withLock {
+                val saved = bookmarks.bookmarks().first().any { it.verse == verse && it.kind == kind }
+                if (saved) bookmarks.remove(verse, kind) else bookmarks.add(verse, kind)
+            }
+        }
     }
 
     private fun persist() {
@@ -232,10 +248,6 @@ class ReaderViewModel @AssistedInject constructor(
         const val JUMP_PAGE = "jump_page"
         const val BACK_TO_PAGE = "back_to_page"
     }
-}
-
-private suspend fun BookmarkRepository.toggle(verse: VerseKey, kind: BookmarkKind, saved: Boolean) {
-    if (saved) remove(verse, kind) else add(verse, kind)
 }
 
 private suspend fun QuranRepository.surahProgress(surahs: List<Surah>, page: Int, first: VerseKey): SurahProgress {

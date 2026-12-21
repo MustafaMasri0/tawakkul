@@ -105,7 +105,7 @@ internal data class ReaderActions(
     val onPageSettled: (Int) -> Unit = {},
     val onBackToPageShown: () -> Unit = {},
     val onPageColourChange: (PageColour) -> Unit = {},
-    val onTogglePageBookmark: () -> Unit = {},
+    val onTogglePageBookmark: (page: Int) -> Unit = {},
     val onToggleVerseBookmark: (VerseKey) -> Unit = {},
     val onSelectVerse: (VerseKey) -> Unit = {},
     val onExtendSelection: () -> Unit = {},
@@ -167,6 +167,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
             actions = actions,
             sharing = sharing,
             onOpenSettings = { sheetOpen = true },
+            onTogglePageBookmark = { actions.onTogglePageBookmark(turner.shownPage()) },
             onBackToPage = { page ->
                 actions.onBackToPageShown()
                 turner.goTo(page)
@@ -193,6 +194,7 @@ private fun BoxScope.ReaderBars(
     actions: ReaderActions,
     sharing: VerseSharing,
     onOpenSettings: () -> Unit,
+    onTogglePageBookmark: () -> Unit,
     onBackToPage: (Int) -> Unit,
 ) {
     AnimatedVisibility(
@@ -238,7 +240,7 @@ private fun BoxScope.ReaderBars(
                 liveState = state.liveState,
                 backToPage = state.backToPage,
                 pageBookmarked = state.pageBookmarked,
-                onTogglePageBookmark = actions.onTogglePageBookmark,
+                onTogglePageBookmark = onTogglePageBookmark,
                 onBackToPage = onBackToPage,
                 onOpenHub = actions.onOpenHub,
                 onOpenLive = actions.onOpen,
