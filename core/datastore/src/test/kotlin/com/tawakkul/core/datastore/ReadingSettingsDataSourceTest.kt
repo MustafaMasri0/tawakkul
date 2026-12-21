@@ -1,8 +1,10 @@
 package com.tawakkul.core.datastore
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.model.ReadingView
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -25,12 +27,24 @@ class ReadingSettingsDataSourceTest {
     fun keepsEachSettingItWasGiven() = runTest {
         val dataSource = dataSource()
 
+        dataSource.setView(ReadingView.Flowing)
+        dataSource.setTextSize(40)
+        dataSource.setLineSpacing(LineSpacing.Relaxed)
+        dataSource.setPageNumbers(false)
         dataSource.setPageColour(PageColour.Sepia)
         dataSource.setKeepScreenOn(false)
         dataSource.setVolumeKeysTurnPages(true)
 
         assertEquals(
-            ReadingSettings(pageColour = PageColour.Sepia, keepScreenOn = false, volumeKeysTurnPages = true),
+            ReadingSettings(
+                view = ReadingView.Flowing,
+                pageColour = PageColour.Sepia,
+                textSize = 40,
+                lineSpacing = LineSpacing.Relaxed,
+                pageNumbers = false,
+                keepScreenOn = false,
+                volumeKeysTurnPages = true,
+            ),
             dataSource.settings.first(),
         )
     }

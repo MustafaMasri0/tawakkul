@@ -30,4 +30,10 @@ object TawakkulTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalPageColors.current
+
+    fun pageColorsOf(mode: ReadingMode): PageColors = when (mode) {
+        ReadingMode.Light -> LightPageColors
+        ReadingMode.Sepia -> SepiaPageColors
+        ReadingMode.Dark, ReadingMode.Night -> NightPageColors
+    }
 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -27,10 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
@@ -57,7 +52,7 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
-import com.tawakkul.core.model.PageColour
+import com.tawakkul.core.model.Verse
 import com.tawakkul.core.navigation.LiveState
 
 @Composable
@@ -162,10 +157,10 @@ private fun SurahTitle(name: String, juz: Int, page: String, progressText: Strin
 @Composable
 internal fun ReaderBottomControls(
     liveState: LiveState?,
-    backToPage: Int?,
+    backTo: Verse?,
     pageBookmarked: Boolean,
     onTogglePageBookmark: () -> Unit,
-    onBackToPage: (Int) -> Unit,
+    onBack: (Verse) -> Unit,
     onOpenHub: () -> Unit,
     onOpenLive: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
@@ -177,10 +172,10 @@ internal fun ReaderBottomControls(
             .navigationBarsPadding()
             .padding(bottom = dimensionResource(R.dimen.reader_toolbar_bottom)),
     ) {
-        if (backToPage != null) {
+        if (backTo != null) {
             AssistChip(
-                onClick = { onBackToPage(backToPage) },
-                label = { Text(stringResource(R.string.reader_back_to_page, localizedNumber(backToPage))) },
+                onClick = { onBack(backTo) },
+                label = { Text(stringResource(R.string.reader_back_to_page, localizedNumber(backTo.page))) },
                 shape = MaterialTheme.shapes.extraLarge,
                 border = null,
                 colors = AssistChipDefaults.assistChipColors(
@@ -244,50 +239,6 @@ private fun HubIcon() {
         contentDescription = stringResource(R.string.reader_open_hub),
     )
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PageColourSheet(
-    selected: PageColour,
-    onSelect: (PageColour) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_sheet_gap)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = dimensionResource(R.dimen.reader_sheet_padding))
-                .padding(bottom = dimensionResource(R.dimen.reader_sheet_padding)),
-        ) {
-            Text(stringResource(R.string.reader_page_colour), style = MaterialTheme.typography.titleMedium)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                PageColour.entries.forEachIndexed { index, colour ->
-                    SegmentedButton(
-                        selected = colour == selected,
-                        onClick = { onSelect(colour) },
-                        shape = SegmentedButtonDefaults.itemShape(index, PageColour.entries.size),
-                        label = { Text(stringResource(colour.label), maxLines = 1) },
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.reader_page_colour_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private val PageColour.label: Int
-    get() = when (this) {
-        PageColour.Automatic -> R.string.reader_page_colour_automatic
-        PageColour.Light -> R.string.reader_page_colour_light
-        PageColour.Sepia -> R.string.reader_page_colour_sepia
-        PageColour.Night -> R.string.reader_page_colour_night
-    }
 
 @Composable
 internal fun ReaderWindowEffects(barsVisible: Boolean, darkPage: Boolean, keepScreenOn: Boolean) {

@@ -11,7 +11,7 @@
     </plurals>
     <string name="reader_last_page">آخر صفحة في السورة</string>
     <string name="reader_open_contents">%1$s، الصفحة %2$s، %3$s. افتح الفهرس</string>
-    <string name="reader_reading_settings">طريقة العرض ولون الصفحة</string>
+    <string name="reader_reading_settings">طريقة العرض وحجم الخط</string>
     <string name="reader_search">بحث</string>
     <string name="reader_open_hub">افتح صفحة توكّل</string>
     <string name="reader_back_to_page">العودة إلى الصفحة %1$s</string>
@@ -21,7 +21,6 @@
     <string name="reader_page_colour_light">فاتح</string>
     <string name="reader_page_colour_sepia">بني فاتح</string>
     <string name="reader_page_colour_night">ليلي</string>
-    <string name="reader_page_colour_hint">التلقائي يتبع المظهر الداكن في هاتفك.</string>
     <string name="reader_bookmark_page">حفظ هذه الصفحة</string>
     <string name="reader_verse_title">%1$s %2$s</string>
     <string name="reader_ayah_range">%1$s–%2$s</string>
@@ -47,4 +46,23 @@
     <string name="reader_clip_label">آية من القرآن</string>
     <string name="reader_copied">تم النسخ</string>
     <string name="reader_share_title">مشاركة الآية</string>
+    <string name="reader_reading_view">طريقة العرض</string>
+    <string name="reader_view_mushaf">المصحف</string>
+    <string name="reader_view_flowing">متّصل</string>
+    <string name="reader_view_verse_by_verse">آية آية</string>
+    <string name="reader_mushaf_hint">صفحة المصحف بتخطيط ثابت من ١٥ سطرًا. اختر «متّصل» لتغيير حجم الخط.</string>
+    <string name="reader_text_size">حجم الخط</string>
+    <string name="reader_smaller_text">تصغير الخط</string>
+    <string name="reader_larger_text">تكبير الخط</string>
+    <string name="reader_pinch_hint">يمكنك أيضًا تكبير النص أو تصغيره بإصبعين.</string>
+    <string name="reader_line_spacing">تباعد الأسطر</string>
+    <string name="reader_spacing_compact">متقارب</string>
+    <string name="reader_spacing_normal">عادي</string>
+    <string name="reader_spacing_relaxed">واسع</string>
+    <string name="reader_page_numbers">أرقام الصفحات</string>
+    <string name="reader_page_numbers_detail">بيّن أين تبدأ كل صفحة من المصحف</string>
+    <string name="reader_page_rule">الصفحة %1$s</string>
+    <string name="reader_bookmark_verse">حفظ %1$s</string>
+    <string name="reader_more_for_verse">المزيد عن %1$s</string>
+    <string name="reader_shared_translation">تفسير الآيات %1$s معًا</string>
 </resources>

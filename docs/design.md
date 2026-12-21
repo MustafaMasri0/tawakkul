@@ -34,6 +34,13 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The Arabic UI uses Arabic-Indic digits (٠١٢).
 - Voice: calm and plain, no emoji, exclamation marks or streak language. "Allah", not "God", and ﷺ after the Prophet's name. Arabic is written natively in MSA with gender-neutral phrasing, not translated.
 
+### Reading views
+
+- Flowing and Verse by verse share one text size (24 to 48 in steps of 4) that ignores the system font scale; the translation follows it.
+- The page numbers switch only works in Flowing, the one view that draws page rules.
+- A Muyassar entry that explains several verses shows once, under the first of them; every verse in the group is labelled with the range. The surah introduction in a surah's first entry is left out.
+- Page colour offers Automatic beside Light, Sepia and Night.
+
 ### Experience
 
 - The app always opens on the reader, even right after a prayer; adhkar are offered beside it in the live pill.

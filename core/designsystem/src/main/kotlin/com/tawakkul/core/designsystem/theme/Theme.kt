@@ -39,12 +39,7 @@ fun TawakkulTheme(
                 colorSchemeFor(readingMode, contrastLevel)
             }
         }
-    val pageColors =
-        when (readingMode) {
-            ReadingMode.Light -> LightPageColors
-            ReadingMode.Sepia -> SepiaPageColors
-            ReadingMode.Dark, ReadingMode.Night -> NightPageColors
-        }
+    val pageColors = TawakkulTheme.pageColorsOf(readingMode)
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
     CompositionLocalProvider(LocalPageColors provides pageColors) {
         MaterialExpressiveTheme(

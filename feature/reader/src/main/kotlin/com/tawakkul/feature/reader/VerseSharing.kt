@@ -18,6 +18,7 @@ import androidx.core.content.getSystemService
 import com.tawakkul.core.designsystem.component.formatNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VerseTranslation
 import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.VerseAccessibilityAction
 import java.util.Locale
@@ -43,24 +44,35 @@ internal class VerseSharing(
 
     fun share(selection: VerseSelection) = share(quote(selection))
 
-    fun copy(verse: VerseKey, text: String) = copy(quote(listOf(verse to text)))
+    fun copy(verse: VerseKey, text: String, translation: VerseTranslation?) =
+        copy(quote(listOf(verse to text), listOfNotNull(translation)))
 
-    fun share(verse: VerseKey, text: String) = share(quote(listOf(verse to text)))
+    fun share(verse: VerseKey, text: String, translation: VerseTranslation?) =
+        share(quote(listOf(verse to text), listOfNotNull(translation)))
 
-    private fun quote(selection: VerseSelection) = quote(selection.verses.map { it.key to it.textUthmani })
+    private fun quote(selection: VerseSelection) = quote(
+        verses = selection.verses.map { it.key to it.textUthmani },
+        translations = selection.verses.mapNotNull { selection.translations[it.key] },
+    )
 
-    private fun quote(verses: List<Pair<VerseKey, String>>): String {
+    private fun quote(verses: List<Pair<VerseKey, String>>, translations: List<VerseTranslation>): String {
         val first = verses.first().first
         val last = verses.last().first
         val surah = surahs.first { it.number == first.surah }
         val name = if (locale.language == ARABIC) surah.nameArabic else surah.nameEnglish
-        val ayahs = if (first == last) {
-            number(first.ayah)
-        } else {
-            context.getString(R.string.reader_ayah_range, number(first.ayah), number(last.ayah))
-        }
-        val reference = context.getString(R.string.reader_quote_reference, name, number(first.surah), ayahs)
-        return verseQuote(verses, reference)
+        val reference = context.getString(
+            R.string.reader_quote_reference,
+            name,
+            number(first.surah),
+            ayahs(first.ayah, last.ayah),
+        )
+        return verseQuote(verses, reference, translations, ::ayahs)
+    }
+
+    private fun ayahs(first: Int, last: Int): String = if (first == last) {
+        number(first)
+    } else {
+        context.getString(R.string.reader_ayah_range, number(first), number(last))
     }
 
     private fun number(value: Int) = formatNumber(value, locale)
@@ -101,16 +113,20 @@ internal fun pageInteraction(
     val share = stringResource(R.string.reader_action_share)
     val bookmarked = state.bookmarkedVerses
     val pages by rememberUpdatedState(state.pages)
+    val translations by rememberUpdatedState(state.translations)
     val toggleBars by rememberUpdatedState(onToggleBars)
     val verseText = { verse: VerseKey -> pages.values.firstNotNullOfOrNull { it.verseTexts[verse] }.orEmpty() }
+    val translation = { verse: VerseKey -> translations.values.firstNotNullOfOrNull { it[verse] } }
     val verseActions = remember(actions, sharing, bookmarked, bookmark, removeBookmark, copy, share) {
         listOf(
             VerseAccessibilityAction(
                 label = { if (it in bookmarked) removeBookmark else bookmark },
                 onAction = actions.onToggleVerseBookmark,
             ),
-            VerseAccessibilityAction(label = { copy }, onAction = { sharing.copy(it, verseText(it)) }),
-            VerseAccessibilityAction(label = { share }, onAction = { sharing.share(it, verseText(it)) }),
+            VerseAccessibilityAction(label = { copy }, onAction = { sharing.copy(it, verseText(it), translation(it)) }),
+            VerseAccessibilityAction(label = {
+                share
+            }, onAction = { sharing.share(it, verseText(it), translation(it)) }),
         )
     }
     return remember(extending, actions, verseActions) {

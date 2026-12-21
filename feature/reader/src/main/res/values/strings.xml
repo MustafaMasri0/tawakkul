@@ -7,7 +7,7 @@
     </plurals>
     <string name="reader_last_page">Last page of the surah</string>
     <string name="reader_open_contents">%1$s, page %2$s, %3$s. Open contents</string>
-    <string name="reader_reading_settings">Reading view and page colour</string>
+    <string name="reader_reading_settings">Reading view and text size</string>
     <string name="reader_search">Search</string>
     <string name="reader_open_hub">Open the Tawakkul page</string>
     <string name="reader_back_to_page">Back to page %1$s</string>
@@ -17,7 +17,6 @@
     <string name="reader_page_colour_light">Light</string>
     <string name="reader_page_colour_sepia">Sepia</string>
     <string name="reader_page_colour_night">Night</string>
-    <string name="reader_page_colour_hint">Automatic follows your phone\'s dark theme.</string>
     <string name="reader_bookmark_page">Bookmark this page</string>
     <string name="reader_verse_title">%1$s %2$s</string>
     <string name="reader_ayah_range">%1$s–%2$s</string>
@@ -39,4 +38,23 @@
     <string name="reader_clip_label">Quran verse</string>
     <string name="reader_copied">Copied</string>
     <string name="reader_share_title">Share verse</string>
+    <string name="reader_reading_view">Reading view</string>
+    <string name="reader_view_mushaf">Mushaf</string>
+    <string name="reader_view_flowing">Flowing</string>
+    <string name="reader_view_verse_by_verse">Verse by verse</string>
+    <string name="reader_mushaf_hint">The Mushaf page has a fixed 15-line layout. Choose Flowing to change the text size.</string>
+    <string name="reader_text_size">Text size</string>
+    <string name="reader_smaller_text">Smaller text</string>
+    <string name="reader_larger_text">Larger text</string>
+    <string name="reader_pinch_hint">You can also pinch the text to resize it.</string>
+    <string name="reader_line_spacing">Line spacing</string>
+    <string name="reader_spacing_compact">Compact</string>
+    <string name="reader_spacing_normal">Normal</string>
+    <string name="reader_spacing_relaxed">Relaxed</string>
+    <string name="reader_page_numbers">Page numbers</string>
+    <string name="reader_page_numbers_detail">Show where each Mushaf page starts</string>
+    <string name="reader_page_rule">Page %1$s</string>
+    <string name="reader_bookmark_verse">Bookmark %1$s</string>
+    <string name="reader_more_for_verse">More for %1$s</string>
+    <string name="reader_shared_translation">Explained together: verses %1$s</string>
 </resources>

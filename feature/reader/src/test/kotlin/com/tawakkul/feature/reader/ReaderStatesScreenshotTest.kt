@@ -36,7 +36,7 @@ class ReaderStatesScreenshotTest {
         RuntimeEnvironment.setQualifiers("+$language")
         val state = realReaderState(42, ReadingSettings(pageColour = colour)).copy(
             highlight = VerseKey(2, 255),
-            backToPage = 7,
+            backTo = verseOn(7, VerseKey(2, 38)),
             liveState = LiveState(if (language == "ar") "المغرب ١٧:٣٥" else "Maghrib · 17:35", PrayerRoute),
         )
         captureRoboImage("build/outputs/roborazzi/reader_jump_live_${colour.name.lowercase()}_$language.png") {
