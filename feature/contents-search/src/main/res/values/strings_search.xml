@@ -5,7 +5,6 @@
     <string name="contentssearch_clear">Clear</string>
     <string name="contentssearch_go_to">Go to</string>
     <string name="contentssearch_surah_title">Surah %1$s</string>
-    <string name="contentssearch_page_title">Page %1$d</string>
     <string name="contentssearch_surah_and_after">%1$s and after</string>
     <string name="contentssearch_last_verse_of_surah">Last verse of the surah</string>
     <string name="contentssearch_counted_from_start">Counting from the start of the mushaf, verse %1$d</string>

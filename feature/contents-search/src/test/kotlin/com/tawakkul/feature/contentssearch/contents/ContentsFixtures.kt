@@ -55,6 +55,7 @@ internal object ContentsFixtures {
         PageSummary(page = 42, juz = 3, ranges = listOf(VerseRange(2, 253, 256))),
         PageSummary(page = 43, juz = 3, ranges = listOf(VerseRange(2, 257, 259))),
         PageSummary(page = 49, juz = 3, ranges = listOf(VerseRange(2, 283, 286))),
+        PageSummary(page = 1, juz = 1, ranges = listOf(VerseRange(1, 1, 7))),
         PageSummary(
             page = 604,
             juz = 30,

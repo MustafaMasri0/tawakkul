@@ -5,7 +5,6 @@
     <string name="contentssearch_clear">مسح</string>
     <string name="contentssearch_go_to">انتقل إلى</string>
     <string name="contentssearch_surah_title">سورة %1$s</string>
-    <string name="contentssearch_page_title">الصفحة %1$d</string>
     <string name="contentssearch_surah_and_after">%1$s وما بعدها</string>
     <string name="contentssearch_last_verse_of_surah">آخر آية في السورة</string>
     <string name="contentssearch_counted_from_start">الآية %1$d بالعدّ من أول المصحف</string>
