@@ -43,7 +43,7 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
         val keyword = ArabicSearchText.normalize(words).ifEmpty { words }
         return when {
             words.isEmpty() && number != null -> bareNumber(number)
-            number != null && keyword in PAGE_WORDS -> listOfNotNull(page(number))
+            number != null && keyword in PAGE_WORDS -> byName(words, number) + listOfNotNull(page(number))
             number != null && keyword in JUZ_WORDS -> listOfNotNull(juz(number))
             number != null && keyword in SURAH_WORDS -> listOfNotNull(surah(number))
             else -> byName(words, number)
@@ -53,13 +53,18 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
     private fun bareNumber(number: Int) = listOfNotNull(surah(number), page(number), juz(number))
 
     private fun byName(words: String, number: Int?): List<GoToTarget> {
-        val matches = matchingSurahs(words)
+        val matches = oneLetterSurahs(words) ?: matchingSurahs(words)
         return if (number == null) {
             matches.map(GoToTarget::Surah)
         } else {
             matches.take(1).map { GoToTarget.Verse(it, number) }
         }
     }
+
+    private fun oneLetterSurahs(words: String): List<Int>? = words
+        .takeIf(ArabicSearchText::containsArabic)
+        ?.let { arabicVariants(it, dropSurahWord = true).singleOrNull { form -> form.length < MIN_NAME_LENGTH } }
+        ?.let { letter -> names.filter { letter in it.arabic }.map { it.number } }
 
     private fun matchingSurahs(words: String): List<Int> {
         val arabic = ArabicSearchText.containsArabic(words)

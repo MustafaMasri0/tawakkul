@@ -7,6 +7,7 @@ import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.quran.QuranRepository
 import com.tawakkul.core.quran.QuranSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -31,18 +33,19 @@ class SearchViewModel @Inject constructor(
 
     private val query = MutableStateFlow("")
     private var loadingMore: Job? = null
+    private var lookup: Lookup? = null
 
     init {
         viewModelScope.launch {
             val surahs = quran.surahs()
             val juzs = quran.juzs()
-            val parser = GoToParser(surahs, edition.pageCount)
+            val ready = Lookup(GoToParser(surahs, edition.pageCount), surahs, juzs)
+            lookup = ready
             state.update { it.copy(surahs = surahs) }
             query.collectLatest { text ->
                 loadingMore?.cancel()
                 delay(TYPING_PAUSE_MILLIS)
-                val found = find(text, parser, surahs, juzs)
-                state.update { if (it.query == text) found(it) else it }
+                apply(text, ready)
             }
         }
     }
@@ -52,14 +55,26 @@ class SearchViewModel @Inject constructor(
         query.value = text
     }
 
+    fun onSearch(open: (ReaderRoute) -> Unit) {
+        val text = state.value.query
+        viewModelScope.launch {
+            val current = state.value
+            val resolved = when {
+                current.searchedFor == text -> current
+                else -> apply(text, lookup ?: return@launch)
+            }
+            if (resolved.query == text) resolved.firstJump?.let(open)
+        }
+    }
+
     fun loadMore() {
         val current = state.value
         val results = current.results ?: return
-        if (results.complete || loadingMore?.isActive == true) return
+        if (results.query != current.query || results.complete || loadingMore?.isActive == true) return
         loadingMore = viewModelScope.launch {
-            val more = search.matches(current.query, offset = results.matches.size, limit = PAGE_SIZE)
+            val more = search.matches(results.query, offset = results.matches.size, limit = PAGE_SIZE)
             state.update {
-                if (it.query == current.query && it.results == results) {
+                if (it.results == results) {
                     it.copy(results = results.copy(matches = results.matches + more))
                 } else {
                     it
@@ -68,12 +83,13 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    private suspend fun find(
-        text: String,
-        parser: GoToParser,
-        surahs: List<Surah>,
-        juzs: List<Juz>,
-    ): (SearchUiState) -> SearchUiState {
+    private suspend fun apply(text: String, lookup: Lookup): SearchUiState {
+        val found = find(text, lookup)
+        return state.updateAndGet { if (it.query == text) found(it) else it }
+    }
+
+    private suspend fun find(text: String, lookup: Lookup): (SearchUiState) -> SearchUiState {
+        val (parser, surahs, juzs) = lookup
         val rows = mutableListOf<GoToRow>()
         var missing: MissingVerse? = null
         parser.parse(text).forEach { target ->
@@ -98,13 +114,14 @@ class SearchViewModel @Inject constructor(
             VerseResults(
                 count = search.countMatches(text),
                 matches = search.matches(text, offset = 0, limit = PAGE_SIZE),
+                query = text,
             )
         } else {
             null
         }
         val goTo = if (missing == null) rows.toList() else emptyList()
         val missingVerse = missing
-        return { it.copy(goTo = goTo, missingVerse = missingVerse, results = results) }
+        return { it.copy(searchedFor = text, goTo = goTo, missingVerse = missingVerse, results = results) }
     }
 
     private suspend fun missingVerse(surah: Surah, ayah: Int, surahs: List<Surah>): MissingVerse {
@@ -125,6 +142,8 @@ class SearchViewModel @Inject constructor(
 
     private fun searchable(text: String): Boolean =
         ArabicSearchText.words(text).sumOf(String::length) >= MIN_SEARCH_LETTERS
+
+    private data class Lookup(val parser: GoToParser, val surahs: List<Surah>, val juzs: List<Juz>)
 
     private companion object {
         const val TYPING_PAUSE_MILLIS = 120L

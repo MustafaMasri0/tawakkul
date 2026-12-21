@@ -26,6 +26,14 @@ object ArabicSearchText {
         .filter { word.startsWith(it) && word.length - it.length >= MIN_STRIPPED_LENGTH }
         .map { word.removePrefix(it) }
 
+    fun queryForms(word: String): List<String> {
+        val article = rules.strip.minBy(String::length)
+        if (!word.startsWith(article)) return listOf(word)
+        return listOf(word) + rules.strip
+            .filter { it.length > article.length && it.endsWith(article) }
+            .map { it.removeSuffix(article) + word }
+    }
+
     fun containsArabic(text: String): Boolean = text.any { rules.letter(it.code) || it.code in rules.fold }
 
     fun westernDigits(text: String): String = buildString(text.length) {

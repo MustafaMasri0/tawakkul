@@ -103,6 +103,7 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
                         uiState = uiState,
                         onQueryChange = {},
                         onLoadMore = {},
+                        onSearch = {},
                         onBack = {},
                         onJump = {},
                         fieldState = TextFieldState(query),

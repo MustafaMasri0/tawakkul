@@ -92,6 +92,15 @@ class GoToParserTest {
         "الحمد لله" to emptyList(),
     )
 
+    @Test
+    fun oneLetterArabicNames() = expect(
+        "ق" to listOf(GoToTarget.Surah(50)),
+        "ص" to listOf(GoToTarget.Surah(38)),
+        "سورة ص" to listOf(GoToTarget.Surah(38)),
+        "ص 5" to listOf(verse(38, 5), GoToTarget.Page(5)),
+        "ب" to emptyList(),
+    )
+
     private fun expect(vararg cases: Pair<String, List<GoToTarget>>) {
         cases.forEach { (input, expected) -> assertEquals("\"$input\"", expected, parser.parse(input)) }
     }
@@ -101,7 +110,9 @@ class GoToParserTest {
     private companion object {
         val extraSurahs = listOf(
             Surah(36, "يس", "Ya-Sin", "Ya Sin", 83, Revelation.Meccan, 440),
+            Surah(38, "ص", "Sad", "The Letter Saad", 88, Revelation.Meccan, 452),
             Surah(42, "الشورى", "Ash-Shuraa", "The Consultation", 53, Revelation.Meccan, 483),
+            Surah(50, "ق", "Qaf", "The Letter Qaf", 45, Revelation.Meccan, 518),
             Surah(112, "الإخلاص", "Al-Ikhlas", "The Sincerity", 4, Revelation.Meccan, 604),
             Surah(114, "الناس", "An-Nas", "Mankind", 6, Revelation.Meccan, 604),
         )

@@ -69,6 +69,7 @@ fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> U
             uiState = uiState,
             onQueryChange = viewModel::onQueryChange,
             onLoadMore = viewModel::loadMore,
+            onSearch = { viewModel.onSearch(navigator::navigate) },
             onBack = onBack,
             onJump = navigator::navigate,
         )
@@ -80,6 +81,7 @@ internal fun SearchScreen(
     uiState: SearchUiState,
     onQueryChange: (String) -> Unit,
     onLoadMore: () -> Unit,
+    onSearch: () -> Unit,
     onBack: () -> Unit,
     onJump: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
@@ -95,7 +97,7 @@ internal fun SearchScreen(
         topBar = {
             SearchField(
                 state = fieldState,
-                onSearch = { uiState.firstJump?.let(onJump) },
+                onSearch = onSearch,
                 onBack = onBack,
                 modifier = Modifier
                     .fillMaxWidth()

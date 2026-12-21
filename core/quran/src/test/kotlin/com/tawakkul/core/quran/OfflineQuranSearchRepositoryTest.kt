@@ -35,6 +35,14 @@ class OfflineQuranSearchRepositoryTest {
     }
 
     @Test
+    fun findsArticleWordsJoinedToAPrefix() = runTest {
+        val found = repository.matches("الصلاة", offset = 0, limit = SALAH_VERSES)
+        val verse = found.single { it.verse.key == VerseKey(2, 45) }
+
+        assertEquals(1, verse.words.count { it.matched })
+    }
+
+    @Test
     fun matchesEveryWordAsAPrefixAfterTheArticle() = runTest {
         assertEquals(RAHM_VERSES, repository.countMatches("رحم"))
         val first = repository.matches("رحم", offset = 0, limit = 2)
@@ -90,8 +98,8 @@ class OfflineQuranSearchRepositoryTest {
     }
 
     private companion object {
-        const val SALAH_VERSES = 55
+        const val SALAH_VERSES = 61
         const val RAHM_VERSES = 125
-        const val PRAISE_VERSES = 22
+        const val PRAISE_VERSES = 24
     }
 }

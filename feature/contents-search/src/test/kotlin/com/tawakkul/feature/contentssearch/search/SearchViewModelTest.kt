@@ -9,6 +9,7 @@ import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,6 +135,33 @@ class SearchViewModelTest {
         val results = checkNotNull(viewModel.uiState.value.results)
         assertEquals(many.map(Verse::key), results.matches.map { it.verse.key })
         assertTrue(results.complete)
+    }
+
+    @Test
+    fun searchKeyOpensTheTypedReferenceBeforeTheTypingPause() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onQueryChange("2")
+        advanceUntilIdle()
+        viewModel.onQueryChange("2:255")
+        var opened: ReaderRoute? = null
+        viewModel.onSearch { opened = it }
+        advanceUntilIdle()
+
+        assertEquals(ReaderRoute(verse = VerseKey(2, 255), highlight = true), opened)
+    }
+
+    @Test
+    fun loadingMoreWhileTheQueryChangesKeepsOneQuerysResults() = runTest(mainDispatcher.dispatcher) {
+        search.verses = List(50) { Verse(VerseKey(3, it + 1), 50, 3, 1, "رحمة") } +
+            List(50) { Verse(VerseKey(4, it + 1), 77, 4, 1, "قال") }
+        viewModel.onQueryChange("رحم")
+        advanceUntilIdle()
+        viewModel.onQueryChange("قال")
+        runCurrent()
+        viewModel.loadMore()
+        runCurrent()
+
+        val surahs = checkNotNull(viewModel.uiState.value.results).matches.map { it.verse.key.surah }.toSet()
+        assertEquals(1, surahs.size)
     }
 
     @Test

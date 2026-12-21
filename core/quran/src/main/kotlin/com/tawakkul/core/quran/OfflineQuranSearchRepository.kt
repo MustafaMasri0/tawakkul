@@ -45,9 +45,12 @@ class OfflineQuranSearchRepository @Inject constructor(private val dao: QuranSea
     override suspend fun verseAt(number: Int): Verse? = dao.verseById(number)?.toVerse()
 }
 
-private fun matchExpression(words: List<String>): String = words.joinToString(" ") { "$it*" }
+private fun matchExpression(words: List<String>): String =
+    words.joinToString(" ") { word -> ArabicSearchText.queryForms(word).joinToString(" OR ") { "$it*" } }
 
-private fun String.matchesAny(words: List<String>): Boolean =
-    split(' ').flatMap(ArabicSearchText::searchForms).any { form -> words.any { form.startsWith(it) } }
+private fun String.matchesAny(words: List<String>): Boolean {
+    val queries = words.flatMap(ArabicSearchText::queryForms)
+    return split(' ').flatMap(ArabicSearchText::searchForms).any { form -> queries.any { form.startsWith(it) } }
+}
 
 private const val SEARCH_TRACE = "QuranSearch"

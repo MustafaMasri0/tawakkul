@@ -25,7 +25,7 @@ class FakeQuranSearchRepository(var verses: List<Verse> = emptyList()) : QuranSe
         if (words.isEmpty()) return emptyList()
         return verses.filter { verse ->
             val text = ArabicSearchText.words(verse.textUthmani).flatMap(ArabicSearchText::searchForms)
-            words.all { word -> text.any { it.startsWith(word) } }
+            words.all { word -> ArabicSearchText.queryForms(word).any { form -> text.any { it.startsWith(form) } } }
         }
     }
 }
