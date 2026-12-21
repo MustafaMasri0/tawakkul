@@ -1,0 +1,45 @@
+# Design
+
+The design lives on claude.ai boards, linked below. This page lists them and the design decisions that are not written on a board. Technical decisions are ADRs in `docs/adr/`; design stays here and on the boards.
+
+## Boards
+
+| What | Link | Status |
+| --- | --- | --- |
+| Feature scope | `docs/scope.pdf` | Approved |
+| Brand direction (Courtyard) | https://claude.ai/artifact/HDXs7PXoguGmJSKg9jAFcZ | Chosen |
+| UI and UX principles | https://claude.ai/artifact/Kbirg2WJ9BdSf8B7zyj2qr | Approved |
+| Color and type | https://claude.ai/artifact/HxMBVRXLF44W3w9Gc6zECa | Approved; tokens in `design/tokens/` |
+| Design system | https://claude.ai/artifact/QsPmwnYAKTmY8syggCG72M | Approved |
+| Navigation | https://claude.ai/artifact/NVaeh6KwgoWF7MmVPbjSHj | Final (Option B) |
+| Hi-fi screens | https://claude.ai/artifact/QNeLzoGNk1nr1XxDaABKmM | Approved; every screen follows it |
+| Daily rhythm (notifications) | https://claude.ai/artifact/6cX1L3M5i6gARcmE9T2fMx | Approved |
+| Architecture | https://claude.ai/artifact/6QECRpfKo6UAY8bxGR8jZK | Agreed; summarised in ADRs |
+| App icon | https://claude.ai/artifact/KVSq1bHSWUok73XbRXFSRx | Placeholder "Open" icon; to be redone |
+
+## Decisions not on the boards
+
+### Components and surfaces
+
+- Stock Material 3 Expressive components. Custom ones only where Material has nothing: StarMark, DhikrCounter, VerseActionSheet, ReaderPage.
+- Elevation is tonal. No shadows on cards, bars, sheets or dialogs; only a soft one on a dragged item (level 1) and menus (level 2).
+- Every chip is fully rounded, borderless and flat: unselected `surfaceContainerHigh`, selected `secondaryContainer`.
+- Switches between options use the borderless connected button group, never the outlined segmented button.
+- The 8-point star means completion only. Surah and juz numbers sit in the 8-lobe cookie shape, not a circle.
+
+### Text
+
+- Every verse anywhere in the app is drawn in its page's KFGQPC V1 font: reader, search, Names, adhkar links. Unicode Hafs text is only for copy, share, search and TalkBack.
+- Rubik for the UI in both scripts, headings in Rubik SemiBold. Amiri for adhkar, du'a and hadith, never the Quran.
+- The Arabic UI uses Arabic-Indic digits (٠١٢).
+- Voice: calm and plain, no emoji, exclamation marks or streak language. "Allah", not "God", and ﷺ after the Prophet's name. Arabic is written natively in MSA with gender-neutral phrasing, not translated.
+
+### Experience
+
+- The app always opens on the reader, even right after a prayer; adhkar are offered beside it in the live pill.
+- No tab bar. The reader's floating toolbar holds Play, Bookmark and the live pill, a split button whose end opens the Tawakkul hub.
+- On tablets the side panel shows one feature at a time, never tabs.
+- An offer the person dismisses without answering may come back once, then counts as a no.
+- Prayer times show the iqama beside each adhan. Default offsets come from the country, and each prayer can be set to the person's own mosque.
+- Prayer and adhkar follow the standard behaviour of apps in that category. Quran benchmarks are Tarteel and Quran.com.
+- Cold start onto the reader page in under 2 s on a low-end phone.
