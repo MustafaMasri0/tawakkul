@@ -1,6 +1,8 @@
 package com.tawakkul.feature.reader
 
 import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.quran.MushafPageContent
@@ -19,7 +21,23 @@ sealed interface ReaderUiState {
         val backToPage: Int?,
         val settings: ReadingSettings,
         val liveState: LiveState?,
-    ) : ReaderUiState
+        val pageBookmarked: Boolean = false,
+        val bookmarkedVerses: Set<VerseKey> = emptySet(),
+        val selection: VerseSelection? = null,
+        val surahs: List<Surah> = emptyList(),
+    ) : ReaderUiState {
+        val highlights: Set<VerseKey>
+            get() = selection?.verses?.mapTo(mutableSetOf(), Verse::key) ?: setOfNotNull(highlight)
+    }
+}
+
+data class VerseSelection(
+    val surah: Surah,
+    val anchor: VerseKey,
+    val verses: List<Verse>,
+    val extending: Boolean = false,
+) {
+    val single: Verse? get() = verses.singleOrNull()
 }
 
 data class SurahProgress(

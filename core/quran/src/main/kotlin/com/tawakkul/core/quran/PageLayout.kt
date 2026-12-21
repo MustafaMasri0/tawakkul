@@ -64,6 +64,7 @@ internal data class PlacedGlyph(
     val scaleX: Float,
     val verse: VerseKey?,
     val row: Int,
+    val isVerseEnd: Boolean = false,
 ) {
     val bounds: Rect
         get() = Rect(topLeft, Size(layout.size.width * scaleX, layout.size.height.toFloat()))
@@ -87,7 +88,24 @@ internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<Plac
     }
 
     fun firstRowOf(verse: VerseKey): Int? = glyphs.firstOrNull { it.verse == verse }?.row
+
+    fun hit(point: Offset): PageHit? {
+        val inside = point.y >= geometry.linesTop && point.x in geometry.margin..geometry.width - geometry.margin
+        val row = ((point.y - geometry.linesTop) / geometry.lineHeight).toInt()
+        val glyph = glyphs
+            .filter { inside && it.row == row && it.verse != null }
+            .minByOrNull { it.distanceTo(point.x) }
+        return glyph?.verse?.let { PageHit(it, onMarker = glyph.isVerseEnd && glyph.distanceTo(point.x) == 0f) }
+    }
 }
+
+private fun PlacedGlyph.distanceTo(x: Float): Float = when {
+    x < bounds.left -> bounds.left - x
+    x > bounds.right -> x - bounds.right
+    else -> 0f
+}
+
+internal data class PageHit(val verse: VerseKey, val onMarker: Boolean)
 
 internal fun layoutPage(
     page: QuranPage,
@@ -168,6 +186,7 @@ private fun placeWords(
             scaleX = scale,
             verse = word.verse,
             row = row,
+            isVerseEnd = word.isVerseEnd,
         )
     }
 }

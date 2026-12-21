@@ -1,11 +1,13 @@
 package com.tawakkul.feature.contentssearch.contents
 
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.PageSummary
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import java.time.Instant
 
-enum class ContentsTab { Surahs, Juz, Page }
+enum class ContentsTab { Surahs, Juz, Page, Saved }
 
 data class ContentsUiState(
     val tab: ContentsTab = ContentsTab.Surahs,
@@ -17,6 +19,7 @@ data class ContentsUiState(
     val pageCount: Int = 0,
     val pickedPage: Int = 1,
     val pickedPageSummary: PageSummary? = null,
+    val saved: List<SavedPlace> = emptyList(),
 ) {
     val loaded: Boolean get() = reading != null && surahs.isNotEmpty() && juzs.isNotEmpty()
 }
@@ -24,3 +27,5 @@ data class ContentsUiState(
 data class ReadingPlace(val surah: Int, val page: Int, val juz: Int, val pagesLeft: Int, val progress: Float)
 
 data class ContinuePlace(val verse: VerseKey, val page: Int, val juz: Int)
+
+data class SavedPlace(val verse: VerseKey, val kind: BookmarkKind, val created: Instant, val page: Int, val juz: Int)

@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.data)
     implementation(projects.core.quran)
 
     testImplementation(projects.core.database)

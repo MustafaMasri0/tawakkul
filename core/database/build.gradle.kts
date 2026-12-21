@@ -10,6 +10,7 @@ room {
 
 android {
     testOptions.unitTests.isIncludeAndroidResources = true
+    sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
 }
 
 dependencies {
@@ -18,6 +19,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)

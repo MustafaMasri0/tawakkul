@@ -2,6 +2,7 @@ package com.tawakkul.feature.contentssearch.contents
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 class ContentsViewModel @AssistedInject constructor(
     @Assisted private val route: ContentsRoute,
     private val repository: QuranRepository,
+    private val bookmarks: BookmarkRepository,
 ) : ViewModel() {
     private val edition = MushafEdition.MadaniV1
     private val state = MutableStateFlow(ContentsUiState(pageCount = edition.pageCount))
@@ -46,6 +48,16 @@ class ContentsViewModel @AssistedInject constructor(
                 )
             }
             pickedPage.value = reading.page
+        }
+        viewModelScope.launch {
+            bookmarks.bookmarks(edition).collectLatest { saved ->
+                val places = saved.mapNotNull { bookmark ->
+                    repository.verse(bookmark.verse, edition)?.let { verse ->
+                        SavedPlace(bookmark.verse, bookmark.kind, bookmark.created, verse.page, verse.juz)
+                    }
+                }
+                state.update { it.copy(saved = places) }
+            }
         }
         viewModelScope.launch {
             pickedPage.filterNotNull().collectLatest { page ->

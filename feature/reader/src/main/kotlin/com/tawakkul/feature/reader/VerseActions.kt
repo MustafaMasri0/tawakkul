@@ -1,0 +1,243 @@
+package com.tawakkul.feature.reader
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.model.Surah
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun VerseActionsSheet(
+    selection: VerseSelection,
+    bookmarked: Boolean,
+    actions: VerseActions,
+    modifier: Modifier = Modifier,
+) {
+    ModalBottomSheet(
+        onDismissRequest = actions.onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensionResource(R.dimen.reader_verse_sheet_padding))
+                .padding(bottom = dimensionResource(R.dimen.reader_verse_sheet_bottom)),
+        ) {
+            SheetHeader(selection, actions.onDismiss)
+            Row(Modifier.fillMaxWidth()) {
+                if (selection.single != null) {
+                    BookmarkAction(bookmarked, actions.onToggleBookmark, Modifier.weight(1f))
+                }
+                SheetButton(R.drawable.reader_ic_copy, R.string.reader_action_copy, actions.onCopy, Modifier.weight(1f))
+                SheetButton(
+                    R.drawable.reader_ic_share,
+                    R.string.reader_action_share,
+                    actions.onShare,
+                    Modifier.weight(1f),
+                )
+                SheetButton(
+                    icon = R.drawable.reader_ic_select,
+                    label = R.string.reader_action_select_more,
+                    onClick = actions.onSelectMore,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetHeader(selection: VerseSelection, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val verse = selection.verses.first()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.padding(
+            start = dimensionResource(R.dimen.reader_verse_sheet_header_start),
+            bottom = dimensionResource(R.dimen.reader_verse_sheet_header_bottom),
+        ),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = verseTitle(selection.surah, selection),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(
+                    R.string.reader_verse_details,
+                    localizedNumber(verse.page),
+                    localizedNumber(verse.juz),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(
+                painter = painterResource(R.drawable.reader_ic_close),
+                contentDescription = stringResource(R.string.reader_close),
+            )
+        }
+    }
+}
+
+internal data class VerseActions(
+    val onToggleBookmark: () -> Unit = {},
+    val onCopy: () -> Unit = {},
+    val onShare: () -> Unit = {},
+    val onSelectMore: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
+)
+
+@Composable
+private fun BookmarkAction(bookmarked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val label = if (bookmarked) R.string.reader_action_bookmarked else R.string.reader_action_bookmark
+    val icon = if (bookmarked) R.drawable.reader_ic_bookmark_added else R.drawable.reader_ic_bookmark_add
+    SheetAction(label = stringResource(label), modifier = modifier) {
+        FilledIconToggleButton(
+            checked = bookmarked,
+            onCheckedChange = { onToggle() },
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+            modifier = Modifier.size(dimensionResource(R.dimen.reader_verse_action_size)),
+        ) {
+            Icon(painter = painterResource(icon), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun SheetButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SheetAction(label = stringResource(label), modifier = modifier) {
+        FilledIconButton(
+            onClick = onClick,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            modifier = Modifier.size(dimensionResource(R.dimen.reader_verse_action_size)),
+        ) {
+            Icon(painter = painterResource(icon), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun SheetAction(label: String, modifier: Modifier = Modifier, button: @Composable () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_verse_action_gap)),
+        modifier = modifier.semantics(mergeDescendants = true) {},
+    ) {
+        button()
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SelectionToolbar(
+    count: Int,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HorizontalFloatingToolbar(
+        expanded = true,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+        expandedShadowElevation = 0.dp,
+        modifier = modifier,
+    ) {
+        IconButton(onClick = onDone) {
+            Icon(
+                painter = painterResource(R.drawable.reader_ic_close),
+                contentDescription = stringResource(R.string.reader_end_selection),
+            )
+        }
+        Text(
+            text = if (count == 1) {
+                stringResource(R.string.reader_selection_hint)
+            } else {
+                pluralStringResource(R.plurals.reader_verses_selected, count, localizedNumber(count))
+            },
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.CenterVertically)
+                .widthIn(max = dimensionResource(R.dimen.reader_selection_label_width))
+                .padding(horizontal = dimensionResource(R.dimen.reader_selection_label_padding)),
+        )
+        IconButton(onClick = onCopy) {
+            Icon(
+                painter = painterResource(R.drawable.reader_ic_copy),
+                contentDescription = stringResource(R.string.reader_action_copy),
+            )
+        }
+        IconButton(onClick = onShare) {
+            Icon(
+                painter = painterResource(R.drawable.reader_ic_share),
+                contentDescription = stringResource(R.string.reader_action_share),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun verseTitle(surah: Surah, selection: VerseSelection): String {
+    val first = selection.verses.first().key.ayah
+    val last = selection.verses.last().key.ayah
+    return stringResource(R.string.reader_verse_title, surahName(surah), ayahRange(first, last))
+}
+
+@Composable
+internal fun ayahRange(first: Int, last: Int): String = if (first == last) {
+    localizedNumber(first)
+} else {
+    stringResource(R.string.reader_ayah_range, localizedNumber(first), localizedNumber(last))
+}
+
+@Composable
+internal fun surahName(surah: Surah): String = if (isArabicUi()) surah.nameArabic else surah.nameEnglish

@@ -1,10 +1,16 @@
 package com.tawakkul.feature.contentssearch.contents
 
+import com.tawakkul.core.model.Bookmark
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
+import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.MainDispatcherRule
+import java.time.Instant
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -12,8 +18,40 @@ class ContentsViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
+    private val bookmarks = FakeBookmarkRepository()
+
     private fun viewModel(shown: VerseKey, readingPosition: VerseKey = shown) =
-        ContentsViewModel(ContentsRoute(shown, readingPosition), ContentsFixtures.repository())
+        ContentsViewModel(ContentsRoute(shown, readingPosition), ContentsFixtures.repository(), bookmarks)
+
+    @Test
+    fun listsSavedPlacesNewestFirstWithTheirPage() {
+        bookmarks.saved.value = listOf(
+            Bookmark(VerseKey(2, 255), BookmarkKind.Verse, Instant.ofEpochSecond(2)),
+            Bookmark(VerseKey(2, 1), BookmarkKind.Page, Instant.ofEpochSecond(1)),
+        )
+
+        val saved = viewModel(VerseKey(2, 255)).uiState.value.saved
+
+        assertEquals(
+            listOf(
+                SavedPlace(VerseKey(2, 255), BookmarkKind.Verse, Instant.ofEpochSecond(2), page = 42, juz = 3),
+                SavedPlace(VerseKey(2, 1), BookmarkKind.Page, Instant.ofEpochSecond(1), page = 2, juz = 1),
+            ),
+            saved,
+        )
+    }
+
+    @Test
+    fun followsBookmarksAddedAndRemovedElsewhere() = runTest {
+        val viewModel = viewModel(VerseKey(2, 255))
+        assertTrue(viewModel.uiState.value.saved.isEmpty())
+
+        bookmarks.add(VerseKey(2, 256), BookmarkKind.Verse)
+        assertEquals(listOf(VerseKey(2, 256)), viewModel.uiState.value.saved.map(SavedPlace::verse))
+
+        bookmarks.remove(VerseKey(2, 256), BookmarkKind.Verse)
+        assertTrue(viewModel.uiState.value.saved.isEmpty())
+    }
 
     @Test
     fun opensOnTheSurahsTabAtTheSurahBeingRead() {

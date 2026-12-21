@@ -18,4 +18,25 @@
     <string name="reader_page_colour_sepia">Sepia</string>
     <string name="reader_page_colour_night">Night</string>
     <string name="reader_page_colour_hint">Automatic follows your phone\'s dark theme.</string>
+    <string name="reader_bookmark_page">Bookmark this page</string>
+    <string name="reader_verse_title">%1$s %2$s</string>
+    <string name="reader_ayah_range">%1$s–%2$s</string>
+    <string name="reader_verse_details">Page %1$s · Juz %2$s</string>
+    <string name="reader_close">Close</string>
+    <string name="reader_action_bookmark">Bookmark</string>
+    <string name="reader_action_bookmarked">Bookmarked</string>
+    <string name="reader_remove_bookmark">Remove bookmark</string>
+    <string name="reader_action_copy">Copy</string>
+    <string name="reader_action_share">Share</string>
+    <string name="reader_action_select_more">Select more</string>
+    <string name="reader_selection_hint">Tap verses to add them</string>
+    <plurals name="reader_verses_selected">
+        <item quantity="one">%1$s verse selected</item>
+        <item quantity="other">%1$s verses selected</item>
+    </plurals>
+    <string name="reader_end_selection">Stop selecting</string>
+    <string name="reader_quote_reference">%1$s %2$s:%3$s</string>
+    <string name="reader_clip_label">Quran verse</string>
+    <string name="reader_copied">Copied</string>
+    <string name="reader_share_title">Share verse</string>
 </resources>

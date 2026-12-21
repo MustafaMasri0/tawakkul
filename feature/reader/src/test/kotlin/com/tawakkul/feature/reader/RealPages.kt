@@ -7,9 +7,23 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.quran.OfflineQuranRepository
 import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.runBlocking
+
+internal fun realSelection(vararg verses: VerseKey, extending: Boolean = false): VerseSelection {
+    val database = quranDatabaseBuilder(ApplicationProvider.getApplicationContext()).allowMainThreadQueries().build()
+    val repository = OfflineQuranRepository(database.quranDao())
+    return runBlocking {
+        VerseSelection(
+            surah = repository.surahs().first { it.number == verses.first().surah },
+            anchor = verses.first(),
+            verses = verses.map { checkNotNull(repository.verse(it)) },
+            extending = extending,
+        )
+    }.also { database.close() }
+}
 
 internal fun realReaderState(page: Int, settings: ReadingSettings = ReadingSettings()): ReaderUiState.Ready {
     val database = quranDatabaseBuilder(ApplicationProvider.getApplicationContext()).allowMainThreadQueries().build()
@@ -37,6 +51,7 @@ internal fun realReaderState(page: Int, settings: ReadingSettings = ReadingSetti
             backToPage = null,
             settings = settings,
             liveState = null,
+            surahs = repository.surahs(),
         )
     }.also { database.close() }
 }

@@ -1,6 +1,8 @@
 package com.tawakkul.feature.reader
 
 import androidx.lifecycle.SavedStateHandle
+import com.tawakkul.core.model.Bookmark
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.PageLine
@@ -13,11 +15,15 @@ import com.tawakkul.core.model.Word
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.quran.QuranRepository
+import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
 import com.tawakkul.core.testing.MainDispatcherRule
+import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -25,6 +31,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,6 +45,7 @@ class ReaderViewModelTest {
     private val positions = FakeReadingPositionRepository()
     private val settings = FakeReadingSettingsRepository()
     private val liveStates = FakeLiveStateRepository()
+    private val bookmarks = FakeBookmarkRepository()
 
     @Test
     fun opensOnTheFirstPageBeforeAnythingWasRead() = runTest {
@@ -195,8 +203,135 @@ class ReaderViewModelTest {
         assertEquals("Maghrib 17:35", ready(viewModel).liveState?.label)
     }
 
-    private fun viewModel(route: ReaderRoute = ReaderRoute(), savedState: SavedStateHandle = SavedStateHandle()) =
-        ReaderViewModel(route, savedState, quran(), positions, settings, liveStates)
+    @Test
+    fun theToolbarBookmarkSavesTheShownPageByItsFirstVerse() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onPageSettled(3)
+
+        viewModel.onTogglePageBookmark(3)
+
+        assertEquals(listOf(VerseKey(2, 3) to BookmarkKind.Page), bookmarks.saved.value.map { it.verse to it.kind })
+        assertTrue(ready(viewModel).pageBookmarked)
+        viewModel.onPageSettled(4)
+        assertFalse(ready(viewModel).pageBookmarked)
+    }
+
+    @Test
+    fun tappingTheFilledToolbarBookmarkRemovesIt() = runTest {
+        bookmarks.saved.value = listOf(Bookmark(VerseKey(1, 1), BookmarkKind.Page, Instant.EPOCH))
+        val viewModel = viewModel()
+        collect(viewModel)
+        assertTrue(ready(viewModel).pageBookmarked)
+
+        viewModel.onTogglePageBookmark(1)
+
+        assertTrue(bookmarks.saved.value.isEmpty())
+        assertFalse(ready(viewModel).pageBookmarked)
+    }
+
+    @Test
+    fun theToolbarBookmarkSavesThePageOnScreenBeforeItSettles() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onTogglePageBookmark(2)
+
+        assertEquals(listOf(VerseKey(2, 1) to BookmarkKind.Page), bookmarks.saved.value.map { it.verse to it.kind })
+    }
+
+    @Test
+    fun aVerseBookmarkIsSeparateFromThePageBookmark() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onToggleVerseBookmark(VerseKey(1, 1))
+
+        assertEquals(setOf(VerseKey(1, 1)), ready(viewModel).bookmarkedVerses)
+        assertFalse(ready(viewModel).pageBookmarked)
+
+        viewModel.onToggleVerseBookmark(VerseKey(1, 1))
+
+        assertTrue(ready(viewModel).bookmarkedVerses.isEmpty())
+    }
+
+    @Test
+    fun selectingAVerseHighlightsItAndOpensItsActions() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onSelectVerse(VerseKey(2, 4))
+
+        val selection = ready(viewModel).selection
+        assertEquals(listOf(VerseKey(2, 4)), selection?.verses?.map(Verse::key))
+        assertFalse(selection?.extending ?: true)
+        assertEquals(setOf(VerseKey(2, 4)), ready(viewModel).highlights)
+    }
+
+    @Test
+    fun selectingMoreExtendsTheRangeInEitherDirection() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onSelectVerse(VerseKey(2, 4))
+        viewModel.onExtendSelection()
+
+        viewModel.onSelectVerse(VerseKey(2, 7))
+        assertEquals((4..7).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
+
+        viewModel.onSelectVerse(VerseKey(2, 2))
+        assertEquals((2..4).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
+        assertTrue(ready(viewModel).selection?.extending ?: false)
+    }
+
+    @Test
+    fun aSelectionStaysInsideOneSurah() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onSelectVerse(VerseKey(2, 7))
+        viewModel.onExtendSelection()
+
+        viewModel.onSelectVerse(VerseKey(3, 1))
+
+        assertEquals(listOf(VerseKey(3, 1)), ready(viewModel).selection?.verses?.map(Verse::key))
+    }
+
+    @Test
+    fun clearingTheSelectionBringsBackTheJumpHighlight() = runTest {
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+        collect(viewModel)
+        viewModel.onSelectVerse(VerseKey(2, 8))
+
+        viewModel.onClearSelection()
+
+        assertNull(ready(viewModel).selection)
+        assertEquals(setOf(VerseKey(2, 7)), ready(viewModel).highlights)
+    }
+
+    @Test
+    fun endingTheSelectionWhileAVerseLoadsKeepsItEnded() = runTest {
+        val loaded = CompletableDeferred<Unit>()
+        val fake = quran()
+        val slow = object : QuranRepository by fake {
+            override suspend fun verse(key: VerseKey, edition: MushafEdition): Verse? {
+                loaded.await()
+                return fake.verse(key, edition)
+            }
+        }
+        val viewModel = viewModel(quran = slow)
+        collect(viewModel)
+
+        viewModel.onSelectVerse(VerseKey(2, 4))
+        viewModel.onClearSelection()
+        loaded.complete(Unit)
+
+        assertNull(ready(viewModel).selection)
+    }
+
+    private fun viewModel(
+        route: ReaderRoute = ReaderRoute(),
+        savedState: SavedStateHandle = SavedStateHandle(),
+        quran: QuranRepository = quran(),
+    ) = ReaderViewModel(route, savedState, quran, positions, settings, bookmarks, liveStates)
 
     private fun TestScope.collect(viewModel: ReaderViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }

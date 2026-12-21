@@ -33,6 +33,8 @@ internal class PageTurner(
         }
     }
 
+    fun shownPage(): Int = if (landscape) listState.firstVisibleItemIndex + 1 else pagerState.currentPage + 1
+
     fun turn(delta: Int) {
         val from = when {
             !landscape -> pagerState.targetPage

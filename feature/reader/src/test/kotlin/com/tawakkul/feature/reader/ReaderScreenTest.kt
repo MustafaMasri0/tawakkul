@@ -1,14 +1,27 @@
 package com.tawakkul.feature.reader
 
+import android.app.Application
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.content.IntentCompat
+import androidx.core.content.getSystemService
+import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.model.VerseKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -72,5 +86,130 @@ class ReaderScreenTest {
         compose.onNodeWithText("Back to page 7").performClick()
 
         assertEquals(7, back)
+    }
+
+    @Test
+    fun longPressingAVerseSelectsIt() {
+        var selected: VerseKey? = null
+        compose.setContent {
+            ReaderScreen(state = realReaderState(42), actions = ReaderActions(onSelectVerse = { selected = it }))
+        }
+
+        compose.onNodeWithContentDescription(", verse 255", substring = true).performTouchInput { longClick(center) }
+
+        assertEquals(VerseKey(2, 255), selected)
+    }
+
+    @Test
+    fun theToolbarBookmarkTogglesThePageOnScreen() {
+        var toggled: Int? = null
+        compose.setContent {
+            ReaderScreen(
+                state = realReaderState(42),
+                actions = ReaderActions(onTogglePageBookmark = { toggled = it }),
+            )
+        }
+
+        compose.onNodeWithContentDescription("Bookmark this page").assertIsOff().performClick()
+
+        assertEquals(42, toggled)
+    }
+
+    @Test
+    fun aSavedPageShowsAFilledBookmark() {
+        compose.setContent {
+            ReaderScreen(state = realReaderState(42).copy(pageBookmarked = true), actions = ReaderActions())
+        }
+
+        compose.onNodeWithContentDescription("Bookmark this page").assertIsOn()
+    }
+
+    @Test
+    fun theSheetCopiesTheVerseWithItsReference() {
+        var cleared = false
+        val selection = realSelection(VerseKey(2, 255))
+        val state = realReaderState(42).copy(selection = selection)
+        compose.setContent {
+            ReaderScreen(state = state, actions = ReaderActions(onClearSelection = { cleared = true }))
+        }
+
+        compose.onNodeWithText("Copy").performClick()
+
+        assertEquals("﴿${selection.verses.single().textUthmani}﴾ [Al-Baqarah 2:255]", clipboard())
+        assertTrue(cleared)
+    }
+
+    @Test
+    fun theSheetSharesTheSameText() {
+        val state = realReaderState(42).copy(selection = realSelection(VerseKey(2, 255)))
+        compose.setContent { ReaderScreen(state = state, actions = ReaderActions()) }
+
+        compose.onNodeWithText("Share").performClick()
+
+        val chooser = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals(Intent.ACTION_SEND, send?.action)
+        assertTrue(send?.getStringExtra(Intent.EXTRA_TEXT).orEmpty().endsWith("[Al-Baqarah 2:255]"))
+    }
+
+    @Test
+    fun theSheetBookmarksTheVerse() {
+        var bookmarked: VerseKey? = null
+        val state = realReaderState(42).copy(selection = realSelection(VerseKey(2, 255)))
+        compose.setContent {
+            ReaderScreen(state = state, actions = ReaderActions(onToggleVerseBookmark = { bookmarked = it }))
+        }
+
+        compose.onNodeWithText("Bookmark").performClick()
+
+        assertEquals(VerseKey(2, 255), bookmarked)
+    }
+
+    @Test
+    fun severalSelectedVersesCopyAsOneBlock() {
+        val selection = realSelection(VerseKey(2, 255), VerseKey(2, 256), VerseKey(2, 257), extending = true)
+        compose.setContent {
+            ReaderScreen(state = realReaderState(42).copy(selection = selection), actions = ReaderActions())
+        }
+
+        compose.onNodeWithText("3 verses selected").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy").performClick()
+
+        val clip = clipboard()
+        assertTrue(clip.contains("(٢٥٥) "))
+        assertTrue(clip.endsWith("(٢٥٧)﴾ [Al-Baqarah 2:255–257]"))
+    }
+
+    @Test
+    fun talkBackOffersBookmarkCopyAndShareOnEachVerse() {
+        compose.setContent {
+            ReaderScreen(
+                state = realReaderState(42).copy(bookmarkedVerses = setOf(VerseKey(2, 255))),
+                actions = ReaderActions(),
+            )
+        }
+
+        val node = compose.onNodeWithContentDescription(", verse 255", substring = true).fetchSemanticsNode()
+        val labels = node.config[SemanticsActions.CustomActions].map { it.label }
+        assertTrue(labels.containsAll(listOf("Remove bookmark", "Copy", "Share")))
+    }
+
+    @Test
+    fun talkBackRelabelsTheBookmarkActionOnceTheVerseIsSaved() {
+        var state by mutableStateOf(realReaderState(42))
+        compose.setContent { ReaderScreen(state = state, actions = ReaderActions()) }
+        val verse = compose.onNodeWithContentDescription(", verse 255", substring = true)
+        assertTrue(verse.fetchSemanticsNode().config[SemanticsActions.CustomActions].any { it.label == "Bookmark" })
+
+        state = state.copy(bookmarkedVerses = setOf(VerseKey(2, 255)))
+        compose.waitForIdle()
+
+        val labels = verse.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertTrue("Remove bookmark" in labels)
+    }
+
+    private fun clipboard(): String {
+        val manager = ApplicationProvider.getApplicationContext<Application>().getSystemService<ClipboardManager>()
+        return manager?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
     }
 }

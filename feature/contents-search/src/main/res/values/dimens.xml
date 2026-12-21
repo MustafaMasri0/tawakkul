@@ -7,4 +7,11 @@
     <dimen name="contentssearch_progress_width">168dp</dimen>
     <dimen name="contentssearch_progress_spacing">6dp</dimen>
     <dimen name="contentssearch_card_padding">16dp</dimen>
+    <dimen name="contentssearch_empty_padding">24dp</dimen>
+    <dimen name="contentssearch_empty_top">40dp</dimen>
+    <dimen name="contentssearch_empty_icon_size">32dp</dimen>
+    <dimen name="contentssearch_empty_icon_padding">20dp</dimen>
+    <dimen name="contentssearch_empty_title_top">20dp</dimen>
+    <dimen name="contentssearch_empty_body_top">8dp</dimen>
+    <dimen name="contentssearch_empty_button_top">24dp</dimen>
 </resources>
