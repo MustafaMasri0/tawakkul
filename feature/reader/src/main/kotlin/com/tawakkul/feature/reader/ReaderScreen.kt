@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import android.content.res.Configuration
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,6 +30,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +74,7 @@ import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.quran.MushafPage
 import com.tawakkul.core.quran.PageFit
+import com.tawakkul.core.quran.PageInteraction
 import kotlinx.coroutines.flow.filter
 
 fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
@@ -81,6 +87,11 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
                 onPageSettled = viewModel::onPageSettled,
                 onBackToPageShown = viewModel::onBackToPageShown,
                 onPageColourChange = viewModel::onPageColourChange,
+                onTogglePageBookmark = viewModel::onTogglePageBookmark,
+                onToggleVerseBookmark = viewModel::onToggleVerseBookmark,
+                onSelectVerse = viewModel::onSelectVerse,
+                onExtendSelection = viewModel::onExtendSelection,
+                onClearSelection = viewModel::onClearSelection,
                 onOpenContents = { shown, position -> navigator.navigate(ContentsRoute(shown, position)) },
                 onOpenSearch = { navigator.navigate(SearchRoute) },
                 onOpenHub = { navigator.navigate(HubRoute) },
@@ -94,6 +105,11 @@ internal data class ReaderActions(
     val onPageSettled: (Int) -> Unit = {},
     val onBackToPageShown: () -> Unit = {},
     val onPageColourChange: (PageColour) -> Unit = {},
+    val onTogglePageBookmark: () -> Unit = {},
+    val onToggleVerseBookmark: (VerseKey) -> Unit = {},
+    val onSelectVerse: (VerseKey) -> Unit = {},
+    val onExtendSelection: () -> Unit = {},
+    val onClearSelection: () -> Unit = {},
     val onOpenContents: (shown: VerseKey, readingPosition: VerseKey) -> Unit = { _, _ -> },
     val onOpenSearch: () -> Unit = {},
     val onOpenHub: () -> Unit = {},
@@ -120,7 +136,17 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         key(landscape) { rememberPagerState(initialPage = state.page - 1) { MushafEdition.MadaniV1.pageCount } }
     val listState = key(landscape) { rememberLazyListState(initialFirstVisibleItemIndex = state.page - 1) }
     val turner = rememberPageTurner(landscape, pagerState, listState)
-    ReaderWindowEffects(barsVisible = barsVisible, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
+    val snackbars = remember { SnackbarHostState() }
+    val sharing = rememberVerseSharing(state.surahs, snackbars)
+    val selection = state.selection
+    val extending = selection?.extending == true
+    val interaction = pageInteraction(state, actions, sharing, extending) { barsVisible = !barsVisible }
+    ReaderWindowEffects(
+        barsVisible = barsVisible || extending,
+        darkPage = darkPage,
+        keepScreenOn = state.settings.keepScreenOn,
+    )
+    BackHandler(enabled = extending, onBack = actions.onClearSelection)
     Box(
         Modifier
             .fillMaxSize()
@@ -131,20 +157,25 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
             ),
     ) {
         if (landscape) {
-            MushafColumn(state, listState, actions.onPageSettled)
+            MushafColumn(state, interaction, listState, actions.onPageSettled)
         } else {
-            MushafPager(state, pagerState, actions.onPageSettled)
+            MushafPager(state, interaction, pagerState, actions.onPageSettled)
         }
         ReaderBars(
             state = state,
-            visible = barsVisible,
+            visible = barsVisible || extending,
             actions = actions,
+            sharing = sharing,
             onOpenSettings = { sheetOpen = true },
             onBackToPage = { page ->
                 actions.onBackToPageShown()
                 turner.goTo(page)
             },
         )
+        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    if (selection != null && !extending) {
+        SelectionSheet(selection, selection.single?.key in state.bookmarkedVerses, actions, sharing)
     }
     if (sheetOpen) {
         PageColourSheet(
@@ -160,6 +191,7 @@ private fun BoxScope.ReaderBars(
     state: ReaderUiState.Ready,
     visible: Boolean,
     actions: ReaderActions,
+    sharing: VerseSharing,
     onOpenSettings: () -> Unit,
     onBackToPage: (Int) -> Unit,
 ) {
@@ -184,13 +216,34 @@ private fun BoxScope.ReaderBars(
         exit = fadeOut() + slideOutVertically { it },
         modifier = Modifier.align(Alignment.BottomCenter),
     ) {
-        ReaderBottomControls(
-            liveState = state.liveState,
-            backToPage = state.backToPage,
-            onBackToPage = onBackToPage,
-            onOpenHub = actions.onOpenHub,
-            onOpenLive = actions.onOpen,
-        )
+        val selection = state.selection
+        if (selection?.extending == true) {
+            SelectionToolbar(
+                count = selection.verses.size,
+                onCopy = {
+                    sharing.copy(selection)
+                    actions.onClearSelection()
+                },
+                onShare = {
+                    sharing.share(selection)
+                    actions.onClearSelection()
+                },
+                onDone = actions.onClearSelection,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = dimensionResource(R.dimen.reader_toolbar_bottom)),
+            )
+        } else {
+            ReaderBottomControls(
+                liveState = state.liveState,
+                backToPage = state.backToPage,
+                pageBookmarked = state.pageBookmarked,
+                onTogglePageBookmark = actions.onTogglePageBookmark,
+                onBackToPage = onBackToPage,
+                onOpenHub = actions.onOpenHub,
+                onOpenLive = actions.onOpen,
+            )
+        }
     }
 }
 
@@ -219,7 +272,12 @@ private fun Modifier.readerInput(
 }
 
 @Composable
-private fun MushafPager(state: ReaderUiState.Ready, pagerState: PagerState, onPageSettle: (Int) -> Unit) {
+private fun MushafPager(
+    state: ReaderUiState.Ready,
+    interaction: PageInteraction,
+    pagerState: PagerState,
+    onPageSettle: (Int) -> Unit,
+) {
     val settle by rememberUpdatedState(onPageSettle)
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { settle(it + 1) }
@@ -235,13 +293,18 @@ private fun MushafPager(state: ReaderUiState.Ready, pagerState: PagerState, onPa
             key = { it },
             modifier = Modifier.fillMaxSize(),
         ) { index ->
-            ReaderPage(state, index + 1, top, bottom, PageFit.FillHeight, Modifier.fillMaxSize())
+            ReaderPage(state, interaction, index + 1, top, bottom, PageFit.FillHeight, Modifier.fillMaxSize())
         }
     }
 }
 
 @Composable
-private fun MushafColumn(state: ReaderUiState.Ready, listState: LazyListState, onPageSettle: (Int) -> Unit) {
+private fun MushafColumn(
+    state: ReaderUiState.Ready,
+    interaction: PageInteraction,
+    listState: LazyListState,
+    onPageSettle: (Int) -> Unit,
+) {
     val settle by rememberUpdatedState(onPageSettle)
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress to listState.firstVisibleItemIndex }
@@ -261,7 +324,7 @@ private fun MushafColumn(state: ReaderUiState.Ready, listState: LazyListState, o
         modifier = Modifier.fillMaxSize().background(TawakkulTheme.pageColors.paper),
     ) {
         items(count = MushafEdition.MadaniV1.pageCount, key = { it }) { index ->
-            ReaderPage(state, index + 1, top, bottom, PageFit.FitWidth, Modifier.fillMaxWidth())
+            ReaderPage(state, interaction, index + 1, top, bottom, PageFit.FitWidth, Modifier.fillMaxWidth())
         }
     }
 }
@@ -269,6 +332,7 @@ private fun MushafColumn(state: ReaderUiState.Ready, listState: LazyListState, o
 @Composable
 private fun ReaderPage(
     state: ReaderUiState.Ready,
+    interaction: PageInteraction,
     number: Int,
     top: Dp,
     bottom: Dp,
@@ -285,7 +349,8 @@ private fun ReaderPage(
             top = top,
             bottom = bottom,
             fit = fit,
-            highlight = state.highlight,
+            highlights = state.highlights,
+            interaction = interaction,
             modifier = modifier,
         )
     }

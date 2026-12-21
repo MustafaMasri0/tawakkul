@@ -39,4 +39,11 @@
     <string name="contentssearch_go_to_page">Go to page %1$d</string>
     <string name="contentssearch_continue">Continue · %1$s %2$d</string>
     <string name="contentssearch_page_and_juz">Page %1$d · Juz %2$d</string>
+    <string name="contentssearch_tab_saved">Saved</string>
+    <string name="contentssearch_page_title">Page %1$d</string>
+    <string name="contentssearch_saved_page_details">Page bookmark · %1$s</string>
+    <string name="contentssearch_saved_verse_details">Bookmark · page %1$d · Juz %2$d</string>
+    <string name="contentssearch_saved_empty_title">Nothing saved yet</string>
+    <string name="contentssearch_saved_empty_body">Bookmarks you add show up here. To add one, long-press a verse in the reader, or tap the bookmark in the toolbar.</string>
+    <string name="contentssearch_back_to_reading">Back to reading</string>
 </resources>

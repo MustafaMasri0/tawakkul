@@ -3,13 +3,18 @@ package com.tawakkul.feature.reader
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.data.LiveStateRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
+import com.tawakkul.core.model.Bookmark
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageColour
+import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.quran.MushafPageContent
 import com.tawakkul.core.quran.QuranRepository
@@ -42,35 +47,41 @@ class ReaderViewModel @AssistedInject constructor(
     private val quran: QuranRepository,
     private val positions: ReadingPositionRepository,
     private val settings: ReadingSettingsRepository,
+    private val bookmarks: BookmarkRepository,
     liveStates: LiveStateRepository,
 ) : ViewModel() {
     private val reading = MutableStateFlow<Reading?>(null)
+    private val selection = MutableStateFlow<VerseSelection?>(null)
     private val pages = MutableStateFlow<Map<Int, MushafPageContent>>(emptyMap())
     private var surahs: List<Surah> = emptyList()
     private var highlightJob: Job? = null
     private var settleJob: Job? = null
 
-    val uiState: StateFlow<ReaderUiState> = combine(
-        reading,
-        pages,
-        settings.settings,
-        liveStates.liveState,
-    ) { reading, pages, settings, liveState ->
+    private val chrome = combine(settings.settings, liveStates.liveState, bookmarks.bookmarks(), selection, ::Chrome)
+
+    val uiState: StateFlow<ReaderUiState> = combine(reading, pages, chrome) { reading, pages, chrome ->
         val content = reading?.let { pages[it.page] }
         if (reading == null || content == null) {
             ReaderUiState.Loading
         } else {
+            val shown = content.page.verses.first()
             ReaderUiState.Ready(
                 page = reading.page,
                 pages = pages,
                 surah = reading.surah,
                 juz = content.juz,
-                shown = content.page.verses.first(),
+                shown = shown,
                 readingPosition = reading.position,
                 highlight = reading.highlight,
                 backToPage = reading.backToPage,
-                settings = settings,
-                liveState = liveState,
+                settings = chrome.settings,
+                liveState = chrome.liveState,
+                pageBookmarked = chrome.bookmarks.any { it.kind == BookmarkKind.Page && it.verse == shown },
+                bookmarkedVerses = chrome.bookmarks.filter { it.kind == BookmarkKind.Verse }.mapTo(mutableSetOf()) {
+                    it.verse
+                },
+                selection = chrome.selection,
+                surahs = surahs,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ReaderUiState.Loading)
@@ -87,7 +98,7 @@ class ReaderViewModel @AssistedInject constructor(
             val first = loadAround(page).page.verses.first()
             reading.value = Reading(
                 page = page,
-                surah = progress(page, first),
+                surah = quran.surahProgress(surahs, page, first),
                 position = saved ?: first,
                 jumpPage = if (restoredPage == null) jumpPage else savedState.get<Int>(JUMP_PAGE),
                 backToPage = if (restoredPage == null) {
@@ -107,7 +118,7 @@ class ReaderViewModel @AssistedInject constructor(
         settleJob?.cancel()
         settleJob = viewModelScope.launch {
             val verses = loadAround(page).page.verses
-            val surah = progress(page, verses.first())
+            val surah = quran.surahProgress(surahs, page, verses.first())
             reading.update { current ->
                 current?.let {
                     val onJump = it.jumpPage == page
@@ -126,6 +137,35 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onBackToPageShown() {
         reading.update { it?.copy(backToPage = null, jumpPage = null, highlight = null) }
+    }
+
+    fun onTogglePageBookmark() {
+        val state = uiState.value as? ReaderUiState.Ready ?: return
+        viewModelScope.launch { bookmarks.toggle(state.shown, BookmarkKind.Page, state.pageBookmarked) }
+    }
+
+    fun onToggleVerseBookmark(verse: VerseKey) {
+        val state = uiState.value as? ReaderUiState.Ready ?: return
+        viewModelScope.launch { bookmarks.toggle(verse, BookmarkKind.Verse, verse in state.bookmarkedVerses) }
+    }
+
+    fun onSelectVerse(verse: VerseKey) {
+        viewModelScope.launch {
+            val current = selection.value
+            val surah = surahs.first { it.number == verse.surah }
+            val anchor = current?.anchor?.takeIf { current.extending && it.surah == verse.surah } ?: verse
+            val ayahs = if (anchor.ayah <= verse.ayah) anchor.ayah..verse.ayah else verse.ayah..anchor.ayah
+            val verses = ayahs.mapNotNull { quran.verse(VerseKey(verse.surah, it)) }
+            selection.value = VerseSelection(surah, anchor, verses, extending = current?.extending == true)
+        }
+    }
+
+    fun onExtendSelection() {
+        selection.update { it?.copy(extending = true) }
+    }
+
+    fun onClearSelection() {
+        selection.value = null
     }
 
     fun onPageColourChange(colour: PageColour) {
@@ -162,17 +202,12 @@ class ReaderViewModel @AssistedInject constructor(
         return loaded[page] ?: fresh.getValue(page)
     }
 
-    private suspend fun progress(page: Int, first: VerseKey): SurahProgress {
-        val surah = surahs.first { it.number == first.surah }
-        val last = quran.surahLastPage(surah.number)
-        return SurahProgress(
-            number = surah.number,
-            nameArabic = surah.nameArabic,
-            nameEnglish = surah.nameEnglish,
-            pagesLeft = last - page,
-            fraction = (page - surah.firstPage + 1).toFloat() / (last - surah.firstPage + 1),
-        )
-    }
+    private data class Chrome(
+        val settings: ReadingSettings,
+        val liveState: LiveState?,
+        val bookmarks: List<Bookmark>,
+        val selection: VerseSelection?,
+    )
 
     private data class Reading(
         val page: Int,
@@ -197,4 +232,20 @@ class ReaderViewModel @AssistedInject constructor(
         const val JUMP_PAGE = "jump_page"
         const val BACK_TO_PAGE = "back_to_page"
     }
+}
+
+private suspend fun BookmarkRepository.toggle(verse: VerseKey, kind: BookmarkKind, saved: Boolean) {
+    if (saved) remove(verse, kind) else add(verse, kind)
+}
+
+private suspend fun QuranRepository.surahProgress(surahs: List<Surah>, page: Int, first: VerseKey): SurahProgress {
+    val surah = surahs.first { it.number == first.surah }
+    val last = surahLastPage(surah.number)
+    return SurahProgress(
+        number = surah.number,
+        nameArabic = surah.nameArabic,
+        nameEnglish = surah.nameEnglish,
+        pagesLeft = last - page,
+        fraction = (page - surah.firstPage + 1).toFloat() / (last - surah.firstPage + 1),
+    )
 }

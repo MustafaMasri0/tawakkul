@@ -105,6 +105,7 @@ internal fun ContentsScreen(
                 onToggleJuz = onToggleJuz,
                 onPickPage = onPickPage,
                 onJump = onJump,
+                onBack = onBack,
                 modifier = Modifier.fillMaxSize().padding(horizontal = margin),
             )
         }
@@ -118,6 +119,7 @@ private fun TabContent(
     onToggleJuz: (Int) -> Unit,
     onPickPage: (Int) -> Unit,
     onJump: (NavKey) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (uiState.tab) {
@@ -146,6 +148,14 @@ private fun TabContent(
             surahs = uiState.surahs,
             onPick = onPickPage,
             onGo = { onJump(it.jump()) },
+            modifier = modifier,
+        )
+
+        ContentsTab.Saved -> SavedList(
+            saved = uiState.saved,
+            surahs = uiState.surahs,
+            onOpen = { onJump(it.jump()) },
+            onBackToReading = onBack,
             modifier = modifier,
         )
     }
@@ -189,6 +199,7 @@ private val ContentsTab.label: Int
         ContentsTab.Surahs -> R.string.contentssearch_tab_surahs
         ContentsTab.Juz -> R.string.contentssearch_tab_juz
         ContentsTab.Page -> R.string.contentssearch_tab_page
+        ContentsTab.Saved -> R.string.contentssearch_tab_saved
     }
 
 @Composable

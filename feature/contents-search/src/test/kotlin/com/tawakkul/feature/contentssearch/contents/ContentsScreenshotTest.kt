@@ -8,7 +8,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.VerseKey
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +38,25 @@ class ContentsScreenshotTest(private val locale: String, private val mode: Readi
 
     @Test
     fun page() = capture("page", base.copy(tab = ContentsTab.Page))
+
+    @Test
+    fun savedEmpty() = capture("saved-empty", base.copy(tab = ContentsTab.Saved))
+
+    @Test
+    fun saved() {
+        val now = Instant.now()
+        capture(
+            "saved",
+            base.copy(
+                tab = ContentsTab.Saved,
+                saved = listOf(
+                    SavedPlace(VerseKey(2, 255), BookmarkKind.Verse, now, page = 42, juz = 3),
+                    SavedPlace(VerseKey(2, 142), BookmarkKind.Page, now.minus(1, ChronoUnit.DAYS), page = 22, juz = 2),
+                    SavedPlace(VerseKey(1, 1), BookmarkKind.Verse, now.minus(9, ChronoUnit.DAYS), page = 1, juz = 1),
+                ),
+            ),
+        )
+    }
 
     private fun capture(name: String, state: ContentsUiState) {
         val night = if (mode == ReadingMode.Dark) "night" else "notnight"

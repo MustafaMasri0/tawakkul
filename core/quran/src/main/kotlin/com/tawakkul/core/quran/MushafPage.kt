@@ -2,6 +2,7 @@ package com.tawakkul.core.quran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -15,28 +16,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.component.formatArabicNumber
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.PageColors
@@ -60,7 +59,8 @@ fun MushafPage(
     bottom: Dp,
     modifier: Modifier = Modifier,
     fit: PageFit = PageFit.FillHeight,
-    highlight: VerseKey? = null,
+    highlights: Set<VerseKey> = emptySet(),
+    interaction: PageInteraction? = null,
 ) {
     val colors = TawakkulTheme.pageColors
     val context = LocalContext.current
@@ -89,14 +89,14 @@ fun MushafPage(
         } else {
             Modifier.fillMaxSize()
         }
-        Box(pageModifier) {
+        Box(pageModifier.pageGestures(layout, interaction)) {
             Canvas(Modifier.matchParentSize()) {
                 drawPageEdges(content.number, colors)
-                if (highlight != null) drawHighlight(layout, highlight, colors.verseFocus)
+                if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
                 drawGlyphs(layout, colors.ink)
             }
             PageDecorations(content, layout, colors)
-            VerseSemantics(content, layout)
+            VerseSemantics(content, layout, interaction?.verseActions.orEmpty())
         }
     }
 }
@@ -183,7 +183,32 @@ private fun MarginMarkers(content: MushafPageContent, layout: PageLayout, style:
 }
 
 @Composable
-private fun VerseSemantics(content: MushafPageContent, layout: PageLayout) {
+private fun Modifier.pageGestures(layout: PageLayout, interaction: PageInteraction?): Modifier {
+    if (interaction == null) return this
+    val haptics = LocalHapticFeedback.current
+    val current by rememberUpdatedState(interaction)
+    val currentLayout by rememberUpdatedState(layout)
+    return pointerInput(Unit) {
+        detectTapGestures(
+            onTap = { point ->
+                val hit = currentLayout.hit(point)
+                when {
+                    hit != null && (hit.onMarker || current.selecting) -> current.onSelectVerse(hit.verse)
+                    else -> current.onTap()
+                }
+            },
+            onLongPress = { point ->
+                currentLayout.hit(point)?.let { hit ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    current.onSelectVerse(hit.verse)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun VerseSemantics(content: MushafPageContent, layout: PageLayout, actions: List<VerseAccessibilityAction>) {
     val density = LocalDensity.current
     val verses = content.page.verses
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
@@ -198,6 +223,14 @@ private fun VerseSemantics(content: MushafPageContent, layout: PageLayout) {
                     .semantics {
                         contentDescription = description
                         traversalIndex = index.toFloat()
+                        if (actions.isNotEmpty()) {
+                            customActions = actions.map { action ->
+                                CustomAccessibilityAction(action.label(verse)) {
+                                    action.onAction(verse)
+                                    true
+                                }
+                            }
+                        }
                     },
             )
         }

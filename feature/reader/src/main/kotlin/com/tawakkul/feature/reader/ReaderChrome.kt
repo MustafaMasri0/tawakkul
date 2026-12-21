@@ -24,6 +24,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -69,8 +70,7 @@ internal fun ReaderTopBar(
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val arabic = LocalConfiguration.current.locales[0].language == ARABIC
-    val name = if (arabic) surah.nameArabic else surah.nameEnglish
+    val name = if (isArabicUi()) surah.nameArabic else surah.nameEnglish
     val pageText = localizedNumber(page)
     val progressText = if (surah.pagesLeft == 0) {
         stringResource(R.string.reader_last_page)
@@ -163,6 +163,8 @@ private fun SurahTitle(name: String, juz: Int, page: String, progressText: Strin
 internal fun ReaderBottomControls(
     liveState: LiveState?,
     backToPage: Int?,
+    pageBookmarked: Boolean,
+    onTogglePageBookmark: () -> Unit,
     onBackToPage: (Int) -> Unit,
     onOpenHub: () -> Unit,
     onOpenLive: (NavKey) -> Unit,
@@ -193,6 +195,7 @@ internal fun ReaderBottomControls(
             ),
             expandedShadowElevation = 0.dp,
         ) {
+            PageBookmarkButton(pageBookmarked, onTogglePageBookmark)
             if (liveState == null) {
                 FilledTonalIconButton(onClick = onOpenHub) { HubIcon() }
             } else {
@@ -220,6 +223,18 @@ private fun LivePill(liveState: LiveState, onOpenHub: () -> Unit, onOpenLive: (N
             }
         },
     )
+}
+
+@Composable
+private fun PageBookmarkButton(bookmarked: Boolean, onToggle: () -> Unit) {
+    IconToggleButton(checked = bookmarked, onCheckedChange = { onToggle() }) {
+        Icon(
+            painter = painterResource(
+                if (bookmarked) R.drawable.reader_ic_bookmark_filled else R.drawable.reader_ic_bookmark,
+            ),
+            contentDescription = stringResource(R.string.reader_bookmark_page),
+        )
+    }
 }
 
 @Composable
@@ -302,5 +317,8 @@ internal fun ReaderWindowEffects(barsVisible: Boolean, darkPage: Boolean, keepSc
         onDispose { view.keepScreenOn = false }
     }
 }
+
+@Composable
+internal fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == ARABIC
 
 private const val ARABIC = "ar"
