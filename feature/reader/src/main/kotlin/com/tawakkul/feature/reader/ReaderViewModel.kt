@@ -146,11 +146,11 @@ class ReaderViewModel @AssistedInject constructor(
     fun onTogglePageBookmark(page: Int) {
         val state = uiState.value as? ReaderUiState.Ready ?: return
         val first = state.pages[page]?.page?.verses?.first() ?: state.shown
-        toggleBookmark(first, BookmarkKind.Page)
+        viewModelScope.launch { bookmarkLock.withLock { bookmarks.toggle(first, BookmarkKind.Page) } }
     }
 
     fun onToggleVerseBookmark(verse: VerseKey) {
-        toggleBookmark(verse, BookmarkKind.Verse)
+        viewModelScope.launch { bookmarkLock.withLock { bookmarks.toggle(verse, BookmarkKind.Verse) } }
     }
 
     fun onSelectVerse(verse: VerseKey) {
@@ -177,15 +177,6 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onPageColourChange(colour: PageColour) {
         viewModelScope.launch { settings.setPageColour(colour) }
-    }
-
-    private fun toggleBookmark(verse: VerseKey, kind: BookmarkKind) {
-        viewModelScope.launch {
-            bookmarkLock.withLock {
-                val saved = bookmarks.bookmarks().first().any { it.verse == verse && it.kind == kind }
-                if (saved) bookmarks.remove(verse, kind) else bookmarks.add(verse, kind)
-            }
-        }
     }
 
     private fun persist() {
@@ -248,6 +239,11 @@ class ReaderViewModel @AssistedInject constructor(
         const val JUMP_PAGE = "jump_page"
         const val BACK_TO_PAGE = "back_to_page"
     }
+}
+
+private suspend fun BookmarkRepository.toggle(verse: VerseKey, kind: BookmarkKind) {
+    val saved = bookmarks().first().any { it.verse == verse && it.kind == kind }
+    if (saved) remove(verse, kind) else add(verse, kind)
 }
 
 private suspend fun QuranRepository.surahProgress(surahs: List<Surah>, page: Int, first: VerseKey): SurahProgress {
