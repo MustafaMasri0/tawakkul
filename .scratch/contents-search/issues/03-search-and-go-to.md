@@ -1,6 +1,6 @@
 # Search page: go to and Arabic search
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 2, stories 21–43)
 Blocked by: 01, 02
 

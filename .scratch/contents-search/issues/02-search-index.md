@@ -1,6 +1,6 @@
 # Search text and index in the Quran database
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 2; ADR 0009)
 Blocked by: reader 01 (Quran database)
 

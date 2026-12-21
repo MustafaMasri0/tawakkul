@@ -154,6 +154,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
                 volumeKeysTurnPages = state.settings.volumeKeysTurnPages,
                 onTurn = turner::turn,
                 onToggleBars = { barsVisible = !barsVisible },
+                onOpenSearch = actions.onOpenSearch,
             ),
     ) {
         if (landscape) {
@@ -254,6 +255,7 @@ private fun Modifier.readerInput(
     volumeKeysTurnPages: Boolean,
     onTurn: (Int) -> Unit,
     onToggleBars: () -> Unit,
+    onOpenSearch: () -> Unit,
 ): Modifier {
     val focus = remember { FocusRequester() }
     val toggleLabel = stringResource(R.string.reader_toggle_bars)
@@ -261,7 +263,7 @@ private fun Modifier.readerInput(
     LaunchedEffect(focus) { focus.requestFocus() }
     return focusRequester(focus)
         .focusable()
-        .onPreviewKeyEvent { event -> volumeKeysTurnPages && volumeKeyTurn(event.nativeKeyEvent, onTurn) }
+        .onPreviewKeyEvent { event -> readerKey(event.nativeKeyEvent, volumeKeysTurnPages, onTurn, onOpenSearch) }
         .pointerInput(Unit) { detectTapGestures { toggle() } }
         .semantics {
             customActions = listOf(
@@ -358,14 +360,22 @@ private fun ReaderPage(
     }
 }
 
-private fun volumeKeyTurn(event: KeyEvent, turnPage: (Int) -> Unit): Boolean {
-    val delta = when (event.keyCode) {
+private fun readerKey(
+    event: KeyEvent,
+    volumeKeysTurnPages: Boolean,
+    turnPage: (Int) -> Unit,
+    openSearch: () -> Unit,
+): Boolean {
+    val down = event.action == KeyEvent.ACTION_DOWN
+    val pageDelta = when (event.keyCode) {
         KeyEvent.KEYCODE_VOLUME_DOWN -> 1
         KeyEvent.KEYCODE_VOLUME_UP -> -1
-        else -> return false
-    }
-    if (event.action == KeyEvent.ACTION_DOWN) turnPage(delta)
-    return true
+        else -> null
+    }?.takeIf { volumeKeysTurnPages }
+    val search = event.keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed
+    if (down && pageDelta != null) turnPage(pageDelta)
+    if (down && search && event.repeatCount == 0) openSearch()
+    return pageDelta != null || search
 }
 
 @Composable

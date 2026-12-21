@@ -2,6 +2,7 @@ package com.tawakkul.core.database.model
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -44,6 +45,14 @@ data class WordEntity(
     val position: Int,
     val glyph: String,
     @ColumnInfo(name = "is_verse_end") val isVerseEnd: Boolean,
+    @ColumnInfo(name = "text_simple") val textSimple: String,
+)
+
+@Fts4
+@Entity(tableName = "verse_search")
+data class VerseSearchEntity(
+    @PrimaryKey @ColumnInfo(name = "rowid") val verseId: Int,
+    @ColumnInfo(name = "text_simple") val textSimple: String,
 )
 
 @Entity(tableName = "page_line", primaryKeys = ["edition", "page", "line"])

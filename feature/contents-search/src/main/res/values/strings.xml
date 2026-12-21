@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contentssearch_contents_title">Contents</string>
-    <string name="contentssearch_search_title">Search</string>
     <string name="contentssearch_tab_surahs">Surahs</string>
     <string name="contentssearch_tab_juz">Juz</string>
     <string name="contentssearch_tab_page">Page</string>

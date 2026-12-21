@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contentssearch_search_hint">ابحث، أو اكتب صفحة أو ٢:٢٥٥</string>
+    <string name="contentssearch_search_label">ابحث في القرآن أو انتقل إلى سورة أو صفحة أو آية</string>
+    <string name="contentssearch_clear">مسح</string>
+    <string name="contentssearch_go_to">انتقل إلى</string>
+    <string name="contentssearch_surah_title">سورة %1$s</string>
+    <string name="contentssearch_surah_and_after">%1$s وما بعدها</string>
+    <string name="contentssearch_last_verse_of_surah">آخر آية في السورة</string>
+    <string name="contentssearch_counted_from_start">الآية %1$d بالعدّ من أول المصحف</string>
+    <plurals name="contentssearch_surah_has_verses">
+        <item quantity="zero">سورة %1$s فيها %2$d آية</item>
+        <item quantity="one">سورة %1$s فيها آية واحدة</item>
+        <item quantity="two">سورة %1$s فيها آيتان</item>
+        <item quantity="few">سورة %1$s فيها %2$d آيات</item>
+        <item quantity="many">سورة %1$s فيها %2$d آية</item>
+        <item quantity="other">سورة %1$s فيها %2$d آية</item>
+    </plurals>
+    <string name="contentssearch_no_such_verse">لا توجد الآية %1$d. لعلك تقصد أحد هذه:</string>
+    <string name="contentssearch_no_matches">لا توجد آيات مطابقة</string>
+    <string name="contentssearch_no_matches_hint">تأكد من الإملاء، أو جرّب كلمات أقل.</string>
+    <string name="contentssearch_result_label">%1$s %2$d، صفحة %3$d</string>
+</resources>

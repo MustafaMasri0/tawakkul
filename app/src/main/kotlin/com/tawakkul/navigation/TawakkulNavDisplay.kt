@@ -13,7 +13,7 @@ import com.tawakkul.core.navigation.open
 import com.tawakkul.feature.adhkar.adhkarEntry
 import com.tawakkul.feature.calendar.calendarEntry
 import com.tawakkul.feature.contentssearch.contents.contentsEntry
-import com.tawakkul.feature.contentssearch.searchEntry
+import com.tawakkul.feature.contentssearch.search.searchEntry
 import com.tawakkul.feature.hub.hubEntry
 import com.tawakkul.feature.names.namesEntry
 import com.tawakkul.feature.onboarding.onboardingEntry
@@ -41,7 +41,7 @@ fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
                 readerEntry(navigator)
                 hubEntry(navigator, onBack)
                 contentsEntry(navigator, onBack)
-                searchEntry(onBack)
+                searchEntry(navigator, onBack)
                 prayerEntry(onBack)
                 qiblaEntry(onBack)
                 adhkarEntry(onBack)

@@ -33,6 +33,7 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
+import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.feature.contentssearch.R
 
 fun EntryProviderScope<NavKey>.contentsEntry(navigator: Navigator, onBack: () -> Unit) {
@@ -82,13 +83,15 @@ internal fun ContentsScreen(
         val reading = uiState.reading
         if (!uiState.loaded || reading == null) return@Scaffold
         val margin = dimensionResource(R.dimen.contentssearch_screen_margin)
+        val sectionSpacing = dimensionResource(R.dimen.contentssearch_section_spacing)
         Column(Modifier.fillMaxSize().padding(padding)) {
+            ContentsSearchBar(onClick = { onJump(SearchRoute) }, modifier = Modifier.padding(horizontal = margin))
             uiState.continueReading?.let { place ->
                 ContinueCard(
                     place = place,
                     surahName = surahName(uiState.surahs[place.verse.surah - 1]),
                     onClick = { onJump(continueReading()) },
-                    modifier = Modifier.padding(horizontal = margin),
+                    modifier = Modifier.padding(horizontal = margin).padding(top = sectionSpacing),
                 )
             }
             TabChips(

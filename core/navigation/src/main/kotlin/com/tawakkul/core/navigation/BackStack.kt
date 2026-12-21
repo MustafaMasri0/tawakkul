@@ -7,7 +7,7 @@ fun MutableList<NavKey>.open(route: NavKey, newJump: () -> String = { UUID.rando
     if (route is ReaderRoute) {
         clear()
         add(route.copy(jump = newJump()))
-    } else {
+    } else if (lastOrNull() != route) {
         add(route)
     }
 }

@@ -6,6 +6,7 @@ import com.tawakkul.core.database.QuranDatabase
 import com.tawakkul.core.database.UserDatabase
 import com.tawakkul.core.database.dao.BookmarkDao
 import com.tawakkul.core.database.dao.QuranDao
+import com.tawakkul.core.database.dao.QuranSearchDao
 import com.tawakkul.core.database.dao.ReadingPositionDao
 import dagger.Module
 import dagger.Provides
@@ -23,6 +24,9 @@ internal object DatabaseModule {
 
     @Provides
     fun quranDao(database: QuranDatabase): QuranDao = database.quranDao()
+
+    @Provides
+    fun quranSearchDao(database: QuranDatabase): QuranSearchDao = database.quranSearchDao()
 
     @Provides
     @Singleton

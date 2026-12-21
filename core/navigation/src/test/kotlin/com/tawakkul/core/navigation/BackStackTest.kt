@@ -17,6 +17,16 @@ class BackStackTest {
     }
 
     @Test
+    fun opensAPageOnceWhenAskedTwice() {
+        val backStack = mutableListOf<NavKey>(ReaderRoute(), HubRoute)
+
+        backStack.open(SearchRoute)
+        backStack.open(SearchRoute)
+
+        assertEquals(listOf(ReaderRoute(), HubRoute, SearchRoute), backStack)
+    }
+
+    @Test
     fun replacesTheStackWithAFreshReaderOnEveryJump() {
         val backStack = mutableListOf<NavKey>(ReaderRoute())
         var jumps = 0

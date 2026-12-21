@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contentssearch_contents_title">الفهرس</string>
-    <string name="contentssearch_search_title">بحث</string>
     <string name="contentssearch_tab_surahs">السور</string>
     <string name="contentssearch_tab_juz">الأجزاء</string>
     <string name="contentssearch_tab_page">الصفحة</string>

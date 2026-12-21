@@ -72,7 +72,7 @@ jobs:
       - name: Build the app and the benchmarks
         run: ./gradlew :app:assembleBenchmark :benchmarks:assembleBenchmark
 
-      - name: Page-turn and cold-start benchmarks
+      - name: Page-turn, cold-start and search benchmarks
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

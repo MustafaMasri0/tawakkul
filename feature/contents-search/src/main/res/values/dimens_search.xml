@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="contentssearch_field_top">8dp</dimen>
+    <dimen name="contentssearch_header_top">16dp</dimen>
+    <dimen name="contentssearch_header_bottom">8dp</dimen>
+    <dimen name="contentssearch_verse_text_size">24dp</dimen>
+    <dimen name="contentssearch_verse_line_height">46dp</dimen>
+    <dimen name="contentssearch_verse_spacing">6dp</dimen>
+    <dimen name="contentssearch_state_top">40dp</dimen>
+    <dimen name="contentssearch_state_icon">40dp</dimen>
+    <dimen name="contentssearch_state_spacing">8dp</dimen>
+</resources>
