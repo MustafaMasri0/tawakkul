@@ -91,7 +91,7 @@ private fun WordWithVerse.toWord() = Word(
     isVerseEnd = isVerseEnd,
 )
 
-private fun VerseEntity.toVerse() = Verse(
+internal fun VerseEntity.toVerse() = Verse(
     key = VerseKey(surah, ayah),
     page = page,
     juz = juz,

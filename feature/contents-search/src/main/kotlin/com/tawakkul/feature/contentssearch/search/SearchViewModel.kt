@@ -1,0 +1,134 @@
+package com.tawakkul.feature.contentssearch.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.model.ArabicSearchText
+import com.tawakkul.core.model.Juz
+import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.quran.QuranRepository
+import com.tawakkul.core.quran.QuranSearchRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val quran: QuranRepository,
+    private val search: QuranSearchRepository,
+) : ViewModel() {
+    private val edition = MushafEdition.MadaniV1
+    private val state = MutableStateFlow(SearchUiState())
+    val uiState: StateFlow<SearchUiState> = state.asStateFlow()
+
+    private val query = MutableStateFlow("")
+    private var loadingMore: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val surahs = quran.surahs()
+            val juzs = quran.juzs()
+            val parser = GoToParser(surahs, edition.pageCount)
+            state.update { it.copy(surahs = surahs) }
+            query.collectLatest { text ->
+                loadingMore?.cancel()
+                delay(TYPING_PAUSE_MILLIS)
+                val found = find(text, parser, surahs, juzs)
+                state.update { if (it.query == text) found(it) else it }
+            }
+        }
+    }
+
+    fun onQueryChange(text: String) {
+        state.update { it.copy(query = text) }
+        query.value = text
+    }
+
+    fun loadMore() {
+        val current = state.value
+        val results = current.results ?: return
+        if (results.complete || loadingMore?.isActive == true) return
+        loadingMore = viewModelScope.launch {
+            val more = search.matches(current.query, offset = results.matches.size, limit = PAGE_SIZE)
+            state.update {
+                if (it.query == current.query && it.results == results) {
+                    it.copy(results = results.copy(matches = results.matches + more))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    private suspend fun find(
+        text: String,
+        parser: GoToParser,
+        surahs: List<Surah>,
+        juzs: List<Juz>,
+    ): (SearchUiState) -> SearchUiState {
+        val rows = mutableListOf<GoToRow>()
+        var missing: MissingVerse? = null
+        parser.parse(text).forEach { target ->
+            when (target) {
+                is GoToTarget.Surah -> rows += GoToRow.OpenSurah(surahs[target.number - 1])
+
+                is GoToTarget.Page -> rows += GoToRow.OpenPage(quran.pageSummary(target.number, edition))
+
+                is GoToTarget.Juz -> rows += GoToRow.OpenJuz(juzs[target.number - 1])
+
+                is GoToTarget.Verse -> {
+                    val surah = surahs[target.surah - 1]
+                    if (target.ayah <= surah.verseCount) {
+                        rows += GoToRow.OpenVerse(surah, target.ayah, page(VerseKey(surah.number, target.ayah)))
+                    } else {
+                        missing = missingVerse(surah, target.ayah, surahs)
+                    }
+                }
+            }
+        }
+        val results = if (searchable(text)) {
+            VerseResults(
+                count = search.countMatches(text),
+                matches = search.matches(text, offset = 0, limit = PAGE_SIZE),
+            )
+        } else {
+            null
+        }
+        val goTo = if (missing == null) rows.toList() else emptyList()
+        val missingVerse = missing
+        return { it.copy(goTo = goTo, missingVerse = missingVerse, results = results) }
+    }
+
+    private suspend fun missingVerse(surah: Surah, ayah: Int, surahs: List<Surah>): MissingVerse {
+        val last = GoToRow.OpenVerse(
+            surah,
+            surah.verseCount,
+            page(VerseKey(surah.number, surah.verseCount)),
+            VerseNote.LastOfSurah,
+        )
+        val page = if (ayah in edition.pages) GoToRow.OpenPage(quran.pageSummary(ayah, edition)) else null
+        val counted = search.verseAt(ayah)?.let { verse ->
+            GoToRow.OpenVerse(surahs[verse.key.surah - 1], verse.key.ayah, verse.page, VerseNote.CountedFromStart)
+        }
+        return MissingVerse(surah, ayah, listOfNotNull(last, page, counted))
+    }
+
+    private suspend fun page(key: VerseKey): Int = checkNotNull(quran.verse(key, edition)).page
+
+    private fun searchable(text: String): Boolean =
+        ArabicSearchText.words(text).sumOf(String::length) >= MIN_SEARCH_LETTERS
+
+    private companion object {
+        const val TYPING_PAUSE_MILLIS = 120L
+        const val PAGE_SIZE = 40
+        const val MIN_SEARCH_LETTERS = 2
+    }
+}

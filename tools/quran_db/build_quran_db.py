@@ -13,10 +13,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SOURCES = json.loads((Path(__file__).parent / "sources.json").read_text())
-SCHEMA = REPO / "core/database/schemas/com.tawakkul.core.database.QuranDatabase/1.json"
+SCHEMA = REPO / "core/database/schemas/com.tawakkul.core.database.QuranDatabase/2.json"
 DB_OUT = REPO / "core/database/src/main/assets/databases/quran.db"
 RESOURCES_OUT = REPO / "core/database/src/main/assets/resources"
 FONTS_OUT = REPO / "core/quran/src/main/assets/fonts/madani_v1"
+SEARCH_FOLDING = REPO / "core/model/src/main/resources/com/tawakkul/core/model/arabic-search-folding.txt"
 
 EDITION_ID = 1
 PAGE_COUNT = 604
@@ -92,6 +93,49 @@ class Sources:
         git("checkout", "-q", "FETCH_HEAD")
         marker.write_text(source["commit"])
         return target
+
+
+class ArabicSearchText:
+    def __init__(self, rules: Path):
+        self.remove: list[range] = []
+        self.fold: dict[int, str] = {}
+        self.letters: list[range] = []
+        self.strip: list[str] = []
+        for parts in (line.split() for line in rules.read_text().splitlines() if line.strip()):
+            kind, values = parts[0], parts[1:]
+            if kind == "remove":
+                self.remove += [self.range(value) for value in values]
+            elif kind == "fold":
+                self.fold[int(values[0], 16)] = chr(int(values[1], 16)) if len(values) > 1 else ""
+            elif kind == "letters":
+                self.letters += [self.range(value) for value in values]
+            elif kind == "strip":
+                self.strip += ["".join(chr(int(code, 16)) for code in value.split(",")) for value in values]
+            else:
+                raise ValueError(f"unknown rule {kind}")
+
+    @staticmethod
+    def range(value: str) -> range:
+        bounds = [int(bound, 16) for bound in value.split("-")]
+        return range(bounds[0], bounds[-1] + 1)
+
+    def normalize(self, text: str) -> str:
+        folded = []
+        for char in text:
+            code = ord(char)
+            if any(code in r for r in self.remove):
+                continue
+            if code in self.fold:
+                folded.append(self.fold[code])
+            elif any(code in r for r in self.letters):
+                folded.append(char)
+            else:
+                folded.append(" ")
+        return " ".join("".join(folded).split())
+
+    def search_forms(self, word: str) -> list[str]:
+        stripped = [word[len(prefix) :] for prefix in self.strip if word.startswith(prefix)]
+        return [word] + [form for form in stripped if len(form) >= 3]
 
 
 def sha256(path: Path) -> str:
@@ -178,6 +222,18 @@ def check_fonts(words: list[dict], lines: list[tuple], fonts: Path) -> None:
                 raise ValueError(f"page {page} line {line} centring disagrees with its measured width")
 
 
+def read_simple_words(data: dict, words: list[dict], search_text: ArabicSearchText) -> dict[int, str]:
+    simple = {}
+    for word in words:
+        location = (*word["key"], word["position"])
+        source = data.get(":".join(str(part) for part in location), {}).get("text", "")
+        text = "" if word["is_verse_end"] else search_text.normalize(source)
+        if not text and not word["is_verse_end"]:
+            raise ValueError(f"word {location} has no simple spelling")
+        simple[word["id"]] = text
+    return simple
+
+
 def create_schema(db: sqlite3.Connection) -> None:
     schema = json.loads(SCHEMA.read_text())["database"]
     for entity in schema["entities"]:
@@ -232,6 +288,8 @@ def build_quran_db(sources: Sources) -> None:
     juz_starts = starts(load_json(sources.qul("juz")), verse_ids)
     quarter_starts = starts(load_json(sources.qul("rub")), verse_ids)
     uthmani = load_json(sources.qul("uthmani"))
+    search_text = ArabicSearchText(SEARCH_FOLDING)
+    simple_words = read_simple_words(load_json(sources.qul("imlaei")), words, search_text)
     names = load_json(sources.qul("surah_names"))
     meanings = load_json(sources.git("surah_meanings") / "metadata/surah-info.json")
 
@@ -272,8 +330,19 @@ def build_quran_db(sources: Sources) -> None:
             ),
         )
     db.executemany(
-        "INSERT INTO word VALUES (?, ?, ?, ?, ?)",
-        [(w["id"], verse_ids[w["key"]], w["position"], w["text"], int(w["is_verse_end"])) for w in words],
+        "INSERT INTO word VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            (w["id"], verse_ids[w["key"]], w["position"], w["text"], int(w["is_verse_end"]), simple_words[w["id"]])
+            for w in words
+        ],
+    )
+    verse_text: dict[int, list[str]] = {}
+    for word in words:
+        forms = [form for token in simple_words[word["id"]].split() for form in search_text.search_forms(token)]
+        verse_text.setdefault(verse_ids[word["key"]], []).extend(forms)
+    db.executemany(
+        "INSERT INTO verse_search (rowid, text_simple) VALUES (?, ?)",
+        [(verse_id, " ".join(text for text in texts if text)) for verse_id, texts in verse_text.items()],
     )
     db.executemany("INSERT INTO page_line VALUES (?, ?, ?, ?, ?, ?, ?, ?)", lines)
     finish_db(db)
