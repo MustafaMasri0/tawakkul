@@ -22,4 +22,29 @@
     <string name="reader_page_colour_sepia">بني فاتح</string>
     <string name="reader_page_colour_night">ليلي</string>
     <string name="reader_page_colour_hint">التلقائي يتبع المظهر الداكن في هاتفك.</string>
+    <string name="reader_bookmark_page">حفظ هذه الصفحة</string>
+    <string name="reader_verse_title">%1$s %2$s</string>
+    <string name="reader_ayah_range">%1$s–%2$s</string>
+    <string name="reader_verse_details">الصفحة %1$s · الجزء %2$s</string>
+    <string name="reader_close">إغلاق</string>
+    <string name="reader_action_bookmark">حفظ</string>
+    <string name="reader_action_bookmarked">محفوظة</string>
+    <string name="reader_remove_bookmark">إزالة من المحفوظات</string>
+    <string name="reader_action_copy">نسخ</string>
+    <string name="reader_action_share">مشاركة</string>
+    <string name="reader_action_select_more">تحديد المزيد</string>
+    <string name="reader_selection_hint">المس الآيات لإضافتها</string>
+    <plurals name="reader_verses_selected">
+        <item quantity="zero">لم تُحدَّد آيات</item>
+        <item quantity="one">آية واحدة محددة</item>
+        <item quantity="two">آيتان محددتان</item>
+        <item quantity="few">%1$s آيات محددة</item>
+        <item quantity="many">%1$s آية محددة</item>
+        <item quantity="other">%1$s آية محددة</item>
+    </plurals>
+    <string name="reader_end_selection">إنهاء التحديد</string>
+    <string name="reader_quote_reference">%1$s %2$s:%3$s</string>
+    <string name="reader_clip_label">آية من القرآن</string>
+    <string name="reader_copied">تم النسخ</string>
+    <string name="reader_share_title">مشاركة الآية</string>
 </resources>

@@ -16,4 +16,12 @@
     <dimen name="reader_sheet_padding">24dp</dimen>
     <dimen name="reader_sheet_gap">16dp</dimen>
     <dimen name="reader_pill_width">150dp</dimen>
+    <dimen name="reader_verse_sheet_padding">16dp</dimen>
+    <dimen name="reader_verse_sheet_bottom">28dp</dimen>
+    <dimen name="reader_verse_sheet_header_start">8dp</dimen>
+    <dimen name="reader_verse_sheet_header_bottom">16dp</dimen>
+    <dimen name="reader_verse_action_size">56dp</dimen>
+    <dimen name="reader_verse_action_gap">8dp</dimen>
+    <dimen name="reader_selection_label_width">200dp</dimen>
+    <dimen name="reader_selection_label_padding">8dp</dimen>
 </resources>

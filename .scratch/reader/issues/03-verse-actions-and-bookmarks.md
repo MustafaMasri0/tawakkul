@@ -1,6 +1,6 @@
 # Verse actions and bookmarks
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 2, stories 33–47)
 Blocked by: 02
 

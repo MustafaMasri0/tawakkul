@@ -1,7 +1,9 @@
 package com.tawakkul.feature.contentssearch.contents
 
+import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,5 +31,19 @@ class ContentsJumpsTest {
     @Test
     fun continuesAtTheReadingPosition() {
         assertEquals(ReaderRoute(), continueReading())
+    }
+
+    @Test
+    fun opensAVerseBookmarkWithItsVerseHighlighted() {
+        val place = SavedPlace(VerseKey(2, 255), BookmarkKind.Verse, Instant.EPOCH, page = 42, juz = 3)
+
+        assertEquals(ReaderRoute(VerseKey(2, 255), highlight = true), place.jump())
+    }
+
+    @Test
+    fun opensAPageBookmarkOnItsPageWithoutHighlight() {
+        val place = SavedPlace(VerseKey(2, 253), BookmarkKind.Page, Instant.EPOCH, page = 42, juz = 3)
+
+        assertEquals(ReaderRoute(VerseKey(2, 253), highlight = false), place.jump())
     }
 }
