@@ -1,10 +1,10 @@
 package com.tawakkul.core.testing
 
+import com.tawakkul.core.data.QuranSearchRepository
 import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.MatchWord
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseMatch
-import com.tawakkul.core.quran.QuranSearchRepository
 
 class FakeQuranSearchRepository(var verses: List<Verse> = emptyList()) : QuranSearchRepository {
     val queries = mutableListOf<String>()

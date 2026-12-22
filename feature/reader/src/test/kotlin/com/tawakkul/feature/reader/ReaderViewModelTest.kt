@@ -1,6 +1,8 @@
 package com.tawakkul.feature.reader
 
 import androidx.lifecycle.SavedStateHandle
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.LineSpacing
@@ -19,8 +21,6 @@ import com.tawakkul.core.model.Word
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.TranslationRepository
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository

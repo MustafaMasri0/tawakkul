@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

@@ -2,14 +2,14 @@ package com.tawakkul.feature.contentssearch.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.QuranSearchRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.data.RecentSearchRepository
+import com.tawakkul.core.data.TranslationSearchRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.QuranSearchRepository
-import com.tawakkul.core.quran.TranslationSearchRepository
 import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory

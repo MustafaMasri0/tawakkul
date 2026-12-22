@@ -3,12 +3,12 @@ package com.tawakkul.feature.contentssearch.contents
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.BookmarkRepository
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
-import com.tawakkul.core.quran.QuranRepository
 import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory

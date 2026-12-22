@@ -86,7 +86,7 @@ Tapping the surah name in the reader opens **Contents**, scrolled to the surah b
 
 ## Implementation Decisions
 
-- Everything lives in `feature:contents-search`, which already owns the Saved tab from the reader's slice 2. It reads surah, juz, page and verse data through `core:quran` and opens the reader only through route keys in `core:navigation`; it never depends on `feature:reader`.
+- Everything lives in `feature:contents-search`, which already owns the Saved tab from the reader's slice 2. It reads surah, juz, page and verse data through `core:data` and opens the reader only through route keys in `core:navigation`; it never depends on `feature:reader`.
 - Routes: Contents and Search are their own keys. Every jump into the reader is one route carrying a verse key and whether that verse should be highlighted. Surah and page jumps don't highlight; verse, quarter-hizb, Saved and search jumps do. All of them get the reader's existing jump-in behaviour (Back chip, reading position unchanged until a page turn).
 - Contents opens on the Surahs tab scrolled to the current surah. The Continue card shows only while the reader is away from the saved reading position; in slice 3 it becomes the recent places list.
 - Juz rows expand inline to their eight quarter-hizb markers, using the juz and hizb-quarter metadata already in the Quran database. There is no Hizb tab.

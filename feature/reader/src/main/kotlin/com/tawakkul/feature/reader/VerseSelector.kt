@@ -1,7 +1,7 @@
 package com.tawakkul.feature.reader
 
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.QuranRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

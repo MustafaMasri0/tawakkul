@@ -97,7 +97,7 @@ The reader opens straight onto the **page** the person was last reading. Every p
 
 ## Implementation Decisions
 
-- Modules: `feature:reader` (screen, view models, Aa sheet, verse sheet), `core:quran` (Quran content repository, V1 page model, font loading, page rendering composables), `core:database` (prebuilt read-only Quran DB plus the user DB), `core:datastore` (reading settings), `core:model` (verse key, mushaf edition, page and line types), `feature:contents-search` (Saved tab in slice 2). `app` wires the adaptive scenes for slice 4. No feature depends on another feature; cross-feature jumps go through route keys in `core:navigation`.
+- Modules: `feature:reader` (screen, view models, Aa sheet, verse sheet), `core:data` (Quran content, translation, search and user data repositories), `core:quran` (V1 page model, font loading, page rendering composables), `core:database` (prebuilt read-only Quran DB plus the user DB), `core:datastore` (reading settings), `core:model` (verse key, mushaf edition, page and line types), `feature:contents-search` (Saved tab in slice 2). `app` wires the adaptive scenes for slice 4. No feature depends on another feature; cross-feature jumps go through route keys in `core:navigation`.
 - Quran content source: QUL (qul.tarteel.ai): the Madani 604-page V1 layout (lines with type ayah / surah name / basmala and the word glyph codes on each line), the 604 V1 page fonts, the surah-name font and the basmala glyphs, the Unicode Uthmani Hafs text per verse, surah and juz/hizb metadata. KFGQPC is credited in Settings › About; fonts ship unmodified (see ADR 0007).
 - Quran database shape (agreed with Mustafa; read-only, opened by Room from assets):
 

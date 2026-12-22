@@ -1,9 +1,9 @@
 package com.tawakkul.feature.contentssearch.search
 
+import com.tawakkul.core.data.QuranSearchRepository
+import com.tawakkul.core.data.TranslationSearchRepository
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.VerseMatch
-import com.tawakkul.core.quran.QuranSearchRepository
-import com.tawakkul.core.quran.TranslationSearchRepository
 
 internal data class SearchRequest(val text: String, val scope: SearchScope, val language: String)
 

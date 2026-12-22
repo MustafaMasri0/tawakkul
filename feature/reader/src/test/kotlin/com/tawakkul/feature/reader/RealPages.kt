@@ -5,15 +5,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.data.OfflineQuranRepository
+import com.tawakkul.core.data.OfflineTranslationRepository
 import com.tawakkul.core.database.InstalledTranslations
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.OfflineQuranRepository
-import com.tawakkul.core.quran.OfflineTranslationRepository
-import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 

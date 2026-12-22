@@ -23,11 +23,11 @@ class InstalledTranslations @Inject constructor(
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
     private val lock = Mutex()
+    private val resources by lazy(::installedResources)
     private val open = mutableMapOf<InstalledResource, TranslationDatabase>()
 
     suspend fun dao(language: String): TranslationDao? = lock.withLock {
         withContext(dispatcher) {
-            val resources = installedResources()
             val resource = resources.firstOrNull { it.language == language }
                 ?: resources.first { it.language == FALLBACK_LANGUAGE }
             val database = open[resource] ?: open(resource)?.also { open[resource] = it }

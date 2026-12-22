@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.data.LiveStateRepository
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
 import com.tawakkul.core.data.RecentPlaceRepository
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.MushafEdition
@@ -18,8 +20,6 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.TranslationRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

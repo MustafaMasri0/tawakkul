@@ -1,4 +1,4 @@
-package com.tawakkul.core.quran
+package com.tawakkul.core.data
 
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation

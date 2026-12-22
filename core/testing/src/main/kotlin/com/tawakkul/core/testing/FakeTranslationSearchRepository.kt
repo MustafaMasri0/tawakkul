@@ -1,12 +1,12 @@
 package com.tawakkul.core.testing
 
+import com.tawakkul.core.data.TranslationSearchRepository
 import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.MatchedTranslation
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.model.VerseRange
-import com.tawakkul.core.quran.TranslationSearchRepository
 
 class FakeTranslationSearchRepository(var texts: Map<String, List<Pair<Verse, String>>> = emptyMap()) :
     TranslationSearchRepository {
