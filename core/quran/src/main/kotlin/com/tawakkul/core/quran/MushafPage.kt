@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.zIndex
 import com.tawakkul.core.designsystem.component.formatArabicNumber
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.PageColors
@@ -227,9 +228,11 @@ internal fun VerseSemantics(
     ) {
         verses.forEachIndexed { index, verse ->
             val bounds = layout.verseBounds(verse) ?: return@forEachIndexed
+            val onOneRow = layout.verseRows(verse).size == 1
             val description = verseDescription(content.verseTexts[verse].orEmpty(), verse.ayah)
             Box(
                 Modifier
+                    .zIndex(if (onOneRow) 1f else 0f)
                     .absoluteOffset { IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()) }
                     .width(with(density) { bounds.width.toDp() })
                     .height(with(density) { bounds.height.toDp() })
