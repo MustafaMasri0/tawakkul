@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -79,7 +80,8 @@ internal fun ReaderTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .height(dimensionResource(R.dimen.reader_bar_height))
+                    .windowInsetsPadding(readerSideInsets)
+                    .height(readerBarHeight())
                     .padding(horizontal = dimensionResource(R.dimen.reader_bar_padding)),
             ) {
                 Surface(
@@ -88,7 +90,7 @@ internal fun ReaderTopBar(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .weight(1f)
-                        .height(dimensionResource(R.dimen.reader_title_height))
+                        .height(readerTitleHeight())
                         .semantics(mergeDescendants = true) { contentDescription = titleDescription },
                 ) {
                     SurahTitle(name, juz, pageText, progressText, surah.fraction)
@@ -111,7 +113,9 @@ internal fun ReaderTopBar(
 }
 
 @Composable
-private fun SurahTitle(name: String, juz: Int, page: String, progressText: String, fraction: Float) {
+internal fun SurahTitle(name: String, juz: Int, page: String, progressText: String, fraction: Float) {
+    val stacked = stacksReaderTitle()
+    val place = stringResource(R.string.reader_juz_page, localizedNumber(juz), page)
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
@@ -124,33 +128,37 @@ private fun SurahTitle(name: String, juz: Int, page: String, progressText: Strin
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(dimensionResource(R.dimen.reader_title_gap)))
-            Text(
-                text = stringResource(R.string.reader_juz_page, localizedNumber(juz), page),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            if (!stacked) TitleLabel(place, Modifier.padding(start = dimensionResource(R.dimen.reader_title_gap)))
             Icon(
                 painter = painterResource(DesignR.drawable.designsystem_ic_expand_more),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = progressText,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
+        if (stacked) TitleLabel(place)
+        TitleLabel(progressText)
         LinearProgressIndicator(
             progress = { fraction },
             modifier = Modifier
                 .padding(top = dimensionResource(R.dimen.reader_progress_gap))
-                .width(dimensionResource(R.dimen.reader_progress_width)),
+                .width(dimensionResource(R.dimen.reader_progress_width))
+                .height(dimensionResource(R.dimen.reader_progress_height)),
         )
     }
+}
+
+@Composable
+private fun TitleLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

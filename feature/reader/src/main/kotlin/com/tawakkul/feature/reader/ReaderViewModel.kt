@@ -122,19 +122,20 @@ class ReaderViewModel @AssistedInject constructor(
         viewModelScope.launch {
             surahs = quran.surahs()
             val saved = positions.position().first()?.let { quran.verse(it) }
+            val start = saved ?: quran.pageVerses(MushafEdition.MadaniV1.pages.first).first()
             val restored = savedState.get<String>(TOP_VERSE)?.let { quran.verse(VerseKey.parse(it)) }
             val jump = route.verse?.takeIf { restored == null }?.let { quran.verse(it) }
-            val opened = restored ?: jump ?: saved
-            val page = opened?.page ?: MushafEdition.MadaniV1.pages.first
+            val opened = restored ?: jump ?: start
+            val page = opened.page
             val first = loaded.around(page).page.verses.first()
             reading.value = Reading(
                 page = page,
                 pageStart = quran.placeOf(first, page),
-                top = quran.placeOf(opened?.key ?: first, page),
-                position = saved?.key ?: first,
+                top = quran.placeOf(opened.key, page),
+                position = start.key,
                 jumpPage = if (restored == null) jump?.page else savedState.get<Int>(JUMP_PAGE),
                 backTo = if (restored == null) {
-                    saved?.takeIf { jump != null && it.page != jump.page }
+                    start.takeIf { jump != null && it.page != jump.page }
                 } else {
                     savedState.get<String>(BACK_TO_VERSE)?.let { quran.verse(VerseKey.parse(it)) }
                 },

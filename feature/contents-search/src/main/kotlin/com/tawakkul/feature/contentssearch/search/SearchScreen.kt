@@ -3,11 +3,17 @@ package com.tawakkul.feature.contentssearch.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
@@ -46,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -104,8 +112,11 @@ internal fun SearchScreen(
         snapshotFlow { fieldState.text.toString() }.collect { currentQueryChange(it) }
     }
     val margin = dimensionResource(R.dimen.contentssearch_screen_margin)
+    val insets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout)
+    val sideInsets = insets.only(WindowInsetsSides.Horizontal)
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = insets,
         topBar = {
             SearchField(
                 state = fieldState,
@@ -113,6 +124,7 @@ internal fun SearchScreen(
                 onBack = onBack,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                     .padding(horizontal = margin)
                     .padding(top = dimensionResource(R.dimen.contentssearch_field_top)),
             )
@@ -128,30 +140,54 @@ internal fun SearchScreen(
                 onClear = onClearRecents,
                 onOpenPlace = onOpenPlace,
                 contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomPadding),
-                modifier = Modifier.fillMaxSize().imePadding(),
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(sideInsets).imePadding(),
             )
         } else {
-            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding()) {
-                ChoiceChips(
-                    choices = SearchScope.entries,
-                    selected = uiState.scope,
-                    label = SearchScope::label,
-                    onSelect = onScopeChange,
-                    modifier = Modifier
-                        .padding(horizontal = margin)
-                        .padding(top = dimensionResource(R.dimen.contentssearch_field_top)),
-                )
-                key(uiState.scope) {
-                    ResultsList(
-                        uiState = uiState,
-                        onLoadMore = onLoadMore,
-                        onScopeChange = onScopeChange,
-                        onJump = onJump,
-                        contentPadding = PaddingValues(bottom = bottomPadding),
-                        modifier = Modifier.fillMaxSize().padding(horizontal = margin),
-                    )
-                }
-            }
+            ResultsPane(
+                uiState = uiState,
+                onScopeChange = onScopeChange,
+                onLoadMore = onLoadMore,
+                onJump = onJump,
+                contentPadding = PaddingValues(bottom = bottomPadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(sideInsets)
+                    .padding(top = padding.calculateTopPadding())
+                    .imePadding(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultsPane(
+    uiState: SearchUiState,
+    onScopeChange: (SearchScope) -> Unit,
+    onLoadMore: () -> Unit,
+    onJump: (ReaderRoute) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val margin = dimensionResource(R.dimen.contentssearch_screen_margin)
+    Column(modifier) {
+        ChoiceChips(
+            choices = SearchScope.entries,
+            selected = uiState.scope,
+            label = SearchScope::label,
+            onSelect = onScopeChange,
+            modifier = Modifier
+                .padding(horizontal = margin)
+                .padding(top = dimensionResource(R.dimen.contentssearch_field_top)),
+        )
+        key(uiState.scope) {
+            ResultsList(
+                uiState = uiState,
+                onLoadMore = onLoadMore,
+                onScopeChange = onScopeChange,
+                onJump = onJump,
+                contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize().padding(horizontal = margin),
+            )
         }
     }
 }
@@ -215,7 +251,13 @@ private fun SearchField(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .semantics { contentDescription = label },
-            placeholder = { Text(stringResource(R.string.contentssearch_search_hint)) },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.contentssearch_search_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingIcon = {
                 IconButton(onClick = onBack) {
                     Icon(

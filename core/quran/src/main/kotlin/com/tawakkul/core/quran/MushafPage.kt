@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -82,7 +83,7 @@ fun MushafPage(
         } else {
             Modifier.fillMaxSize()
         }
-        Box(pageModifier.pageGestures(layout, interaction)) {
+        Box(pageModifier.pageGestures(layout, interaction), contentAlignment = AbsoluteAlignment.TopLeft) {
             Canvas(Modifier.matchParentSize()) {
                 drawPageEdges(content.number, colors)
                 if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
@@ -220,7 +221,10 @@ internal fun VerseSemantics(
     actions: List<VerseAccessibilityAction>,
 ) {
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+    Box(
+        modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
+        contentAlignment = AbsoluteAlignment.TopLeft,
+    ) {
         verses.forEachIndexed { index, verse ->
             val bounds = layout.verseBounds(verse) ?: return@forEachIndexed
             val description = verseDescription(content.verseTexts[verse].orEmpty(), verse.ayah)
