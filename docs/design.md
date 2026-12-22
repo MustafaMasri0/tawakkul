@@ -50,4 +50,6 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Prayer times show the iqama beside each adhan. Default offsets come from the country, and each prayer can be set to the person's own mosque.
 - Prayer and adhkar follow the standard behaviour of apps in that category. Quran benchmarks are Tarteel and Quran.com.
 - Recent places are one sideways row of cards, newest first, at the top of Contents and of an empty Search. The current reading position keeps the Continue card look; the others are plain.
+- Search shows matches in the Arabic text first, then in the translation, each under its own count. The Arabic UI calls the two chips القرآن and التفسير, because its built-in text is a tafsir.
+- A long tafsir shows up to four lines around its first match.
 - Cold start onto the reader page in under 2 s on a low-end phone.

@@ -93,6 +93,14 @@ class GoToParserTest {
     )
 
     @Test
+    fun wordsFromTheTranslationAreNotNames() = expect(
+        "praise allah" to emptyList(),
+        "trust in allah" to emptyList(),
+        "fire" to emptyList(),
+        "mercy" to emptyList(),
+    )
+
+    @Test
     fun oneLetterArabicNames() = expect(
         "ق" to listOf(GoToTarget.Surah(50)),
         "ص" to listOf(GoToTarget.Surah(38)),

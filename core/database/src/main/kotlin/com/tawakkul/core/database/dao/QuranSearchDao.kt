@@ -10,6 +10,9 @@ interface QuranSearchDao {
     @Query("SELECT * FROM verse WHERE id = :id")
     suspend fun verseById(id: Int): VerseEntity?
 
+    @Query("SELECT * FROM verse WHERE id IN (:ids) ORDER BY id")
+    suspend fun versesByIds(ids: List<Int>): List<VerseEntity>
+
     @Query("SELECT COUNT(*) FROM verse_search WHERE verse_search MATCH :match")
     suspend fun countMatches(match: String): Int
 

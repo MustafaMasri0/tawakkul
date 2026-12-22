@@ -1,17 +1,11 @@
 package com.tawakkul.feature.contentssearch.contents
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -29,6 +23,7 @@ import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceRow
 import com.tawakkul.feature.contentssearch.recents.jump
@@ -90,8 +85,10 @@ internal fun ContentsScreen(
                     modifier = Modifier.padding(top = sectionSpacing),
                 )
             }
-            TabChips(
+            ChoiceChips(
+                choices = ContentsTab.entries,
                 selected = uiState.tab,
+                label = ContentsTab::label,
                 onSelect = onSelectTab,
                 modifier = Modifier.padding(
                     horizontal = margin,
@@ -157,39 +154,6 @@ private fun TabContent(
             onBackToReading = onBack,
             modifier = modifier,
         )
-    }
-}
-
-@Composable
-private fun TabChips(selected: ContentsTab, onSelect: (ContentsTab) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_chip_spacing)),
-    ) {
-        ContentsTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                label = { Text(stringResource(tab.label)) },
-                leadingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.contentssearch_ic_check),
-                            contentDescription = null,
-                        )
-                    }
-                } else {
-                    null
-                },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
-                border = null,
-            )
-        }
     }
 }
 

@@ -2,18 +2,22 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sqlite3
 import statistics
 import subprocess
 import sys
+import unicodedata
 import urllib.request
 import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SOURCES = json.loads((Path(__file__).parent / "sources.json").read_text())
-SCHEMA = REPO / "core/database/schemas/com.tawakkul.core.database.QuranDatabase/2.json"
+SCHEMAS = REPO / "core/database/schemas"
+QURAN_SCHEMA = SCHEMAS / "com.tawakkul.core.database.QuranDatabase/2.json"
+TRANSLATION_SCHEMA = SCHEMAS / "com.tawakkul.core.database.TranslationDatabase/2.json"
 DB_OUT = REPO / "core/database/src/main/assets/databases/quran.db"
 RESOURCES_OUT = REPO / "core/database/src/main/assets/resources"
 FONTS_OUT = REPO / "core/quran/src/main/assets/fonts/madani_v1"
@@ -35,7 +39,7 @@ BUILT_IN_RESOURCES = [
         "language": "en",
         "author": "Saheeh International",
         "type": "translation",
-        "version": 1,
+        "version": 2,
         "source": "saheeh",
         "field": "t",
     },
@@ -45,7 +49,7 @@ BUILT_IN_RESOURCES = [
         "language": "ar",
         "author": "مجمع الملك فهد لطباعة المصحف الشريف",
         "type": "tafsir",
-        "version": 1,
+        "version": 2,
         "source": "muyassar",
         "field": "text",
     },
@@ -119,23 +123,44 @@ class ArabicSearchText:
         bounds = [int(bound, 16) for bound in value.split("-")]
         return range(bounds[0], bounds[-1] + 1)
 
+    def fold_char(self, char: str) -> str | None:
+        code = ord(char)
+        if any(code in r for r in self.remove):
+            return ""
+        if code in self.fold:
+            return self.fold[code]
+        return char if any(code in r for r in self.letters) else None
+
     def normalize(self, text: str) -> str:
-        folded = []
-        for char in text:
-            code = ord(char)
-            if any(code in r for r in self.remove):
-                continue
-            if code in self.fold:
-                folded.append(self.fold[code])
-            elif any(code in r for r in self.letters):
-                folded.append(char)
-            else:
-                folded.append(" ")
-        return " ".join("".join(folded).split())
+        folded = [self.fold_char(char) for char in text]
+        return " ".join("".join(" " if char is None else char for char in folded).split())
 
     def search_forms(self, word: str) -> list[str]:
         stripped = [word[len(prefix) :] for prefix in self.strip if word.startswith(prefix)]
         return [word] + [form for form in stripped if len(form) >= 3]
+
+
+class TranslationSearchText:
+    APOSTROPHES = "'’‘ʼʿʾ`"
+
+    def __init__(self, arabic: ArabicSearchText):
+        self.arabic = arabic
+
+    def fold_char(self, char: str) -> str:
+        category = unicodedata.category(char)
+        if char in self.APOSTROPHES or category == "Mn":
+            return ""
+        if category == "Nd":
+            return str(unicodedata.digit(char))
+        arabic = self.arabic.fold_char(char)
+        if arabic is not None:
+            return arabic
+        base = "".join(c for c in unicodedata.normalize("NFD", char) if unicodedata.category(c) != "Mn").lower()
+        return base if base.isalpha() else " "
+
+    def index_text(self, text: str) -> str:
+        words = "".join(self.fold_char(char) for char in text).split()
+        return " ".join(form for word in words for form in self.arabic.search_forms(word))
 
 
 def sha256(path: Path) -> str:
@@ -234,8 +259,8 @@ def read_simple_words(data: dict, words: list[dict], search_text: ArabicSearchTe
     return simple
 
 
-def create_schema(db: sqlite3.Connection) -> None:
-    schema = json.loads(SCHEMA.read_text())["database"]
+def create_schema(db: sqlite3.Connection, path: Path) -> None:
+    schema = json.loads(path.read_text())["database"]
     for entity in schema["entities"]:
         db.execute(entity["createSql"].replace("${TABLE_NAME}", entity["tableName"]))
         for index in entity.get("indices", []):
@@ -297,7 +322,7 @@ def build_quran_db(sources: Sources) -> None:
         return sum(1 for start in starts_at if start <= verse_id)
 
     db = fresh_db(DB_OUT)
-    create_schema(db)
+    create_schema(db, QURAN_SCHEMA)
     db.execute("INSERT INTO edition VALUES (?, ?, ?)", (EDITION_ID, "Madani 604 pages, KFGQPC V1", PAGE_COUNT))
     for number in range(1, 115):
         name = names[str(number)]
@@ -362,23 +387,30 @@ def resource_entries(data: dict, field: str) -> list[tuple[int, int, str]]:
     return [tuple(entry) for entry in entries.values()]
 
 
+def plain_text(text: str) -> str:
+    paragraphs = re.findall(r"<p>(.*?)</p>", text, re.DOTALL)
+    if not paragraphs:
+        return text
+    return "\n\n".join(re.sub(r"<[^>]+>", "", p).strip() for p in paragraphs if not p.startswith("•"))
+
+
 def build_resources(sources: Sources) -> None:
     RESOURCES_OUT.mkdir(parents=True, exist_ok=True)
+    search_text = TranslationSearchText(ArabicSearchText(SEARCH_FOLDING))
     installed = []
     for resource in BUILT_IN_RESOURCES:
         entries = resource_entries(load_json(sources.qul(resource["source"])), resource["field"])
         file_name = f"{resource['id']}.db"
         db = fresh_db(RESOURCES_OUT / file_name)
-        db.execute(
-            "CREATE TABLE info (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, language TEXT NOT NULL, "
-            "author TEXT NOT NULL, type TEXT NOT NULL, version INTEGER NOT NULL)",
-        )
-        db.execute(
-            "CREATE TABLE entry (from_verse INTEGER NOT NULL PRIMARY KEY, to_verse INTEGER NOT NULL, text TEXT NOT NULL)",
-        )
+        create_schema(db, TRANSLATION_SCHEMA)
         fields = ("id", "name", "language", "author", "type", "version")
         db.execute("INSERT INTO info VALUES (?, ?, ?, ?, ?, ?)", tuple(resource[f] for f in fields))
         db.executemany("INSERT INTO entry VALUES (?, ?, ?)", entries)
+        db.executemany(
+            "INSERT INTO entry_search (rowid, text) VALUES (?, ?)",
+            [(first, search_text.index_text(plain_text(text))) for first, _, text in entries],
+        )
+        db.execute("INSERT INTO entry_search (entry_search) VALUES ('optimize')")
         finish_db(db)
         installed.append({f: resource[f] for f in ("id", "type", "language", "version")} | {"file": file_name})
     (RESOURCES_OUT / "installed.json").write_text(json.dumps({"resources": installed}, ensure_ascii=False, indent=2) + "\n")

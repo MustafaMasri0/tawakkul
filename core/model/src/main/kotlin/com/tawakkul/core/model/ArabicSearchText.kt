@@ -9,15 +9,19 @@ object ArabicSearchText {
     fun normalize(text: String): String {
         val folded = StringBuilder(text.length)
         for (char in text) {
-            val code = char.code
-            when {
-                rules.removed(code) -> Unit
-                code in rules.fold -> rules.fold.getValue(code)?.let(folded::append)
-                rules.letter(code) -> folded.append(char)
-                else -> folded.append(' ')
-            }
+            folded.append(fold(char) ?: " ")
         }
         return folded.split(' ').filter(String::isNotEmpty).joinToString(" ")
+    }
+
+    internal fun fold(char: Char): String? {
+        val code = char.code
+        return when {
+            rules.removed(code) -> ""
+            code in rules.fold -> rules.fold.getValue(code)?.toString().orEmpty()
+            rules.letter(code) -> char.toString()
+            else -> null
+        }
     }
 
     fun words(text: String): List<String> = normalize(text).split(' ').filter(String::isNotEmpty)

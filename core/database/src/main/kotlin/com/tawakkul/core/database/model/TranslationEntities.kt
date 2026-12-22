@@ -2,6 +2,7 @@ package com.tawakkul.core.database.model
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Fts4
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "info")
@@ -20,3 +21,7 @@ data class TranslationEntryEntity(
     @ColumnInfo(name = "to_verse") val toVerse: Int,
     val text: String,
 )
+
+@Fts4(contentEntity = TranslationEntryEntity::class)
+@Entity(tableName = "entry_search")
+data class TranslationSearchEntity(@PrimaryKey @ColumnInfo(name = "rowid") val fromVerse: Int, val text: String)

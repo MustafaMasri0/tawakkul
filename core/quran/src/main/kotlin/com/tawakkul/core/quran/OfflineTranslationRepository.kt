@@ -2,6 +2,8 @@ package com.tawakkul.core.quran
 
 import com.tawakkul.core.database.InstalledTranslations
 import com.tawakkul.core.database.dao.QuranDao
+import com.tawakkul.core.database.model.TranslationEntryEntity
+import com.tawakkul.core.database.model.VerseEntity
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.VerseTranslation
@@ -21,16 +23,17 @@ class OfflineTranslationRepository @Inject constructor(
         val entries = installed.dao(language).entries(firstId, lastId)
         return quran.verses(firstId, lastId).mapNotNull { verse ->
             entries.firstOrNull { verse.id in it.fromVerse..it.toVerse }?.let { entry ->
-                val range = VerseRange(
-                    surah = verse.surah,
-                    firstAyah = verse.ayah - (verse.id - entry.fromVerse),
-                    lastAyah = verse.ayah + (entry.toVerse - verse.id),
-                )
-                VerseKey(verse.surah, verse.ayah) to VerseTranslation(range, plainText(entry.text))
+                VerseKey(verse.surah, verse.ayah) to VerseTranslation(entry.versesFrom(verse), plainText(entry.text))
             }
         }.toMap()
     }
 }
+
+internal fun TranslationEntryEntity.versesFrom(verse: VerseEntity) = VerseRange(
+    surah = verse.surah,
+    firstAyah = verse.ayah - (verse.id - fromVerse),
+    lastAyah = verse.ayah + (toVerse - verse.id),
+)
 
 internal fun plainText(text: String): String {
     val paragraphs = Paragraph.findAll(text).map { it.groupValues[1] }.toList()

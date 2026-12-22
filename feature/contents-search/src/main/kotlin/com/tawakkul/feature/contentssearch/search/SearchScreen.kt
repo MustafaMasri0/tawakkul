@@ -3,7 +3,6 @@ package com.tawakkul.feature.contentssearch.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -26,20 +25,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -47,17 +46,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.model.Surah
-import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.contents.surahName
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
@@ -67,11 +65,14 @@ import kotlinx.coroutines.flow.filter
 
 fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> Unit) {
     entry<SearchRoute> {
-        val viewModel = hiltViewModel<SearchViewModel>()
+        val language = LocalConfiguration.current.locales[0].language
+        val viewModel = hiltViewModel<SearchViewModel, SearchViewModel.Factory> { it.create(language) }
+        LaunchedEffect(viewModel, language) { viewModel.onLanguageChange(language) }
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         SearchScreen(
             uiState = uiState,
             onQueryChange = viewModel::onQueryChange,
+            onScopeChange = viewModel::onScopeChange,
             onLoadMore = viewModel::loadMore,
             onSearch = { viewModel.onSearch(navigator::navigate) },
             onBack = onBack,
@@ -87,6 +88,7 @@ fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> U
 internal fun SearchScreen(
     uiState: SearchUiState,
     onQueryChange: (String) -> Unit,
+    onScopeChange: (SearchScope) -> Unit,
     onLoadMore: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -116,11 +118,7 @@ internal fun SearchScreen(
             )
         },
     ) { padding ->
-        val contentPadding = PaddingValues(
-            top = padding.calculateTopPadding(),
-            bottom = padding.calculateBottomPadding() + margin,
-        )
-        val contentModifier = Modifier.fillMaxSize().imePadding()
+        val bottomPadding = padding.calculateBottomPadding() + margin
         if (uiState.showsRecents) {
             RecentsList(
                 searches = uiState.recentSearches,
@@ -129,17 +127,31 @@ internal fun SearchScreen(
                 onRemove = onRemoveRecent,
                 onClear = onClearRecents,
                 onOpenPlace = onOpenPlace,
-                contentPadding = contentPadding,
-                modifier = contentModifier,
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomPadding),
+                modifier = Modifier.fillMaxSize().imePadding(),
             )
         } else {
-            ResultsList(
-                uiState = uiState,
-                onLoadMore = onLoadMore,
-                onJump = onJump,
-                contentPadding = contentPadding,
-                modifier = contentModifier.padding(horizontal = margin),
-            )
+            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding()) {
+                ChoiceChips(
+                    choices = SearchScope.entries,
+                    selected = uiState.scope,
+                    label = SearchScope::label,
+                    onSelect = onScopeChange,
+                    modifier = Modifier
+                        .padding(horizontal = margin)
+                        .padding(top = dimensionResource(R.dimen.contentssearch_field_top)),
+                )
+                key(uiState.scope) {
+                    ResultsList(
+                        uiState = uiState,
+                        onLoadMore = onLoadMore,
+                        onScopeChange = onScopeChange,
+                        onJump = onJump,
+                        contentPadding = PaddingValues(bottom = bottomPadding),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = margin),
+                    )
+                }
+            }
         }
     }
 }
@@ -148,6 +160,7 @@ internal fun SearchScreen(
 private fun ResultsList(
     uiState: SearchUiState,
     onLoadMore: () -> Unit,
+    onScopeChange: (SearchScope) -> Unit,
     onJump: (ReaderRoute) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -166,13 +179,12 @@ private fun ResultsList(
         } else {
             goTo(uiState.goTo, uiState.surahs, onJump)
         }
-        uiState.results?.let { results -> results(results, uiState.surahs, onJump) }
+        uiState.results?.let { results -> results(results, uiState.surahs, uiState.translationName, onJump) }
         if (uiState.noMatches) {
             item(key = NO_MATCHES_KEY) {
-                StateMessage(
-                    icon = R.drawable.contentssearch_ic_search_off,
-                    title = stringResource(R.string.contentssearch_no_matches),
-                    body = stringResource(R.string.contentssearch_no_matches_hint),
+                NoMatches(
+                    translationName = uiState.translationName.takeIf { uiState.results?.offersTranslation == true },
+                    onSearchTranslation = { onScopeChange(SearchScope.Translation) },
                 )
             }
         }
@@ -229,7 +241,7 @@ private fun SearchField(
 }
 
 @Composable
-private fun LoadMoreWhenAtEnd(listState: LazyListState, results: VerseResults?, onLoadMore: () -> Unit) {
+private fun LoadMoreWhenAtEnd(listState: LazyListState, results: SearchResults?, onLoadMore: () -> Unit) {
     val currentLoadMore by rememberUpdatedState(onLoadMore)
     LaunchedEffect(listState, results) {
         if (results == null || results.complete) return@LaunchedEffect
@@ -283,22 +295,6 @@ private fun LazyListScope.missingVerse(missing: MissingVerse, surahs: List<Surah
     }
 }
 
-private fun LazyListScope.results(results: VerseResults, surahs: List<Surah>, onJump: (ReaderRoute) -> Unit) {
-    if (results.count == 0) return
-    item(key = RESULTS_KEY) {
-        SectionHeader(pluralStringResource(R.plurals.contentssearch_verses, results.count, results.count))
-    }
-    itemsIndexed(results.matches, key = { _, match -> match.verse.key.toString() }) { index, match ->
-        ResultItem(
-            match = match,
-            surah = surahs[match.verse.key.surah - 1],
-            index = index,
-            count = results.count,
-            onClick = { onJump(match.jump()) },
-        )
-    }
-}
-
 @Composable
 internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -315,64 +311,12 @@ internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
-private fun StateMessage(icon: Int, title: String, body: String, modifier: Modifier = Modifier) {
-    val spacing = dimensionResource(R.dimen.contentssearch_state_spacing)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = dimensionResource(R.dimen.contentssearch_state_top), bottom = spacing * 2),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing),
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            modifier = Modifier.size(dimensionResource(R.dimen.contentssearch_state_icon)),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+internal val SearchScope.label: Int
+    get() = when (this) {
+        SearchScope.All -> R.string.contentssearch_scope_all
+        SearchScope.Arabic -> R.string.contentssearch_scope_arabic
+        SearchScope.Translation -> R.string.contentssearch_scope_translation
     }
-}
-
-@Composable
-private fun ResultItem(match: VerseMatch, surah: Surah, index: Int, count: Int, onClick: () -> Unit) {
-    val verse = match.verse
-    val label = stringResource(R.string.contentssearch_result_label, surahName(surah), verse.key.ayah, verse.page)
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "$label. ${verse.textUthmani}"
-        },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        supportingContent = {
-            MatchedVerse(
-                match = match,
-                modifier = Modifier.padding(top = dimensionResource(R.dimen.contentssearch_verse_spacing)),
-            )
-        },
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.contentssearch_verse, surahName(surah), verse.key.ayah))
-            Text(
-                text = stringResource(R.string.contentssearch_page_title, verse.page),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
 private val GoToRow.suggestionIcon: Int
     get() = when (this) {
@@ -389,5 +333,4 @@ private val GoToRow.suggestionIcon: Int
 
 private const val GO_TO_KEY = "go-to"
 private const val MISSING_KEY = "missing"
-private const val RESULTS_KEY = "results"
 private const val NO_MATCHES_KEY = "no-matches"

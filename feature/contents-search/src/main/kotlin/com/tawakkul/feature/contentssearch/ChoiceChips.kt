@@ -1,0 +1,54 @@
+package com.tawakkul.feature.contentssearch
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+
+@Composable
+internal fun <T> ChoiceChips(
+    choices: List<T>,
+    selected: T,
+    label: (T) -> Int,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_chip_spacing)),
+    ) {
+        choices.forEach { choice ->
+            val isSelected = choice == selected
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelect(choice) },
+                label = { Text(stringResource(label(choice))) },
+                leadingIcon = if (isSelected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.contentssearch_ic_check),
+                            contentDescription = null,
+                        )
+                    }
+                } else {
+                    null
+                },
+                shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                ),
+                border = null,
+            )
+        }
+    }
+}
