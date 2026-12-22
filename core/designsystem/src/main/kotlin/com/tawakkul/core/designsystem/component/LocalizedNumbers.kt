@@ -25,3 +25,11 @@ fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].isArabic
 @Composable
 @ReadOnlyComposable
 fun localizedNumber(value: Int): String = formatNumber(value, LocalConfiguration.current.locales[0])
+
+@Composable
+@ReadOnlyComposable
+fun localizedDigits(text: String): String = if (isArabicUi()) {
+    text.replace(Regex("[0-9]")) { formatArabicNumber(it.value.toInt()) }
+} else {
+    text
+}

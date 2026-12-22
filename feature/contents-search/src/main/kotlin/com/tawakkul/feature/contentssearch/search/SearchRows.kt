@@ -22,6 +22,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.quran.MadaniV1Fonts
@@ -53,9 +54,9 @@ internal fun GoToItem(
 @Composable
 private fun GoToRow.title(): String = when (this) {
     is GoToRow.OpenSurah -> stringResource(R.string.contentssearch_surah_title, surahName(surah))
-    is GoToRow.OpenVerse -> stringResource(R.string.contentssearch_verse, surahName(surah), ayah)
-    is GoToRow.OpenPage -> stringResource(R.string.contentssearch_page_title, summary.page)
-    is GoToRow.OpenJuz -> stringResource(R.string.contentssearch_juz_number, juz.number)
+    is GoToRow.OpenVerse -> stringResource(R.string.contentssearch_verse, surahName(surah), localizedNumber(ayah))
+    is GoToRow.OpenPage -> stringResource(R.string.contentssearch_page_title, localizedNumber(summary.page))
+    is GoToRow.OpenJuz -> stringResource(R.string.contentssearch_juz_number, localizedNumber(juz.number))
 }
 
 @Composable
@@ -63,35 +64,42 @@ private fun GoToRow.details(surahs: List<Surah>): String {
     val separator = stringResource(R.string.contentssearch_separator)
     return when (this) {
         is GoToRow.OpenSurah -> listOf(
-            stringResource(R.string.contentssearch_number, surah.number),
-            pluralStringResource(R.plurals.contentssearch_verses, surah.verseCount, surah.verseCount),
-            stringResource(R.string.contentssearch_page_number, surah.firstPage),
+            localizedNumber(surah.number),
+            pluralStringResource(R.plurals.contentssearch_verses, surah.verseCount, localizedNumber(surah.verseCount)),
+            stringResource(R.string.contentssearch_page_number, localizedNumber(surah.firstPage)),
         )
 
         is GoToRow.OpenVerse -> when (note) {
             VerseNote.CountedFromStart -> listOf(
-                stringResource(R.string.contentssearch_counted_from_start, surahs.verseNumber(surah, ayah)),
+                stringResource(
+                    R.string.contentssearch_counted_from_start,
+                    localizedNumber(surahs.verseNumber(surah, ayah)),
+                ),
             )
 
             VerseNote.LastOfSurah -> listOf(
                 stringResource(R.string.contentssearch_last_verse_of_surah),
-                stringResource(R.string.contentssearch_page_number, page),
+                stringResource(R.string.contentssearch_page_number, localizedNumber(page)),
             )
 
-            null -> listOf(stringResource(R.string.contentssearch_page_number, page))
+            null -> listOf(stringResource(R.string.contentssearch_page_number, localizedNumber(page)))
         }
 
         is GoToRow.OpenPage -> {
             val first = surahName(surahs[summary.ranges.first().surah - 1])
             listOf(
                 if (summary.ranges.size > 1) stringResource(R.string.contentssearch_surah_and_after, first) else first,
-                stringResource(R.string.contentssearch_juz_number, summary.juz),
+                stringResource(R.string.contentssearch_juz_number, localizedNumber(summary.juz)),
             )
         }
 
         is GoToRow.OpenJuz -> listOf(
-            stringResource(R.string.contentssearch_from_verse, surahName(surahs[juz.start.surah - 1]), juz.start.ayah),
-            stringResource(R.string.contentssearch_page_number, juz.page),
+            stringResource(
+                R.string.contentssearch_from_verse,
+                surahName(surahs[juz.start.surah - 1]),
+                localizedNumber(juz.start.ayah),
+            ),
+            stringResource(R.string.contentssearch_page_number, localizedNumber(juz.page)),
         )
     }.joinToString(separator)
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.MatchedTranslation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseMatch
@@ -55,7 +56,7 @@ private fun LazyListScope.verses(
 ) {
     if (results.count == 0) return
     item(key = key) {
-        val count = pluralStringResource(R.plurals.contentssearch_verses, results.count, results.count)
+        val count = pluralStringResource(R.plurals.contentssearch_verses, results.count, localizedNumber(results.count))
         SectionHeader(count + stringResource(R.string.contentssearch_separator) + source())
     }
     itemsIndexed(results.matches, key = { _, match -> "$key${match.verse.key}" }) { index, match ->
@@ -73,7 +74,7 @@ private fun LazyListScope.verses(
 private fun ResultItem(match: VerseMatch, surah: Surah, index: Int, count: Int, onClick: () -> Unit) {
     val verse = match.verse
     val reference = match.reference(surah)
-    val label = stringResource(R.string.contentssearch_result_label, reference, verse.page)
+    val label = stringResource(R.string.contentssearch_result_label, reference, localizedNumber(verse.page))
     val spoken = listOfNotNull(label, verse.textUthmani, match.translation?.text).joinToString(". ")
     SegmentedListItem(
         onClick = onClick,
@@ -91,7 +92,7 @@ private fun ResultItem(match: VerseMatch, surah: Surah, index: Int, count: Int, 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(reference)
             Text(
-                text = stringResource(R.string.contentssearch_page_title, verse.page),
+                text = stringResource(R.string.contentssearch_page_title, localizedNumber(verse.page)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -102,9 +103,14 @@ private fun ResultItem(match: VerseMatch, surah: Surah, index: Int, count: Int, 
 private fun VerseMatch.reference(surah: Surah): String {
     val range = translation?.range
     return if (range == null || range.firstAyah == range.lastAyah) {
-        stringResource(R.string.contentssearch_verse, surahName(surah), verse.key.ayah)
+        stringResource(R.string.contentssearch_verse, surahName(surah), localizedNumber(verse.key.ayah))
     } else {
-        stringResource(R.string.contentssearch_verse_range, surahName(surah), range.firstAyah, range.lastAyah)
+        stringResource(
+            R.string.contentssearch_verse_range,
+            surahName(surah),
+            localizedNumber(range.firstAyah),
+            localizedNumber(range.lastAyah),
+        )
     }
 }
 

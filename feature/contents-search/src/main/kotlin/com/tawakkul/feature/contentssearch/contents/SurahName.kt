@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.quran.MadaniV1Fonts
 import com.tawakkul.feature.contentssearch.R
@@ -48,7 +49,7 @@ internal fun NumberCookie(number: Int, highlighted: Boolean, modifier: Modifier 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(R.string.contentssearch_number, number),
+            text = localizedNumber(number),
             style = MaterialTheme.typography.labelLarge,
             color = if (highlighted) colors.onPrimary else colors.onSurface,
         )

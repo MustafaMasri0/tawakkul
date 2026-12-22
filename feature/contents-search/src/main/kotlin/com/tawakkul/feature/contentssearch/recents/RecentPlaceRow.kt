@@ -15,10 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.tawakkul.core.designsystem.component.localizedDigits
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.R
 
@@ -52,17 +55,6 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
     val container = if (continues) colors.primaryContainer else colors.surfaceContainer
     val content = contentColorFor(container)
     val icon = if (continues) R.drawable.contentssearch_ic_auto_stories else R.drawable.contentssearch_ic_history
-    val left = place.left.toEpochMilli()
-    val leftText = if (now - left < DateUtils.MINUTE_IN_MILLIS) {
-        stringResource(R.string.contentssearch_just_now)
-    } else {
-        DateUtils.getRelativeTimeSpanString(
-            left,
-            now,
-            DateUtils.MINUTE_IN_MILLIS,
-            DateUtils.FORMAT_ABBREV_RELATIVE,
-        ).toString()
-    }
     Card(
         onClick = onClick,
         modifier = modifier,
@@ -81,8 +73,12 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
             },
             supportingContent = {
                 Text(
-                    stringResource(R.string.contentssearch_page_and_juz, place.page, place.juz) +
-                        stringResource(R.string.contentssearch_separator) + leftText,
+                    stringResource(
+                        R.string.contentssearch_page_and_juz,
+                        localizedNumber(place.page),
+                        localizedNumber(place.juz),
+                    ) +
+                        stringResource(R.string.contentssearch_separator) + timeSince(place.left.toEpochMilli(), now),
                 )
             },
             colors = ListItemDefaults.colors(
@@ -97,12 +93,27 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
                 text = stringResource(
                     if (continues) R.string.contentssearch_continue else R.string.contentssearch_verse,
                     surahName(place.surah),
-                    place.verse.ayah,
+                    localizedNumber(place.verse.ayah),
                 ),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
     }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun timeSince(left: Long, now: Long): String = if (now - left < DateUtils.MINUTE_IN_MILLIS) {
+    stringResource(R.string.contentssearch_just_now)
+} else {
+    localizedDigits(
+        DateUtils.getRelativeTimeSpanString(
+            left,
+            now,
+            DateUtils.MINUTE_IN_MILLIS,
+            DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString(),
+    )
 }
 
 private const val PEEKING_CARD_WIDTH = 0.85f
