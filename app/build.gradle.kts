@@ -42,7 +42,6 @@ android {
 dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.navigation)
-    implementation(projects.core.quran)
     implementation(projects.feature.adhkar)
     implementation(projects.feature.calendar)
     implementation(projects.feature.contentsSearch)

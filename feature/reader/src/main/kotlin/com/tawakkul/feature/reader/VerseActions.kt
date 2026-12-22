@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.quran.surahName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -276,8 +277,5 @@ internal fun ayahRange(first: Int, last: Int): String = if (first == last) {
 } else {
     stringResource(R.string.reader_ayah_range, localizedNumber(first), localizedNumber(last))
 }
-
-@Composable
-internal fun surahName(surah: Surah): String = if (isArabicUi()) surah.nameArabic else surah.nameEnglish
 
 private const val LARGE_TEXT_ACTIONS_PER_ROW = 2

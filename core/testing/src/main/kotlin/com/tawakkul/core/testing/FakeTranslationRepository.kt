@@ -1,9 +1,9 @@
 package com.tawakkul.core.testing
 
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.VerseTranslation
-import com.tawakkul.core.quran.TranslationRepository
 
 class FakeTranslationRepository : TranslationRepository {
     override suspend fun translations(

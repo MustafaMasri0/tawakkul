@@ -1,13 +1,13 @@
-package com.tawakkul.core.quran.di
+package com.tawakkul.core.data.di
 
-import com.tawakkul.core.quran.OfflineQuranRepository
-import com.tawakkul.core.quran.OfflineQuranSearchRepository
-import com.tawakkul.core.quran.OfflineTranslationRepository
-import com.tawakkul.core.quran.OfflineTranslationSearchRepository
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.QuranSearchRepository
-import com.tawakkul.core.quran.TranslationRepository
-import com.tawakkul.core.quran.TranslationSearchRepository
+import com.tawakkul.core.data.OfflineQuranRepository
+import com.tawakkul.core.data.OfflineQuranSearchRepository
+import com.tawakkul.core.data.OfflineTranslationRepository
+import com.tawakkul.core.data.OfflineTranslationSearchRepository
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.QuranSearchRepository
+import com.tawakkul.core.data.TranslationRepository
+import com.tawakkul.core.data.TranslationSearchRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

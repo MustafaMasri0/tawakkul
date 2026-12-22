@@ -2,14 +2,13 @@ package com.tawakkul.feature.contentssearch.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.QuranSearchRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.data.RecentSearchRepository
+import com.tawakkul.core.data.TranslationSearchRepository
 import com.tawakkul.core.model.MushafEdition
-import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.QuranSearchRepository
-import com.tawakkul.core.quran.TranslationSearchRepository
 import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -44,6 +43,7 @@ class SearchViewModel @AssistedInject constructor(
     private val requests = MutableStateFlow(SearchRequest(text = "", scope = SearchScope.All, language = language))
     private val verses = VerseSearch(search, translations)
     private var loadingMore: Job? = null
+    private var searching: Job? = null
     private var goTo: GoToLookup? = null
 
     init {
@@ -86,21 +86,21 @@ class SearchViewModel @AssistedInject constructor(
 
     fun onLanguageChange(language: String) = requests.update { it.copy(language = language) }
 
-    fun onSearch(open: (ReaderRoute) -> Unit) {
+    fun onSearch() {
         val request = requests.value
-        viewModelScope.launch {
+        searching?.cancel()
+        searching = viewModelScope.launch {
             val current = state.value
             val resolved = if (current.settled) current else apply(request, goTo ?: return@launch)
-            if (resolved.query == request.text) resolved.firstJump?.let { onOpen(it, open) }
+            if (resolved.query == request.text) state.update { it.copy(resultToOpen = resolved.firstJump) }
         }
     }
 
-    fun onOpen(jump: ReaderRoute, open: (ReaderRoute) -> Unit) {
+    fun onResultOpened() {
+        searching?.cancel()
         val searchedFor = state.value.searchedFor
-        viewModelScope.launch {
-            recentSearches.add(searchedFor)
-            open(jump)
-        }
+        state.update { it.copy(resultToOpen = null) }
+        viewModelScope.launch { recentSearches.add(searchedFor) }
     }
 
     fun removeRecentSearch(query: String) {

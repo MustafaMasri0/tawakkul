@@ -1,11 +1,11 @@
 package com.tawakkul.feature.contentssearch.search
 
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.QuranSearchRepository
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.QuranSearchRepository
 
 internal data class GoToOffer(val rows: List<GoToRow>, val missingVerse: MissingVerse?)
 

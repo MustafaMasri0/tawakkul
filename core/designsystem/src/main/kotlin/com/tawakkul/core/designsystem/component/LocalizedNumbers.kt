@@ -8,13 +8,19 @@ import java.util.Locale
 
 private val ArabicDigits: Locale = Locale.forLanguageTag("ar-u-nu-arab")
 
+val Locale.isArabic: Boolean get() = language == ArabicDigits.language
+
 fun formatNumber(value: Int, locale: Locale): String {
-    val format = NumberFormat.getIntegerInstance(if (locale.language == ArabicDigits.language) ArabicDigits else locale)
+    val format = NumberFormat.getIntegerInstance(if (locale.isArabic) ArabicDigits else locale)
     format.isGroupingUsed = false
     return format.format(value)
 }
 
 fun formatArabicNumber(value: Int): String = formatNumber(value, ArabicDigits)
+
+@Composable
+@ReadOnlyComposable
+fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].isArabic
 
 @Composable
 @ReadOnlyComposable

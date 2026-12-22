@@ -21,6 +21,7 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation
 import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.VerseAccessibilityAction
+import com.tawakkul.core.quran.surahName
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -59,10 +60,9 @@ internal class VerseSharing(
         val first = verses.first().first
         val last = verses.last().first
         val surah = surahs.first { it.number == first.surah }
-        val name = if (locale.language == ARABIC) surah.nameArabic else surah.nameEnglish
         val reference = context.getString(
             R.string.reader_quote_reference,
-            name,
+            surahName(surah, locale),
             number(first.surah),
             ayahs(first.ayah, last.ayah),
         )
@@ -94,7 +94,6 @@ internal class VerseSharing(
     }
 
     private companion object {
-        const val ARABIC = "ar"
         const val PLAIN_TEXT = "text/plain"
     }
 }

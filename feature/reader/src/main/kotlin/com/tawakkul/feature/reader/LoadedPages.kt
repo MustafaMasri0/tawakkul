@@ -1,14 +1,13 @@
 package com.tawakkul.feature.reader
 
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation
 import com.tawakkul.core.quran.MushafPageContent
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.TranslationRepository
-import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

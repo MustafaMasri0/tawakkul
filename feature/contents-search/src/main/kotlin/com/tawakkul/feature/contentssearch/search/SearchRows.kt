@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.quran.MadaniV1Fonts
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.R
-import com.tawakkul.feature.contentssearch.contents.surahName
 
 @Composable
 internal fun GoToItem(

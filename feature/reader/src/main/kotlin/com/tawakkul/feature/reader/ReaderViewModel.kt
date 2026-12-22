@@ -5,21 +5,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.data.LiveStateRepository
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
 import com.tawakkul.core.data.RecentPlaceRepository
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
+import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.SurahProgress
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.progressAt
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.TranslationRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -43,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
     @Assisted private val route: ReaderRoute,
@@ -51,7 +56,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val quran: QuranRepository,
     translations: TranslationRepository,
     private val positions: ReadingPositionRepository,
-    settings: ReadingSettingsRepository,
+    private val settings: ReadingSettingsRepository,
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
     liveStates: LiveStateRepository,
@@ -63,21 +68,7 @@ class ReaderViewModel @AssistedInject constructor(
     private var viewJob: Job? = null
     private val bookmarkLock = Mutex()
 
-    val selector = VerseSelector(viewModelScope, quran, loaded)
-
-    internal val readingActions = ReadingActions(
-        onViewChange = { view ->
-            viewJob?.cancel()
-            viewJob = viewModelScope.launch {
-                loaded.prepareFor(view)
-                settings.setView(view)
-            }
-        },
-        onTextSizeChange = { viewModelScope.launch { settings.setTextSize(it) } },
-        onLineSpacingChange = { viewModelScope.launch { settings.setLineSpacing(it) } },
-        onPageColourChange = { viewModelScope.launch { settings.setPageColour(it) } },
-        onPageNumbersChange = { viewModelScope.launch { settings.setPageNumbers(it) } },
-    )
+    private val selector = VerseSelector(viewModelScope, quran, loaded)
 
     private val chrome =
         combine(settings.settings, liveStates.liveState, bookmarks.bookmarks(), selector.selection, ::Chrome)
@@ -96,7 +87,7 @@ class ReaderViewModel @AssistedInject constructor(
             ReaderUiState.Ready(
                 page = reading.page,
                 pages = pages,
-                surah = place.surah,
+                progress = place.progress,
                 juz = place.juz,
                 shown = place.verse,
                 anchor = reading.top.verse,
@@ -195,6 +186,36 @@ class ReaderViewModel @AssistedInject constructor(
         viewModelScope.launch { bookmarkLock.withLock { bookmarks.toggle(verse, BookmarkKind.Verse) } }
     }
 
+    fun onSelectVerse(verse: VerseKey) = selector.select(verse)
+
+    fun onExtendSelection() = selector.extend()
+
+    fun onClearSelection() = selector.clear()
+
+    fun onViewChange(view: ReadingView) {
+        viewJob?.cancel()
+        viewJob = viewModelScope.launch {
+            loaded.prepareFor(view)
+            settings.setView(view)
+        }
+    }
+
+    fun onTextSizeChange(size: Int) {
+        viewModelScope.launch { settings.setTextSize(size) }
+    }
+
+    fun onLineSpacingChange(spacing: LineSpacing) {
+        viewModelScope.launch { settings.setLineSpacing(spacing) }
+    }
+
+    fun onPageColourChange(colour: PageColour) {
+        viewModelScope.launch { settings.setPageColour(colour) }
+    }
+
+    fun onPageNumbersChange(shown: Boolean) {
+        viewModelScope.launch { settings.setPageNumbers(shown) }
+    }
+
     fun onLanguageChange(language: String) {
         viewModelScope.launch { loaded.changeLanguage(language) }
     }
@@ -266,21 +287,14 @@ class ReaderViewModel @AssistedInject constructor(
     }
 }
 
-private data class Place(val verse: VerseKey, val juz: Int, val surah: SurahProgress)
+private data class Place(val verse: VerseKey, val juz: Int, val progress: SurahProgress)
 
 private suspend fun QuranRepository.placeOf(verse: VerseKey, page: Int): Place {
     val surah = surahs().first { it.number == verse.surah }
-    val last = surahLastPage(surah.number)
     return Place(
         verse = verse,
         juz = checkNotNull(verse(verse)).juz,
-        surah = SurahProgress(
-            number = surah.number,
-            nameArabic = surah.nameArabic,
-            nameEnglish = surah.nameEnglish,
-            pagesLeft = last - page,
-            fraction = (page - surah.firstPage + 1).toFloat() / (last - surah.firstPage + 1),
-        ),
+        progress = surah.progressAt(page, lastPage = surahLastPage(surah.number)),
     )
 }
 

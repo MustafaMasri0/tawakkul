@@ -1,11 +1,11 @@
 package com.tawakkul.feature.contentssearch.recents
 
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

@@ -1,5 +1,6 @@
 package com.tawakkul.feature.contentssearch.search
 
+import com.tawakkul.core.data.QuranSearchRepository
 import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
@@ -13,6 +14,7 @@ import com.tawakkul.core.testing.MainDispatcherRule
 import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -39,17 +41,17 @@ class SearchViewModelTest {
     private val recentSearches = FakeRecentSearchRepository()
     private val recentPlaces = FakeRecentPlaceRepository()
     private val positions = FakeReadingPositionRepository(VerseKey(2, 255))
-    private val viewModel by lazy {
-        SearchViewModel(
-            "en",
-            SearchFixtures.repository(),
-            search,
-            translations,
-            recentSearches,
-            recentPlaces,
-            positions,
-        )
-    }
+    private val viewModel by lazy { viewModel(search) }
+
+    private fun viewModel(search: QuranSearchRepository) = SearchViewModel(
+        "en",
+        SearchFixtures.repository(),
+        search,
+        translations,
+        recentSearches,
+        recentPlaces,
+        positions,
+    )
 
     @Test
     fun offersAVerseReference() = runTest(mainDispatcher.dispatcher) {
@@ -261,11 +263,33 @@ class SearchViewModelTest {
         viewModel.onQueryChange("2")
         advanceUntilIdle()
         viewModel.onQueryChange("2:255")
-        var opened: ReaderRoute? = null
-        viewModel.onSearch { opened = it }
+        viewModel.onSearch()
         advanceUntilIdle()
 
-        assertEquals(ReaderRoute(verse = VerseKey(2, 255), highlight = true), opened)
+        val expected = ReaderRoute(verse = VerseKey(2, 255), highlight = true)
+        assertEquals(expected, viewModel.uiState.value.resultToOpen)
+
+        viewModel.onResultOpened()
+
+        assertNull(viewModel.uiState.value.resultToOpen)
+    }
+
+    @Test
+    fun openingARowForgetsThePendingSearchKey() = runTest(mainDispatcher.dispatcher) {
+        val slow = object : QuranSearchRepository by search {
+            override suspend fun countMatches(query: String) = search.countMatches(query).also { delay(1_000) }
+        }
+        val viewModel = viewModel(slow)
+        viewModel.onQueryChange("رحم")
+        advanceUntilIdle()
+        viewModel.onQueryChange("الحمد")
+        viewModel.onSearch()
+        viewModel.onResultOpened()
+        advanceUntilIdle()
+
+        assertEquals("الحمد", viewModel.uiState.value.searchedFor)
+        assertNull(viewModel.uiState.value.resultToOpen)
+        assertEquals(listOf("رحم"), recentSearches.searches.value)
     }
 
     @Test
@@ -302,27 +326,19 @@ class SearchViewModelTest {
         advanceUntilIdle()
         assertTrue(recentSearches.searches.value.isEmpty())
 
-        val jump = checkNotNull(viewModel.uiState.value.firstJump)
-        var opened: ReaderRoute? = null
-        viewModel.onOpen(jump) { opened = it }
+        viewModel.onResultOpened()
         advanceUntilIdle()
 
-        assertEquals(jump, opened)
         assertEquals(listOf("رحم"), recentSearches.searches.value)
     }
 
     @Test
-    fun keepsASearchOpenedWithTheSearchKey() = runTest(mainDispatcher.dispatcher) {
+    fun searchKeyOpensNothingWithoutAMatch() = runTest(mainDispatcher.dispatcher) {
         viewModel.onQueryChange("زخرف")
-        viewModel.onSearch {}
-        advanceUntilIdle()
-        assertTrue(recentSearches.searches.value.isEmpty())
-
-        viewModel.onQueryChange("2:255")
-        viewModel.onSearch {}
+        viewModel.onSearch()
         advanceUntilIdle()
 
-        assertEquals(listOf("2:255"), recentSearches.searches.value)
+        assertNull(viewModel.uiState.value.resultToOpen)
     }
 
     @Test

@@ -12,8 +12,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.tawakkul.core.designsystem.component.isArabicUi
 
 enum class ReadingMode { Light, Dark, Sepia, Night }
 
@@ -40,11 +40,10 @@ fun TawakkulTheme(
             }
         }
     val pageColors = TawakkulTheme.pageColorsOf(readingMode)
-    val arabic = LocalConfiguration.current.locales[0].language == "ar"
     CompositionLocalProvider(LocalPageColors provides pageColors) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            typography = if (arabic) ArabicTypography else LatinTypography,
+            typography = if (isArabicUi()) ArabicTypography else LatinTypography,
             motionScheme = MotionScheme.expressive(),
             content = content,
         )

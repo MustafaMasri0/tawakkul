@@ -1,6 +1,8 @@
 package com.tawakkul.feature.reader
 
 import androidx.lifecycle.SavedStateHandle
+import com.tawakkul.core.data.QuranRepository
+import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.LineSpacing
@@ -19,8 +21,6 @@ import com.tawakkul.core.model.Word
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
-import com.tawakkul.core.quran.QuranRepository
-import com.tawakkul.core.quran.TranslationRepository
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository
@@ -228,12 +228,12 @@ class ReaderViewModelTest {
         collect(viewModel)
 
         viewModel.onPageSettled(3)
-        assertEquals(2, ready(viewModel).surah.pagesLeft)
-        assertEquals(0.5f, ready(viewModel).surah.fraction)
+        assertEquals(2, ready(viewModel).progress.pagesLeft)
+        assertEquals(0.5f, ready(viewModel).progress.fraction)
 
         viewModel.onPageSettled(5)
-        assertEquals(0, ready(viewModel).surah.pagesLeft)
-        assertEquals(1f, ready(viewModel).surah.fraction)
+        assertEquals(0, ready(viewModel).progress.pagesLeft)
+        assertEquals(1f, ready(viewModel).progress.fraction)
     }
 
     @Test
@@ -241,7 +241,7 @@ class ReaderViewModelTest {
         val viewModel = viewModel()
         collect(viewModel)
 
-        viewModel.readingActions.onPageColourChange(PageColour.Sepia)
+        viewModel.onPageColourChange(PageColour.Sepia)
 
         assertEquals(PageColour.Sepia, ready(viewModel).settings.pageColour)
     }
@@ -314,7 +314,7 @@ class ReaderViewModelTest {
         val viewModel = viewModel()
         collect(viewModel)
 
-        viewModel.selector.select(VerseKey(2, 4))
+        viewModel.onSelectVerse(VerseKey(2, 4))
 
         val selection = ready(viewModel).selection
         assertEquals(listOf(VerseKey(2, 4)), selection?.verses?.map(Verse::key))
@@ -326,13 +326,13 @@ class ReaderViewModelTest {
     fun selectingMoreExtendsTheRangeInEitherDirection() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.selector.select(VerseKey(2, 4))
-        viewModel.selector.extend()
+        viewModel.onSelectVerse(VerseKey(2, 4))
+        viewModel.onExtendSelection()
 
-        viewModel.selector.select(VerseKey(2, 7))
+        viewModel.onSelectVerse(VerseKey(2, 7))
         assertEquals((4..7).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
 
-        viewModel.selector.select(VerseKey(2, 2))
+        viewModel.onSelectVerse(VerseKey(2, 2))
         assertEquals((2..4).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
         assertTrue(ready(viewModel).selection?.extending ?: false)
     }
@@ -341,10 +341,10 @@ class ReaderViewModelTest {
     fun aSelectionStaysInsideOneSurah() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.selector.select(VerseKey(2, 7))
-        viewModel.selector.extend()
+        viewModel.onSelectVerse(VerseKey(2, 7))
+        viewModel.onExtendSelection()
 
-        viewModel.selector.select(VerseKey(3, 1))
+        viewModel.onSelectVerse(VerseKey(3, 1))
 
         assertEquals(listOf(VerseKey(3, 1)), ready(viewModel).selection?.verses?.map(Verse::key))
     }
@@ -353,9 +353,9 @@ class ReaderViewModelTest {
     fun clearingTheSelectionBringsBackTheJumpHighlight() = runTest {
         val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
         collect(viewModel)
-        viewModel.selector.select(VerseKey(2, 8))
+        viewModel.onSelectVerse(VerseKey(2, 8))
 
-        viewModel.selector.clear()
+        viewModel.onClearSelection()
 
         assertNull(ready(viewModel).selection)
         assertEquals(setOf(VerseKey(2, 7)), ready(viewModel).highlights)
@@ -374,8 +374,8 @@ class ReaderViewModelTest {
         val viewModel = viewModel(quran = slow)
         collect(viewModel)
 
-        viewModel.selector.select(VerseKey(2, 4))
-        viewModel.selector.clear()
+        viewModel.onSelectVerse(VerseKey(2, 4))
+        viewModel.onClearSelection()
         loaded.complete(Unit)
 
         assertNull(ready(viewModel).selection)
@@ -388,12 +388,12 @@ class ReaderViewModelTest {
         collect(viewModel)
         viewModel.onVerseSettled(VerseKey(2, 6))
 
-        viewModel.readingActions.onViewChange(ReadingView.Mushaf)
+        viewModel.onViewChange(ReadingView.Mushaf)
         assertEquals(4, ready(viewModel).page)
         assertEquals(VerseKey(2, 5), ready(viewModel).shown)
         viewModel.onPageSettled(4)
 
-        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.onViewChange(ReadingView.VerseByVerse)
         assertEquals(VerseKey(2, 6), ready(viewModel).anchor)
         assertEquals(VerseKey(2, 6), ready(viewModel).shown)
         assertEquals(VerseKey(2, 6), positions.saved.value)
@@ -444,7 +444,7 @@ class ReaderViewModelTest {
             settings.current.value = ReadingSettings(view = view)
             positions.saved.value = VerseKey(2, 4)
 
-            assertEquals(2, ready(viewModel()).surah.pagesLeft)
+            assertEquals(2, ready(viewModel()).progress.pagesLeft)
         }
     }
 
@@ -454,7 +454,7 @@ class ReaderViewModelTest {
         collect(viewModel)
         assertTrue(ready(viewModel).translations.isEmpty())
 
-        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.onViewChange(ReadingView.VerseByVerse)
         assertEquals("en 1:2", ready(viewModel).translations[1]?.get(VerseKey(1, 2))?.text)
 
         viewModel.onLanguageChange("ar")
@@ -468,11 +468,11 @@ class ReaderViewModelTest {
     fun onlyVerseByVerseSelectsTheTranslationToo() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.selector.select(VerseKey(2, 4))
+        viewModel.onSelectVerse(VerseKey(2, 4))
         assertTrue(ready(viewModel).selection?.translations.orEmpty().isEmpty())
 
-        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
-        viewModel.selector.select(VerseKey(2, 4))
+        viewModel.onViewChange(ReadingView.VerseByVerse)
+        viewModel.onSelectVerse(VerseKey(2, 4))
 
         assertEquals("en 2:4", ready(viewModel).selection?.translations?.get(VerseKey(2, 4))?.text)
     }
@@ -481,10 +481,10 @@ class ReaderViewModelTest {
     fun leavingVerseByVerseLeavesItsTranslationsBehind() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.onViewChange(ReadingView.VerseByVerse)
         assertFalse(ready(viewModel).translations.isEmpty())
 
-        viewModel.readingActions.onViewChange(ReadingView.Flowing)
+        viewModel.onViewChange(ReadingView.Flowing)
 
         assertTrue(ready(viewModel).translations.isEmpty())
     }
@@ -498,8 +498,8 @@ class ReaderViewModelTest {
         val viewModel = viewModel(translations = slow)
         collect(viewModel)
 
-        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
-        viewModel.readingActions.onViewChange(ReadingView.Mushaf)
+        viewModel.onViewChange(ReadingView.VerseByVerse)
+        viewModel.onViewChange(ReadingView.Mushaf)
         advanceUntilIdle()
 
         assertEquals(ReadingView.Mushaf, ready(viewModel).settings.view)
@@ -538,9 +538,9 @@ class ReaderViewModelTest {
         val viewModel = viewModel()
         collect(viewModel)
 
-        viewModel.readingActions.onTextSizeChange(44)
-        viewModel.readingActions.onLineSpacingChange(LineSpacing.Relaxed)
-        viewModel.readingActions.onPageNumbersChange(false)
+        viewModel.onTextSizeChange(44)
+        viewModel.onLineSpacingChange(LineSpacing.Relaxed)
+        viewModel.onPageNumbersChange(false)
 
         val saved = ready(viewModel).settings
         assertEquals(44, saved.textSize)

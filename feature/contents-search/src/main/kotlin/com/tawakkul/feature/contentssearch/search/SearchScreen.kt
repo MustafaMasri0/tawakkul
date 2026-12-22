@@ -67,9 +67,9 @@ import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
-import com.tawakkul.feature.contentssearch.contents.surahName
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import com.tawakkul.feature.contentssearch.recents.jump
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,20 +80,34 @@ fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> U
         val language = LocalConfiguration.current.locales[0].language
         val viewModel = hiltViewModel<SearchViewModel, SearchViewModel.Factory> { it.create(language) }
         LaunchedEffect(viewModel, language) { viewModel.onLanguageChange(language) }
-        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-        SearchScreen(
-            uiState = uiState,
-            onQueryChange = viewModel::onQueryChange,
-            onScopeChange = viewModel::onScopeChange,
-            onLoadMore = viewModel::loadMore,
-            onSearch = { viewModel.onSearch(navigator::navigate) },
-            onBack = onBack,
-            onJump = { viewModel.onOpen(it, navigator::navigate) },
-            onOpenPlace = { navigator.navigate(it.jump()) },
-            onRemoveRecent = viewModel::removeRecentSearch,
-            onClearRecents = viewModel::clearRecentSearches,
-        )
+        SearchDestination(viewModel, navigator, onBack)
     }
+}
+
+@Composable
+internal fun SearchDestination(
+    viewModel: SearchViewModel,
+    navigator: Navigator,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SearchScreen(
+        uiState = uiState,
+        onQueryChange = viewModel::onQueryChange,
+        onScopeChange = viewModel::onScopeChange,
+        onLoadMore = viewModel::loadMore,
+        onSearch = viewModel::onSearch,
+        onBack = onBack,
+        onJump = {
+            viewModel.onResultOpened()
+            navigator.navigate(it)
+        },
+        onOpenPlace = { navigator.navigate(it.jump()) },
+        onRemoveRecent = viewModel::removeRecentSearch,
+        onClearRecents = viewModel::clearRecentSearches,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -115,6 +129,8 @@ internal fun SearchScreen(
     LaunchedEffect(fieldState) {
         snapshotFlow { fieldState.text.toString() }.collect { currentQueryChange(it) }
     }
+    val currentJump by rememberUpdatedState(onJump)
+    LaunchedEffect(uiState.resultToOpen) { uiState.resultToOpen?.let(currentJump) }
     var takesFocus by rememberSaveable { mutableStateOf(true) }
     fun <T> leaving(open: (T) -> Unit): (T) -> Unit = {
         takesFocus = false

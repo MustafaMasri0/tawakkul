@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.R
 
 @Composable

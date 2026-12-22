@@ -1,13 +1,17 @@
-package com.tawakkul.core.quran
+package com.tawakkul.core.data
 
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.QuranDatabase
+import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -99,6 +103,21 @@ class OfflineQuranRepositoryTest {
         assertEquals(Revelation.Medinan, surahs[1].revelation)
         assertEquals(604, surahs.last().firstPage)
         assertEquals(76, surahs[3].firstPage)
+    }
+
+    @Test
+    fun readsTheSurahsOnceForEveryoneWhoAsks() = runTest {
+        val reads = AtomicInteger()
+        val quranDao = database.quranDao()
+        val counting = object : QuranDao by quranDao {
+            override suspend fun surahs() = quranDao.surahs().also { reads.incrementAndGet() }
+        }
+        val shared = OfflineQuranRepository(counting)
+
+        val lists = List(10) { async { shared.surahs() } }.awaitAll() + listOf(shared.surahs())
+
+        assertEquals(1, reads.get())
+        assertTrue(lists.all { it.size == 114 })
     }
 
     @Test

@@ -5,8 +5,4 @@ enum class MushafEdition(val id: Int, val pageCount: Int) {
     ;
 
     val pages: IntRange get() = 1..pageCount
-
-    companion object {
-        fun fromId(id: Int): MushafEdition = entries.first { it.id == id }
-    }
 }

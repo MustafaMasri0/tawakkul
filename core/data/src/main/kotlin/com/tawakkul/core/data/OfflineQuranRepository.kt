@@ -1,4 +1,4 @@
-package com.tawakkul.core.quran
+package com.tawakkul.core.data
 
 import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.model.PageLineEntity
@@ -19,8 +19,15 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.Word
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
+@Singleton
 class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : QuranRepository {
+    private val surahsLock = Mutex()
+    private var loadedSurahs: List<Surah>? = null
+
     override suspend fun page(number: Int, edition: MushafEdition): QuranPage {
         require(number in edition.pages) { "page $number is outside ${edition.pages}" }
         val lines = dao.pageLines(edition.id, number)
@@ -33,7 +40,9 @@ class OfflineQuranRepository @Inject constructor(private val dao: QuranDao) : Qu
     override suspend fun verse(key: VerseKey, edition: MushafEdition): Verse? =
         dao.verse(key.surah, key.ayah)?.toVerse()
 
-    override suspend fun surahs(): List<Surah> = dao.surahs().map(SurahEntity::toSurah)
+    override suspend fun surahs(): List<Surah> = surahsLock.withLock {
+        loadedSurahs ?: dao.surahs().map(SurahEntity::toSurah).also { loadedSurahs = it }
+    }
 
     override suspend fun juzs(): List<Juz> = dao.hizbQuarterStarts()
         .groupBy(VerseStart::juz)

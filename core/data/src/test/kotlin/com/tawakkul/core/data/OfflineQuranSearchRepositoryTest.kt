@@ -1,4 +1,4 @@
-package com.tawakkul.core.quran
+package com.tawakkul.core.data
 
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.QuranDatabase

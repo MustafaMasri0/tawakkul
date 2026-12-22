@@ -1,5 +1,6 @@
 package com.tawakkul.core.testing
 
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageSummary
@@ -7,7 +8,6 @@ import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.QuranRepository
 
 class FakeQuranRepository(
     var surahs: List<Surah> = emptyList(),

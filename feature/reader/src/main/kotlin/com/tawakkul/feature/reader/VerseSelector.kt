@@ -1,7 +1,7 @@
 package com.tawakkul.feature.reader
 
+import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.QuranRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class VerseSelector internal constructor(
+internal class VerseSelector(
     private val scope: CoroutineScope,
     private val quran: QuranRepository,
     private val loaded: LoadedPages,

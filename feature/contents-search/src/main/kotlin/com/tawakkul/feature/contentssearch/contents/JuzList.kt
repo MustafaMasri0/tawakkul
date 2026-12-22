@@ -28,6 +28,7 @@ import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.R
 
 private sealed interface JuzListEntry {

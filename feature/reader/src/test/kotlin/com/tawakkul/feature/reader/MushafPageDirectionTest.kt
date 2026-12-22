@@ -1,4 +1,4 @@
-package com.tawakkul.core.quran
+package com.tawakkul.feature.reader
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,8 +19,10 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.quran.MushafPage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
