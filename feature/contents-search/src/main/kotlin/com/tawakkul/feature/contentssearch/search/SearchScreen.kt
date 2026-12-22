@@ -156,7 +156,7 @@ internal fun SearchScreen(
                 state = fieldState,
                 asked = asked,
                 takesFocus = takesFocus,
-                onFocus = { takesFocus = true },
+                onFocusChange = { takesFocus = it },
                 onSearch = {
                     takesFocus = false
                     onSearch()
@@ -271,7 +271,7 @@ private fun SearchBar(
     state: TextFieldState,
     asked: String,
     takesFocus: Boolean,
-    onFocus: () -> Unit,
+    onFocusChange: (Boolean) -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -282,7 +282,7 @@ private fun SearchBar(
             state = state,
             asked = asked,
             takesFocus = takesFocus,
-            onFocus = onFocus,
+            onFocusChange = onFocusChange,
             onSearch = onSearch,
             onBack = onBack.takeIf { panel?.showsBack != false },
             modifier = Modifier.weight(1f),
@@ -297,12 +297,13 @@ private fun SearchField(
     state: TextFieldState,
     asked: String,
     takesFocus: Boolean,
-    onFocus: () -> Unit,
+    onFocusChange: (Boolean) -> Unit,
     onSearch: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focusRequester, asked) { if (takesFocus) focusRequester.requestFocus() }
     val label = stringResource(R.string.contentssearch_search_label)
     Surface(
@@ -317,7 +318,12 @@ private fun SearchField(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
-                .onFocusChanged { if (it.isFocused) onFocus() }
+                .onFocusChanged {
+                    if (it.isFocused != focused) {
+                        focused = it.isFocused
+                        onFocusChange(focused)
+                    }
+                }
                 .semantics { contentDescription = label },
             placeholder = {
                 Text(

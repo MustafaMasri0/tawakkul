@@ -22,6 +22,10 @@ class SidePanel(private val backStack: MutableList<NavKey>) {
 
     val showsHub: Boolean get() = readerContent == null && backStack.lastOrNull() == HubRoute
 
+    val showsSearch: Boolean get() = readerContent == null && backStack.lastOrNull() is SearchRoute
+
+    val shown: Any? get() = readerContent?.key ?: (backStack.lastOrNull() as? PanelRoute)?.let { it::class }
+
     fun show(content: PanelContent) {
         readerContent = content
     }

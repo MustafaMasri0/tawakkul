@@ -172,6 +172,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         barsVisible = !barsVisible
     }
     val interaction = pageInteraction(state, actions, sharing, extending, toggleBars)
+    KeepReaderFocused(focus, panel)
     ShowJump(state.jump, scroller, focus, actions.onJumpShown)
     ReaderWindowEffects(barsVisible = showBars, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
     BackHandler(enabled = extending, onBack = actions.onClearSelection)

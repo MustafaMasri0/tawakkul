@@ -15,6 +15,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.component.LocalPanelBar
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
@@ -136,7 +137,7 @@ private fun TabContent(
             saved = uiState.saved,
             surahs = uiState.surahs,
             onOpen = { onJump(it.jump()) },
-            onBackToReading = onBack,
+            onBackToReading = LocalPanelBar.current?.onClose ?: onBack,
             modifier = modifier,
         )
     }

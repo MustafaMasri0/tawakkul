@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import com.tawakkul.core.navigation.SidePanel
 
 @Composable
 internal fun ShowJump(jump: PendingJump?, scroller: ReaderScroller, focus: FocusRequester, onShow: () -> Unit) {
@@ -29,6 +30,19 @@ internal fun ShowJump(jump: PendingJump?, scroller: ReaderScroller, focus: Focus
         scroller.jumpTo(jump.verse)
         focus.takeFromTouchedField(inputMode)
         currentShow()
+    }
+}
+
+@Composable
+internal fun KeepReaderFocused(focus: FocusRequester, panel: SidePanel?) {
+    val inputMode = LocalInputModeManager.current
+    val shown = panel?.shown
+    LaunchedEffect(focus, shown) {
+        when {
+            shown == null -> focus.requestFocus()
+            panel.showsSearch -> Unit
+            else -> focus.takeFromTouchedField(inputMode)
+        }
     }
 }
 
@@ -47,7 +61,6 @@ internal fun Modifier.readerInput(
 ): Modifier {
     val toggleLabel = stringResource(R.string.reader_toggle_bars)
     val toggle by rememberUpdatedState(onToggleBars)
-    LaunchedEffect(focus) { focus.requestFocus() }
     return focusRequester(focus)
         .focusable()
         .onPreviewKeyEvent { event -> readerKey(event.nativeKeyEvent, volumeKeysTurnPages, onTurn, onOpenSearch) }

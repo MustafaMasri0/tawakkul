@@ -69,6 +69,7 @@ class ReaderViewModel @AssistedInject constructor(
     private var jumpJob: Job? = null
     private var highlightJob: Job? = null
     private var move = route.move
+    private var jumping = false
     private val bookmarkLock = Mutex()
 
     private val selector = VerseSelector(viewModelScope, quran, loaded)
@@ -86,7 +87,13 @@ class ReaderViewModel @AssistedInject constructor(
         if (reading == null || content == null) {
             ReaderUiState.Loading
         } else {
-            val place = if (chrome.settings.view == ReadingView.Mushaf) reading.pageStart else reading.top
+            val place = if (chrome.settings.view == ReadingView.Mushaf &&
+                !reading.onJump
+            ) {
+                reading.pageStart
+            } else {
+                reading.top
+            }
             ReaderUiState.Ready(
                 page = reading.page,
                 pages = pages,
@@ -142,13 +149,18 @@ class ReaderViewModel @AssistedInject constructor(
         val target = route.verse
         if (route.move == move || target == null) return
         move = route.move
+        jumping = true
         jumpJob?.cancel()
         jumpJob = viewModelScope.launch {
             reading.filterNotNull().first()
-            val verse = quran.verse(target) ?: return@launch
+            settleJob?.join()
+            val verse = quran.verse(target)
+            if (verse == null) {
+                jumping = false
+                return@launch
+            }
             val pageStart = quran.placeOf(loaded.around(verse.page).page.verses.first(), verse.page)
             val top = quran.placeOf(verse.key, verse.page)
-            settleJob?.cancel()
             val left = quran.verse(checkNotNull(reading.value).position)
             reading.update {
                 it?.copy(
@@ -171,6 +183,7 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     fun onJumpShown() {
+        jumping = false
         reading.update { it?.copy(jump = null) }
     }
 
@@ -265,8 +278,7 @@ class ReaderViewModel @AssistedInject constructor(
 
     private fun settle(move: suspend () -> Unit) {
         settleJob?.cancel()
-        val jumpNotShownYet = reading.value?.jump != null
-        if (jumpNotShownYet) return
+        if (jumping) return
         settleJob = viewModelScope.launch { move() }
     }
 
@@ -325,7 +337,9 @@ class ReaderViewModel @AssistedInject constructor(
         val backTo: Verse?,
         val highlight: VerseKey?,
         val jump: PendingJump? = null,
-    )
+    ) {
+        val onJump: Boolean get() = jumpPage == page
+    }
 
     @AssistedFactory
     interface Factory {

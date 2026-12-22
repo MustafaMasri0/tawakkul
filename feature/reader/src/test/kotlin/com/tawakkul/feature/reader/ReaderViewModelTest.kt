@@ -210,6 +210,65 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun aPageTurnFinishingWhileTheJumpLoadsNeverBlanksTheReader() = (0L..160L step 5).forEach { gap ->
+        runTest {
+            positions.saved.value = VerseKey(2, 1)
+            val fake = quran()
+            val slow = object : QuranRepository by fake {
+                override suspend fun page(number: Int, edition: MushafEdition) =
+                    fake.page(number, edition).also { delay(10) }
+
+                override suspend fun verse(key: VerseKey, edition: MushafEdition) =
+                    fake.verse(key, edition).also { delay(10) }
+
+                override suspend fun surahs() = fake.surahs().also { delay(10) }
+            }
+            val viewModel = viewModel(quran = slow)
+            collect(viewModel)
+            advanceUntilIdle()
+
+            viewModel.onRouteChange(ReaderRoute(VerseKey(3, 37), move = "a"))
+            advanceTimeBy(gap)
+            viewModel.onPageSettled(3)
+            advanceUntilIdle()
+
+            assertEquals("$gap", 42, (viewModel.uiState.value as? ReaderUiState.Ready)?.page)
+            assertEquals("$gap", VerseKey(2, 1), positions.saved.value)
+        }
+    }
+
+    @Test
+    fun aPageTurnJustBeforeTheJumpIsKeptAsTheReadingPosition() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val fake = quran()
+        val slow = object : QuranRepository by fake {
+            override suspend fun verse(key: VerseKey, edition: MushafEdition) =
+                fake.verse(key, edition).also { delay(10) }
+        }
+        val viewModel = viewModel(quran = slow)
+        collect(viewModel)
+        advanceUntilIdle()
+
+        viewModel.onPageSettled(3)
+        viewModel.onRouteChange(ReaderRoute(VerseKey(3, 37), move = "a"))
+        advanceUntilIdle()
+
+        assertEquals(3, ready(viewModel).backTo?.page)
+        assertEquals(VerseKey(2, 3), positions.saved.value)
+    }
+
+    @Test
+    fun aJumpToTheMiddleOfAPageShowsThatVersesPlaceUntilThePageIsTurned() = runTest {
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 4)))
+        assertEquals(VerseKey(2, 4), ready(viewModel).shown)
+
+        viewModel.onPageSettled(4)
+        viewModel.onPageSettled(3)
+
+        assertEquals(VerseKey(2, 3), ready(viewModel).shown)
+    }
+
+    @Test
     fun aJumpIsMadeOnce() = runTest {
         val route = ReaderRoute(VerseKey(2, 7), move = "a")
         val viewModel = viewModel(route)

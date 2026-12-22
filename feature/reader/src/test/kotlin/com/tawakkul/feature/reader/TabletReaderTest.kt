@@ -203,6 +203,22 @@ class TabletReaderTest {
     }
 
     @Test
+    fun aJumpForgetsAnEarlierWayBackToTheFacingPage() {
+        val settled = mutableListOf<Int>()
+        val left = Verse(VerseKey(2, 255), page = 42, juz = 3, hizbQuarter = 17, textUthmani = "")
+        val target = Verse(VerseKey(18, 10), page = 294, juz = 15, hizbQuarter = 117, textUthmani = "")
+        shown = realReaderState(41).copy(backTo = left)
+        compose.setContent { shown?.let { ReaderScreen(it, ReaderActions(onPageSettled = settled::add)) } }
+        compose.onNodeWithText("Back to page 42").performClick()
+        compose.waitForIdle()
+
+        shown = realReaderState(294).copy(jump = PendingJump(target, "a"))
+        compose.waitForIdle()
+
+        assertEquals(294, settled.last())
+    }
+
+    @Test
     fun theWayBackNeverCoversTheText() {
         val verse = Verse(VerseKey(2, 255), page = 42, juz = 3, hizbQuarter = 17, textUthmani = "")
         show(realReaderState(300).copy(backTo = verse))

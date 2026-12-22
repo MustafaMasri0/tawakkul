@@ -41,7 +41,10 @@ internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayou
 
     override fun turn(delta: Int) = goTo(pagerState.targetPage + delta)
 
-    override fun jumpTo(verse: Verse) = pagerState.requestScrollToPage(layout.viewOf(verse.page))
+    override fun jumpTo(verse: Verse) {
+        destination = null
+        pagerState.requestScrollToPage(layout.viewOf(verse.page))
+    }
 
     override fun backTo(verse: Verse) {
         goTo(layout.viewOf(verse.page))

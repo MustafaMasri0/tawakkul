@@ -2,6 +2,7 @@ package com.tawakkul
 
 import android.os.Looper
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -16,10 +17,13 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertFalse
@@ -142,6 +146,66 @@ class TabletAppTest {
 
         compose.waitForIdle()
         compose.onNode(hasSetTextAction()).assertIsFocused().assert(hasText("2:255"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun closingSearchGivesTheKeysBackToTheReader() {
+        openSearch()
+        compose.onNode(hasContentDescription(English.close)).performClick()
+        compose.waitUntil(TIMEOUT) { !isShown(hasSetTextAction()) }
+
+        compose.onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+
+        awaitNode(hasSetTextAction())
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun closingVerseActionsLeavesTheKeyboardClosed() {
+        openSearch()
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("light")
+
+        compose.onAllNodes(hasContentDescription(English.verse, substring = true)).onFirst().performTouchInput {
+            longClick(center)
+        }
+        awaitNode(hasText(English.copy))
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        awaitNode(hasSetTextAction())
+
+        compose.onNode(hasSetTextAction()).assertIsNotFocused().assert(hasText("light"))
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun backToReadingClosesThePanelFromAnyDepth() {
+        openHub()
+        compose.onNode(hasContentDescription(English.contents, substring = true)).performClick()
+        awaitNode(hasText("Saved"))
+        compose.onNode(hasText("Saved")).performClick()
+        awaitNode(hasText("Back to reading"))
+
+        compose.onNode(hasText("Back to reading")).performClick()
+
+        compose.waitUntil(TIMEOUT) { !isShown(hasContentDescription(English.close)) }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun aSurahStartingMidPageIsTheOneBeingRead() {
+        openSearch()
+        compose.onNode(hasSetTextAction()).performTextInput("kahf")
+        val result = hasText("Surah Al-Kahf") and hasClickAction()
+        awaitNode(result)
+        compose.onNode(result).performClick()
+
+        awaitNode(hasContentDescription("Al-Kahf, pages 293–294", substring = true))
+    }
+
+    private fun openSearch() {
+        awaitNode(hasContentDescription(English.search))
+        compose.onNode(hasContentDescription(English.search)).performClick()
+        awaitNode(hasSetTextAction())
     }
 
     private fun goesThroughPlacesBesideThePanel(name: String, words: Words) {
