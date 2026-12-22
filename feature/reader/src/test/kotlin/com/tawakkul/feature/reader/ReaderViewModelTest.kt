@@ -3,10 +3,13 @@ package com.tawakkul.feature.reader
 import androidx.lifecycle.SavedStateHandle
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
+import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.QuranPage
+import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
@@ -17,20 +20,24 @@ import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.quran.QuranRepository
+import com.tawakkul.core.quran.TranslationRepository
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
 import com.tawakkul.core.testing.FakeRecentPlaceRepository
+import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,7 +73,7 @@ class ReaderViewModelTest {
 
         assertEquals(4, state.page)
         assertEquals(VerseKey(2, 5), state.readingPosition)
-        assertNull(state.backToPage)
+        assertNull(state.backTo?.page)
     }
 
     @Test
@@ -100,14 +107,14 @@ class ReaderViewModelTest {
         val jumped = ready(viewModel)
         assertEquals(5, jumped.page)
         assertEquals(VerseKey(2, 7), jumped.highlight)
-        assertEquals(2, jumped.backToPage)
+        assertEquals(2, jumped.backTo?.page)
         assertEquals(VerseKey(2, 1), positions.saved.value)
 
         viewModel.onPageSettled(4)
 
         assertEquals(VerseKey(2, 5), positions.saved.value)
         assertNull(ready(viewModel).highlight)
-        assertEquals(2, ready(viewModel).backToPage)
+        assertEquals(2, ready(viewModel).backTo?.page)
     }
 
     @Test
@@ -118,7 +125,7 @@ class ReaderViewModelTest {
 
         assertEquals(3, state.page)
         assertNull(state.highlight)
-        assertEquals(2, state.backToPage)
+        assertEquals(2, state.backTo?.page)
     }
 
     @Test
@@ -162,9 +169,9 @@ class ReaderViewModelTest {
         val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
         collect(viewModel)
 
-        viewModel.onBackToPageShown()
+        viewModel.onBackShown()
 
-        assertNull(ready(viewModel).backToPage)
+        assertNull(ready(viewModel).backTo?.page)
         assertNull(ready(viewModel).highlight)
     }
 
@@ -191,7 +198,7 @@ class ReaderViewModelTest {
 
         assertEquals(50, restored.page)
         assertNull(restored.highlight)
-        assertEquals(2, restored.backToPage)
+        assertEquals(2, restored.backTo?.page)
     }
 
     @Test
@@ -225,7 +232,7 @@ class ReaderViewModelTest {
         val viewModel = viewModel()
         collect(viewModel)
 
-        viewModel.onPageColourChange(PageColour.Sepia)
+        viewModel.readingActions.onPageColourChange(PageColour.Sepia)
 
         assertEquals(PageColour.Sepia, ready(viewModel).settings.pageColour)
     }
@@ -298,7 +305,7 @@ class ReaderViewModelTest {
         val viewModel = viewModel()
         collect(viewModel)
 
-        viewModel.onSelectVerse(VerseKey(2, 4))
+        viewModel.selector.select(VerseKey(2, 4))
 
         val selection = ready(viewModel).selection
         assertEquals(listOf(VerseKey(2, 4)), selection?.verses?.map(Verse::key))
@@ -310,13 +317,13 @@ class ReaderViewModelTest {
     fun selectingMoreExtendsTheRangeInEitherDirection() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.onSelectVerse(VerseKey(2, 4))
-        viewModel.onExtendSelection()
+        viewModel.selector.select(VerseKey(2, 4))
+        viewModel.selector.extend()
 
-        viewModel.onSelectVerse(VerseKey(2, 7))
+        viewModel.selector.select(VerseKey(2, 7))
         assertEquals((4..7).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
 
-        viewModel.onSelectVerse(VerseKey(2, 2))
+        viewModel.selector.select(VerseKey(2, 2))
         assertEquals((2..4).map { VerseKey(2, it) }, ready(viewModel).selection?.verses?.map(Verse::key))
         assertTrue(ready(viewModel).selection?.extending ?: false)
     }
@@ -325,10 +332,10 @@ class ReaderViewModelTest {
     fun aSelectionStaysInsideOneSurah() = runTest {
         val viewModel = viewModel()
         collect(viewModel)
-        viewModel.onSelectVerse(VerseKey(2, 7))
-        viewModel.onExtendSelection()
+        viewModel.selector.select(VerseKey(2, 7))
+        viewModel.selector.extend()
 
-        viewModel.onSelectVerse(VerseKey(3, 1))
+        viewModel.selector.select(VerseKey(3, 1))
 
         assertEquals(listOf(VerseKey(3, 1)), ready(viewModel).selection?.verses?.map(Verse::key))
     }
@@ -337,9 +344,9 @@ class ReaderViewModelTest {
     fun clearingTheSelectionBringsBackTheJumpHighlight() = runTest {
         val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
         collect(viewModel)
-        viewModel.onSelectVerse(VerseKey(2, 8))
+        viewModel.selector.select(VerseKey(2, 8))
 
-        viewModel.onClearSelection()
+        viewModel.selector.clear()
 
         assertNull(ready(viewModel).selection)
         assertEquals(setOf(VerseKey(2, 7)), ready(viewModel).highlights)
@@ -358,18 +365,197 @@ class ReaderViewModelTest {
         val viewModel = viewModel(quran = slow)
         collect(viewModel)
 
-        viewModel.onSelectVerse(VerseKey(2, 4))
-        viewModel.onClearSelection()
+        viewModel.selector.select(VerseKey(2, 4))
+        viewModel.selector.clear()
         loaded.complete(Unit)
 
         assertNull(ready(viewModel).selection)
+    }
+
+    @Test
+    fun switchingTheViewKeepsTheVerse() = runTest {
+        settings.current.value = ReadingSettings(view = ReadingView.Flowing)
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onVerseSettled(VerseKey(2, 6))
+
+        viewModel.readingActions.onViewChange(ReadingView.Mushaf)
+        assertEquals(4, ready(viewModel).page)
+        assertEquals(VerseKey(2, 5), ready(viewModel).shown)
+        viewModel.onPageSettled(4)
+
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        assertEquals(VerseKey(2, 6), ready(viewModel).anchor)
+        assertEquals(VerseKey(2, 6), ready(viewModel).shown)
+        assertEquals(VerseKey(2, 6), positions.saved.value)
+    }
+
+    @Test
+    fun scrollingViewsSaveTheTopVerse() = runTest {
+        settings.current.value = ReadingSettings(view = ReadingView.VerseByVerse)
+        positions.saved.value = VerseKey(2, 5)
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onVerseSettled(VerseKey(2, 6))
+
+        assertEquals(VerseKey(2, 6), positions.saved.value)
+        assertEquals(4, ready(viewModel).page)
+    }
+
+    @Test
+    fun aJumpInAScrollingViewLeavesTheSavedPositionOnItsPage() = runTest {
+        settings.current.value = ReadingSettings(view = ReadingView.Flowing)
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+        collect(viewModel)
+
+        viewModel.onVerseSettled(VerseKey(2, 8))
+        assertEquals(VerseKey(2, 1), positions.saved.value)
+
+        viewModel.onVerseSettled(VerseKey(2, 6))
+        assertEquals(VerseKey(2, 6), positions.saved.value)
+        assertEquals(VerseKey(2, 1), ready(viewModel).backTo?.key)
+    }
+
+    @Test
+    fun aRestoredReaderKeepsTheTopVerse() = runTest {
+        settings.current.value = ReadingSettings(view = ReadingView.Flowing)
+        val savedState = SavedStateHandle()
+        val first = viewModel(savedState = savedState)
+        collect(first)
+        first.onVerseSettled(VerseKey(2, 6))
+
+        assertEquals(VerseKey(2, 6), ready(viewModel(savedState = savedState)).anchor)
+    }
+
+    @Test
+    fun countsMushafPagesLeftInEveryView() = runTest {
+        ReadingView.entries.forEach { view ->
+            settings.current.value = ReadingSettings(view = view)
+            positions.saved.value = VerseKey(2, 4)
+
+            assertEquals(2, ready(viewModel()).surah.pagesLeft)
+        }
+    }
+
+    @Test
+    fun verseByVerseBringsTheTranslationInTheUiLanguage() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        assertTrue(ready(viewModel).translations.isEmpty())
+
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        assertEquals("en 1:2", ready(viewModel).translations[1]?.get(VerseKey(1, 2))?.text)
+
+        viewModel.onLanguageChange("ar")
+        assertEquals("ar 1:2", ready(viewModel).translations[1]?.get(VerseKey(1, 2))?.text)
+
+        viewModel.onVerseSettled(VerseKey(2, 7))
+        assertEquals("ar 2:7", ready(viewModel).translations[5]?.get(VerseKey(2, 7))?.text)
+    }
+
+    @Test
+    fun onlyVerseByVerseSelectsTheTranslationToo() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.selector.select(VerseKey(2, 4))
+        assertTrue(ready(viewModel).selection?.translations.orEmpty().isEmpty())
+
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.selector.select(VerseKey(2, 4))
+
+        assertEquals("en 2:4", ready(viewModel).selection?.translations?.get(VerseKey(2, 4))?.text)
+    }
+
+    @Test
+    fun leavingVerseByVerseLeavesItsTranslationsBehind() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        assertFalse(ready(viewModel).translations.isEmpty())
+
+        viewModel.readingActions.onViewChange(ReadingView.Flowing)
+
+        assertTrue(ready(viewModel).translations.isEmpty())
+    }
+
+    @Test
+    fun theLastViewTappedWins() = runTest {
+        val slow = object : TranslationRepository {
+            override suspend fun translations(first: VerseKey, last: VerseKey, language: String) =
+                FakeTranslationRepository().translations(first, last, language).also { delay(1_000) }
+        }
+        val viewModel = viewModel(translations = slow)
+        collect(viewModel)
+
+        viewModel.readingActions.onViewChange(ReadingView.VerseByVerse)
+        viewModel.readingActions.onViewChange(ReadingView.Mushaf)
+        advanceUntilIdle()
+
+        assertEquals(ReadingView.Mushaf, ready(viewModel).settings.view)
+    }
+
+    @Test
+    fun comingBackBeforeAPageLoadsKeepsThePosition() = runTest {
+        ReadingView.entries.forEach { view ->
+            settings.current.value = ReadingSettings(view = view)
+            positions.saved.value = VerseKey(2, 5)
+            val fake = quran()
+            val slow = object : QuranRepository by fake {
+                override suspend fun page(number: Int, edition: MushafEdition) =
+                    fake.page(number, edition).also { delay(1_000) }
+            }
+            val viewModel = viewModel(quran = slow)
+            collect(viewModel)
+            advanceUntilIdle()
+
+            if (view == ReadingView.Mushaf) {
+                viewModel.onPageSettled(20)
+                viewModel.onPageSettled(4)
+            } else {
+                viewModel.onVerseSettled(VerseKey(3, 15))
+                viewModel.onVerseSettled(VerseKey(2, 5))
+            }
+            advanceUntilIdle()
+
+            assertEquals(VerseKey(2, 5), positions.saved.value)
+            assertEquals(4, ready(viewModel).page)
+        }
+    }
+
+    @Test
+    fun savesTheTextSettings() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.readingActions.onTextSizeChange(44)
+        viewModel.readingActions.onLineSpacingChange(LineSpacing.Relaxed)
+        viewModel.readingActions.onPageNumbersChange(false)
+
+        val saved = ready(viewModel).settings
+        assertEquals(44, saved.textSize)
+        assertEquals(LineSpacing.Relaxed, saved.lineSpacing)
+        assertFalse(saved.pageNumbers)
     }
 
     private fun viewModel(
         route: ReaderRoute = ReaderRoute(),
         savedState: SavedStateHandle = SavedStateHandle(),
         quran: QuranRepository = quran(),
-    ) = ReaderViewModel(route, savedState, quran, positions, settings, bookmarks, recentPlaces, liveStates)
+        translations: TranslationRepository = FakeTranslationRepository(),
+    ) = ReaderViewModel(
+        route,
+        "en",
+        savedState,
+        quran,
+        translations,
+        positions,
+        settings,
+        bookmarks,
+        recentPlaces,
+        liveStates,
+    )
 
     private fun TestScope.collect(viewModel: ReaderViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }

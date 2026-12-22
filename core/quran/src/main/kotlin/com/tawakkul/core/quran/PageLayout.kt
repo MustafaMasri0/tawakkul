@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.Word
 
 enum class PageFit { FillHeight, FitWidth }
 
@@ -48,6 +49,15 @@ internal data class PageGeometry(
             val fontSize = minOf((width - 2 * margin) * FONT_PER_TEXT_WIDTH, lineHeight / MIN_LINE_PER_FONT)
             return PageGeometry(width, height, margin, top, lineHeight, fontSize)
         }
+
+        fun flowing(width: Float, fontSize: Float, lineSpacing: Float) = PageGeometry(
+            width = width,
+            height = 0f,
+            margin = 0f,
+            linesTop = 0f,
+            lineHeight = fontSize * lineSpacing,
+            fontSize = fontSize,
+        )
 
         fun scrolling(width: Float, top: Float, bottom: Float): PageGeometry {
             val margin = width * MARGIN_PER_WIDTH
@@ -122,24 +132,10 @@ internal fun layoutPage(
             is PageLine.Verses -> placeWords(line, row, geometry, fonts.page, measurer, density)
 
             is PageLine.SurahName -> listOf(
-                placeCentred(
-                    text = MadaniV1Fonts.surahNameGlyph(line.surah) + MadaniV1Fonts.SURAH_WORD_GLYPH,
-                    style = glyphStyle(fonts.surahNames, geometry.fontSize * SURAH_NAME_SCALE, density),
-                    row = row,
-                    geometry = geometry,
-                    measurer = measurer,
-                ),
+                placeSurahName(line.surah, row, geometry, fonts, measurer, density),
             )
 
-            is PageLine.Basmala -> listOf(
-                placeCentred(
-                    text = MadaniV1Fonts.BASMALA_GLYPHS,
-                    style = glyphStyle(fonts.basmala, geometry.fontSize * BASMALA_SCALE, density),
-                    row = row,
-                    geometry = geometry,
-                    measurer = measurer,
-                ),
-            )
+            is PageLine.Basmala -> listOf(placeBasmala(row, geometry, fonts, measurer, density))
         }
     }
     return PageLayout(geometry, glyphs, rowOf)
@@ -175,21 +171,58 @@ private fun placeWords(
     } else {
         geometry.margin + (geometry.textWidth + total) / 2
     }
-    val lineTop = geometry.lineTop(row)
     return line.words.zip(layouts) { word, layout ->
         val width = layout.size.width * scale
         val left = end - width
         end = left - gap
-        PlacedGlyph(
-            layout = layout,
-            topLeft = Offset(left, lineTop + (geometry.lineHeight - layout.size.height) / 2),
-            scaleX = scale,
-            verse = word.verse,
-            row = row,
-            isVerseEnd = word.isVerseEnd,
-        )
+        placeWord(word, layout, left, scale, row, geometry)
     }
 }
+
+internal fun placeWord(
+    word: Word,
+    layout: TextLayoutResult,
+    left: Float,
+    scale: Float,
+    row: Int,
+    geometry: PageGeometry,
+) = PlacedGlyph(
+    layout = layout,
+    topLeft = Offset(left, geometry.lineTop(row) + (geometry.lineHeight - layout.size.height) / 2),
+    scaleX = scale,
+    verse = word.verse,
+    row = row,
+    isVerseEnd = word.isVerseEnd,
+)
+
+internal fun placeSurahName(
+    surah: Int,
+    row: Int,
+    geometry: PageGeometry,
+    fonts: PageFonts,
+    measurer: TextMeasurer,
+    density: Density,
+) = placeCentred(
+    text = MadaniV1Fonts.surahNameGlyph(surah) + MadaniV1Fonts.SURAH_WORD_GLYPH,
+    style = glyphStyle(fonts.surahNames, geometry.fontSize * SURAH_NAME_SCALE, density),
+    row = row,
+    geometry = geometry,
+    measurer = measurer,
+)
+
+internal fun placeBasmala(
+    row: Int,
+    geometry: PageGeometry,
+    fonts: PageFonts,
+    measurer: TextMeasurer,
+    density: Density,
+) = placeCentred(
+    text = MadaniV1Fonts.BASMALA_GLYPHS,
+    style = glyphStyle(fonts.basmala, geometry.fontSize * BASMALA_SCALE, density),
+    row = row,
+    geometry = geometry,
+    measurer = measurer,
+)
 
 private fun placeCentred(
     text: String,
@@ -213,7 +246,7 @@ private fun placeCentred(
     )
 }
 
-private fun measure(measurer: TextMeasurer, text: String, style: TextStyle) = measurer.measure(
+internal fun measure(measurer: TextMeasurer, text: String, style: TextStyle) = measurer.measure(
     text = AnnotatedString(text),
     style = style,
     overflow = TextOverflow.Visible,

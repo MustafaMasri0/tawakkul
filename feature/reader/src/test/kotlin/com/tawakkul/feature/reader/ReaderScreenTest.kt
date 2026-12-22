@@ -77,15 +77,15 @@ class ReaderScreenTest {
 
     @Test
     fun offersTheWayBackAfterAJump() {
-        var back: Int? = null
-        val state = realReaderState(42).copy(backToPage = 7)
+        var back = false
+        val state = realReaderState(42).copy(backTo = verseOn(7, VerseKey(2, 38)))
         compose.setContent {
-            ReaderScreen(state = state, actions = ReaderActions(onBackToPageShown = { back = 7 }))
+            ReaderScreen(state = state, actions = ReaderActions(onBackShown = { back = true }))
         }
 
         compose.onNodeWithText("Back to page 7").performClick()
 
-        assertEquals(7, back)
+        assertTrue(back)
     }
 
     @Test

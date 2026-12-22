@@ -63,16 +63,9 @@ fun MushafPage(
     interaction: PageInteraction? = null,
 ) {
     val colors = TawakkulTheme.pageColors
-    val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
-    val fonts = remember(content.number) {
-        PageFonts(
-            page = MadaniV1Fonts.pageFontFamily(content.number, context.assets),
-            surahNames = MadaniV1Fonts.surahNamesFontFamily(context.assets),
-            basmala = MadaniV1Fonts.basmalaFontFamily(context.assets),
-        )
-    }
+    val fonts = rememberPageFonts(content.number)
     BoxWithConstraints(modifier.background(colors.paper)) {
         val width = constraints.maxWidth.toFloat()
         val topPx = with(density) { top.toPx() }
@@ -96,8 +89,20 @@ fun MushafPage(
                 drawGlyphs(layout, colors.ink)
             }
             PageDecorations(content, layout, colors)
-            VerseSemantics(content, layout, interaction?.verseActions.orEmpty())
+            VerseSemantics(content, content.page.verses, layout, interaction?.verseActions.orEmpty())
         }
+    }
+}
+
+@Composable
+internal fun rememberPageFonts(page: Int): PageFonts {
+    val assets = LocalContext.current.assets
+    return remember(page) {
+        PageFonts(
+            page = MadaniV1Fonts.pageFontFamily(page, assets),
+            surahNames = MadaniV1Fonts.surahNamesFontFamily(assets),
+            basmala = MadaniV1Fonts.basmalaFontFamily(assets),
+        )
     }
 }
 
@@ -183,7 +188,7 @@ private fun MarginMarkers(content: MushafPageContent, layout: PageLayout, style:
 }
 
 @Composable
-private fun Modifier.pageGestures(layout: PageLayout, interaction: PageInteraction?): Modifier {
+internal fun Modifier.pageGestures(layout: PageLayout, interaction: PageInteraction?): Modifier {
     if (interaction == null) return this
     val haptics = LocalHapticFeedback.current
     val current by rememberUpdatedState(interaction)
@@ -208,9 +213,13 @@ private fun Modifier.pageGestures(layout: PageLayout, interaction: PageInteracti
 }
 
 @Composable
-private fun VerseSemantics(content: MushafPageContent, layout: PageLayout, actions: List<VerseAccessibilityAction>) {
+internal fun VerseSemantics(
+    content: MushafPageContent,
+    verses: List<VerseKey>,
+    layout: PageLayout,
+    actions: List<VerseAccessibilityAction>,
+) {
     val density = LocalDensity.current
-    val verses = content.page.verses
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         verses.forEachIndexed { index, verse ->
             val bounds = layout.verseBounds(verse) ?: return@forEachIndexed

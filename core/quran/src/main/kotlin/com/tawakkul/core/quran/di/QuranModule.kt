@@ -2,8 +2,10 @@ package com.tawakkul.core.quran.di
 
 import com.tawakkul.core.quran.OfflineQuranRepository
 import com.tawakkul.core.quran.OfflineQuranSearchRepository
+import com.tawakkul.core.quran.OfflineTranslationRepository
 import com.tawakkul.core.quran.QuranRepository
 import com.tawakkul.core.quran.QuranSearchRepository
+import com.tawakkul.core.quran.TranslationRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -14,6 +16,9 @@ import dagger.hilt.components.SingletonComponent
 internal interface QuranModule {
     @Binds
     fun quranRepository(repository: OfflineQuranRepository): QuranRepository
+
+    @Binds
+    fun translationRepository(repository: OfflineTranslationRepository): TranslationRepository
 
     @Binds
     fun quranSearchRepository(repository: OfflineQuranSearchRepository): QuranSearchRepository

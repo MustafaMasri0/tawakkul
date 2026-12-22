@@ -1,0 +1,91 @@
+package com.tawakkul.core.quran
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.VerseKey
+
+@Composable
+fun FlowingPageText(
+    content: MushafPageContent,
+    style: QuranTextStyle,
+    onPosition: (FlowPositions) -> Unit,
+    modifier: Modifier = Modifier,
+    highlights: Set<VerseKey> = emptySet(),
+    interaction: PageInteraction? = null,
+) {
+    val blocks = remember(content.page) { content.page.flowBlocks() }
+    val position by rememberUpdatedState(onPosition)
+    FlowBox(blocks, content.number, style, justified = true, modifier) { layout ->
+        LaunchedEffect(layout) { position(FlowPositions(content.number, layout)) }
+        FlowGlyphs(layout, highlights, Modifier.pageGestures(layout, interaction))
+        VerseSemantics(content, content.page.verses, layout, interaction?.verseActions.orEmpty())
+    }
+}
+
+@Composable
+fun VerseText(
+    content: MushafPageContent,
+    verse: VerseKey,
+    style: QuranTextStyle,
+    modifier: Modifier = Modifier,
+    interaction: PageInteraction? = null,
+) {
+    val blocks = remember(content.page, verse) { listOf(content.page.verseBlock(verse)) }
+    FlowBox(blocks, content.number, style, justified = false, modifier) { layout ->
+        FlowGlyphs(layout, emptySet(), Modifier.pageGestures(layout, interaction))
+        VerseSemantics(content, listOf(verse), layout, interaction?.verseActions.orEmpty())
+    }
+}
+
+@Composable
+fun SurahHeading(surah: Int, page: Int, style: QuranTextStyle, modifier: Modifier = Modifier) {
+    val blocks = remember(surah) {
+        listOfNotNull(FlowBlock.SurahName(surah), FlowBlock.Basmala.takeIf { surah !in SurahsWithoutBasmalaLine })
+    }
+    FlowBox(blocks, page, style, justified = false, modifier) { layout -> FlowGlyphs(layout, emptySet()) }
+}
+
+@Composable
+private fun FlowBox(
+    blocks: List<FlowBlock>,
+    page: Int,
+    style: QuranTextStyle,
+    justified: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable (PageLayout) -> Unit,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val fonts = rememberPageFonts(page)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth.toFloat()
+        val layout = remember(blocks, width, style, fonts, density) {
+            val geometry = PageGeometry.flowing(width, with(density) { style.size.toPx() }, style.lineSpacing)
+            layoutFlow(blocks, geometry, justified, fonts, measurer, density)
+        }
+        Box(Modifier.fillMaxWidth().height(with(density) { layout.geometry.height.toDp() })) { content(layout) }
+    }
+}
+
+@Composable
+private fun FlowGlyphs(layout: PageLayout, highlights: Set<VerseKey>, modifier: Modifier = Modifier) {
+    val colors = TawakkulTheme.pageColors
+    Canvas(modifier.fillMaxWidth().height(with(LocalDensity.current) { layout.geometry.height.toDp() })) {
+        if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
+        drawGlyphs(layout, colors.ink)
+    }
+}
+
+private val SurahsWithoutBasmalaLine = setOf(1, 9)

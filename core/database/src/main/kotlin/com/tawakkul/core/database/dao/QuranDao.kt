@@ -26,6 +26,9 @@ interface QuranDao {
     @Query("SELECT * FROM verse WHERE surah = :surah AND ayah = :ayah")
     suspend fun verse(surah: Int, ayah: Int): VerseEntity?
 
+    @Query("SELECT * FROM verse WHERE id BETWEEN :first AND :last ORDER BY id")
+    suspend fun verses(first: Int, last: Int): List<VerseEntity>
+
     @Query("SELECT * FROM verse WHERE page = :page ORDER BY id")
     suspend fun pageVerses(page: Int): List<VerseEntity>
 

@@ -24,4 +24,19 @@
     <dimen name="reader_verse_action_gap">8dp</dimen>
     <dimen name="reader_selection_label_width">200dp</dimen>
     <dimen name="reader_selection_label_padding">8dp</dimen>
+    <dimen name="reader_sheet_section_gap">20dp</dimen>
+    <dimen name="reader_sheet_label_gap">8dp</dimen>
+    <dimen name="reader_swatch_size">48dp</dimen>
+    <dimen name="reader_swatch_selected">3dp</dimen>
+    <dimen name="reader_swatch_outline">1dp</dimen>
+    <dimen name="reader_scroll_bottom">116dp</dimen>
+    <dimen name="reader_flow_margin">20dp</dimen>
+    <dimen name="reader_flow_placeholder">720dp</dimen>
+    <dimen name="reader_rule_gap">12dp</dimen>
+    <dimen name="reader_verse_margin">8dp</dimen>
+    <dimen name="reader_verse_inset">12dp</dimen>
+    <dimen name="reader_group_padding">4dp</dimen>
+    <dimen name="reader_verse_gap">8dp</dimen>
+    <dimen name="reader_verse_bottom">16dp</dimen>
+    <dimen name="reader_verse_placeholder">160dp</dimen>
 </resources>
