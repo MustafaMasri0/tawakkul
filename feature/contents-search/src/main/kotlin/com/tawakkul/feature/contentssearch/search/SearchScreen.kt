@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
@@ -353,9 +354,9 @@ private fun LazyListScope.missingVerse(missing: MissingVerse, surahs: List<Surah
                 R.plurals.contentssearch_surah_has_verses,
                 missing.surah.verseCount,
                 surahName(missing.surah),
-                missing.surah.verseCount,
+                localizedNumber(missing.surah.verseCount),
             ),
-            body = stringResource(R.string.contentssearch_no_such_verse, missing.ayah),
+            body = stringResource(R.string.contentssearch_no_such_verse, localizedNumber(missing.ayah)),
         )
     }
     itemsIndexed(missing.suggestions, key = { index, _ -> "$MISSING_KEY$index" }) { index, row ->

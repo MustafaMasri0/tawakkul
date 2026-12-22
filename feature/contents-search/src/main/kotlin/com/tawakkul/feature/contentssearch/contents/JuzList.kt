@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.Surah
@@ -115,7 +116,7 @@ private fun JuzRow(
 ) {
     val toggleLabel = stringResource(
         if (expanded) R.string.contentssearch_hide_quarters else R.string.contentssearch_show_quarters,
-        juz.number,
+        localizedNumber(juz.number),
     )
     val state = stringResource(if (expanded) R.string.contentssearch_expanded else R.string.contentssearch_collapsed)
     SegmentedListItem(
@@ -143,16 +144,18 @@ private fun JuzRow(
         },
         supportingContent = { Text(start) },
     ) {
-        Text(stringResource(R.string.contentssearch_juz_number, juz.number))
+        Text(stringResource(R.string.contentssearch_juz_number, localizedNumber(juz.number)))
     }
 }
 
 @Composable
 @ReadOnlyComposable
-private fun verseLabel(surahs: List<Surah>, verse: VerseKey, page: Int): String =
-    stringResource(R.string.contentssearch_from_verse, surahName(surahs[verse.surah - 1]), verse.ayah) +
+private fun verseLabel(surahs: List<Surah>, verse: VerseKey, page: Int): String {
+    val surah = surahName(surahs[verse.surah - 1])
+    return stringResource(R.string.contentssearch_from_verse, surah, localizedNumber(verse.ayah)) +
         stringResource(R.string.contentssearch_separator) +
-        stringResource(R.string.contentssearch_page_number, page)
+        stringResource(R.string.contentssearch_page_number, localizedNumber(page))
+}
 
 @Composable
 @ReadOnlyComposable
@@ -163,7 +166,7 @@ private fun quarterLabel(quarter: HizbQuarter): String = stringResource(
         2 -> R.string.contentssearch_hizb_half
         else -> R.string.contentssearch_hizb_three_quarters
     },
-    quarter.hizb,
+    localizedNumber(quarter.hizb),
 )
 
 private const val HALF_TURN = 180f

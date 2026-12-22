@@ -25,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import com.tawakkul.core.designsystem.component.localizedDigits
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.quran.surahName
@@ -68,7 +70,7 @@ private fun SavedRow(
     modifier: Modifier = Modifier,
 ) {
     val name = surahName(surah)
-    val verse = stringResource(R.string.contentssearch_verse, name, place.verse.ayah)
+    val verse = stringResource(R.string.contentssearch_verse, name, localizedNumber(place.verse.ayah))
     val page = place.kind == BookmarkKind.Page
     SegmentedListItem(
         onClick = onClick,
@@ -88,23 +90,29 @@ private fun SavedRow(
                 if (page) {
                     stringResource(R.string.contentssearch_saved_page_details, verse)
                 } else {
-                    stringResource(R.string.contentssearch_saved_verse_details, place.page, place.juz)
+                    stringResource(
+                        R.string.contentssearch_saved_verse_details,
+                        localizedNumber(place.page),
+                        localizedNumber(place.juz),
+                    )
                 },
             )
         },
         trailingContent = {
             Text(
-                text = DateUtils.getRelativeTimeSpanString(
-                    place.created.toEpochMilli(),
-                    now,
-                    DateUtils.DAY_IN_MILLIS,
-                    DateUtils.FORMAT_ABBREV_RELATIVE,
-                ).toString(),
+                text = localizedDigits(
+                    DateUtils.getRelativeTimeSpanString(
+                        place.created.toEpochMilli(),
+                        now,
+                        DateUtils.DAY_IN_MILLIS,
+                        DateUtils.FORMAT_ABBREV_RELATIVE,
+                    ).toString(),
+                ),
                 style = MaterialTheme.typography.labelMedium,
             )
         },
     ) {
-        Text(if (page) stringResource(R.string.contentssearch_page_title, place.page) else verse)
+        Text(if (page) stringResource(R.string.contentssearch_page_title, localizedNumber(place.page)) else verse)
     }
 }
 

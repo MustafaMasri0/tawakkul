@@ -19,6 +19,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.tawakkul.core.designsystem.component.isArabicUi
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.feature.contentssearch.R
@@ -87,8 +88,8 @@ private fun SurahFacts(surah: Surah, withMeaning: Boolean, modifier: Modifier = 
                 Revelation.Medinan -> R.string.contentssearch_medinan
             },
         ),
-        pluralStringResource(R.plurals.contentssearch_verses, surah.verseCount, surah.verseCount),
-        stringResource(R.string.contentssearch_page_number, surah.firstPage),
+        pluralStringResource(R.plurals.contentssearch_verses, surah.verseCount, localizedNumber(surah.verseCount)),
+        stringResource(R.string.contentssearch_page_number, localizedNumber(surah.firstPage)),
     ).joinToString(separator)
     Column(modifier) {
         if (withMeaning) Text(surah.meaning)
@@ -101,7 +102,7 @@ private fun ReadingNow(reading: ReadingPlace, modifier: Modifier = Modifier) {
     val left = if (reading.pagesLeft == 0) {
         stringResource(R.string.contentssearch_last_page)
     } else {
-        pluralStringResource(R.plurals.contentssearch_pages_left, reading.pagesLeft, reading.pagesLeft)
+        pluralStringResource(R.plurals.contentssearch_pages_left, reading.pagesLeft, localizedNumber(reading.pagesLeft))
     }
     Column(modifier) {
         Text(

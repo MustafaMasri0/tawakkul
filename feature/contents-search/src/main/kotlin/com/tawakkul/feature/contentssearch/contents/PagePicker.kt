@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.PageSummary
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseRange
@@ -48,7 +49,7 @@ internal fun PagePicker(
 ) {
     val padding = dimensionResource(R.dimen.contentssearch_card_padding)
     val spacing = dimensionResource(R.dimen.contentssearch_section_spacing)
-    val pageText = stringResource(R.string.contentssearch_number, page)
+    val pageText = localizedNumber(page)
     val sliderState = rememberSliderState(value = page.toFloat(), trackRange = 1f..pageCount.toFloat())
     LaunchedEffect(page) { sliderState.value = page.toFloat() }
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -77,7 +78,7 @@ internal fun PagePicker(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = summary != null,
                 ) {
-                    Text(stringResource(R.string.contentssearch_go_to_page, page))
+                    Text(stringResource(R.string.contentssearch_go_to_page, localizedNumber(page)))
                 }
             }
         }
@@ -105,7 +106,7 @@ private fun PageStepper(
                 style = MaterialTheme.typography.displayMedium,
             )
             Text(
-                text = stringResource(R.string.contentssearch_page_of, pageCount),
+                text = stringResource(R.string.contentssearch_page_of, localizedNumber(pageCount)),
                 modifier = Modifier.padding(start = spacing),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -135,7 +136,7 @@ private fun PagePreview(summary: PageSummary?, surahs: List<Surah>, modifier: Mo
             )
         },
         supportingContent = summary?.let {
-            { Text(stringResource(R.string.contentssearch_juz_number, it.juz)) }
+            { Text(stringResource(R.string.contentssearch_juz_number, localizedNumber(it.juz))) }
         },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -153,7 +154,12 @@ private fun pageContents(summary: PageSummary, surahs: List<Surah>): String {
 @Composable
 @ReadOnlyComposable
 private fun verseRange(range: VerseRange, surahName: String): String = if (range.firstAyah == range.lastAyah) {
-    stringResource(R.string.contentssearch_verse, surahName, range.firstAyah)
+    stringResource(R.string.contentssearch_verse, surahName, localizedNumber(range.firstAyah))
 } else {
-    stringResource(R.string.contentssearch_verse_range, surahName, range.firstAyah, range.lastAyah)
+    stringResource(
+        R.string.contentssearch_verse_range,
+        surahName,
+        localizedNumber(range.firstAyah),
+        localizedNumber(range.lastAyah),
+    )
 }

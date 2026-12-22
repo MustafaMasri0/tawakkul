@@ -25,7 +25,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Elevation is tonal. No shadows on cards, bars, sheets or dialogs; only a soft one on a dragged item (level 1) and menus (level 2).
 - Every chip is fully rounded, borderless and flat: unselected `surfaceContainerHigh`, selected `secondaryContainer`.
 - Switches between options use the borderless connected button group, never the outlined segmented button.
-- The 8-point star means completion only. Surah and juz numbers sit in the 8-lobe cookie shape, not a circle.
+- The 8-point star means completion only. Surah and juz numbers sit in the 9-sided cookie shape, not a circle.
 
 ### Text
 

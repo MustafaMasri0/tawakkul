@@ -1,5 +1,6 @@
 package com.tawakkul.core.database
 
+import android.content.Context
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,15 +20,18 @@ class UserDatabaseMigrationTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), UserDatabase::class.java)
 
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val databasePath = context.getDatabasePath(UserDatabase.FILE_NAME).absolutePath
+
     @Test
     fun keepsTheReadingPositionWhenBookmarksArrive() = runTest {
-        helper.createDatabase(UserDatabase.FILE_NAME, 1).use { db ->
+        helper.createDatabase(databasePath, 1).use { db ->
             db.execSQL("INSERT INTO reading_position (edition, surah, ayah) VALUES (1, 2, 255)")
         }
 
-        helper.runMigrationsAndValidate(UserDatabase.FILE_NAME, 2, true, AddBookmarks).close()
+        helper.runMigrationsAndValidate(databasePath, 2, true, AddBookmarks).close()
 
-        val database = userDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
+        val database = userDatabaseBuilder(context).build()
         val position = database.readingPositionDao().observe(1).first()
         database.bookmarkDao().insert(BookmarkEntity(1, 2, 255, "Verse", 10))
         val bookmarks = database.bookmarkDao().observe(1).first()
@@ -39,14 +43,14 @@ class UserDatabaseMigrationTest {
 
     @Test
     fun keepsBookmarksAndThePositionWhenRecentPlacesArrive() = runTest {
-        helper.createDatabase(UserDatabase.FILE_NAME, 2).use { db ->
+        helper.createDatabase(databasePath, 2).use { db ->
             db.execSQL("INSERT INTO reading_position (edition, surah, ayah) VALUES (1, 2, 255)")
             db.execSQL("INSERT INTO bookmark (edition, surah, ayah, kind, created_at) VALUES (1, 18, 10, 'Verse', 7)")
         }
 
-        helper.runMigrationsAndValidate(UserDatabase.FILE_NAME, 3, true, *UserDatabase.MIGRATIONS).close()
+        helper.runMigrationsAndValidate(databasePath, 3, true, *UserDatabase.MIGRATIONS).close()
 
-        val database = userDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
+        val database = userDatabaseBuilder(context).build()
         val position = database.readingPositionDao().observe(1).first()
         val bookmarks = database.bookmarkDao().observe(1).first()
         database.recentPlaceDao().add(RecentPlaceEntity(1, 2, 255, leftAt = 10), keep = 5)
