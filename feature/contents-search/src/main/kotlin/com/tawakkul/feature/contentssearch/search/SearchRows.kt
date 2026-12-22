@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import com.tawakkul.core.model.Surah
@@ -104,7 +105,9 @@ internal fun MatchedVerse(match: VerseMatch, modifier: Modifier = Modifier) {
     val page = match.verse.page
     val family = remember(page) { MadaniV1Fonts.pageFontFamily(page, context.assets) }
     val density = LocalDensity.current
-    val fontSize = with(density) { dimensionResource(R.dimen.contentssearch_verse_text_size).toSp() }
+    val fontSize = with(density) {
+        (dimensionResource(R.dimen.contentssearch_verse_text_size) * MadaniV1Fonts.textScale(page)).toSp()
+    }
     val lineHeight = with(density) { dimensionResource(R.dimen.contentssearch_verse_line_height).toSp() }
     val tint = MaterialTheme.colorScheme.primary
     val text = remember(match, tint) {
@@ -126,6 +129,7 @@ internal fun MatchedVerse(match: VerseMatch, modifier: Modifier = Modifier) {
                 fontFamily = family,
                 fontSize = fontSize,
                 lineHeight = lineHeight,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
             ),
         )
     }

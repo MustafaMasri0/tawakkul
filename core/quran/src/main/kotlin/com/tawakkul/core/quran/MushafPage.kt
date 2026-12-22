@@ -102,6 +102,7 @@ internal fun rememberPageFonts(page: Int): PageFonts {
     return remember(page) {
         PageFonts(
             page = MadaniV1Fonts.pageFontFamily(page, assets),
+            textScale = MadaniV1Fonts.textScale(page),
             surahNames = MadaniV1Fonts.surahNamesFontFamily(assets),
             basmala = MadaniV1Fonts.basmalaFontFamily(assets),
         )

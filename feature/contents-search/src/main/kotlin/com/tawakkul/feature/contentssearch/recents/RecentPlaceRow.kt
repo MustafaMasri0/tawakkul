@@ -52,12 +52,17 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
     val container = if (continues) colors.primaryContainer else colors.surfaceContainer
     val content = contentColorFor(container)
     val icon = if (continues) R.drawable.contentssearch_ic_auto_stories else R.drawable.contentssearch_ic_history
-    val left = DateUtils.getRelativeTimeSpanString(
-        place.left.toEpochMilli(),
-        now,
-        DateUtils.MINUTE_IN_MILLIS,
-        DateUtils.FORMAT_ABBREV_RELATIVE,
-    ).toString()
+    val left = place.left.toEpochMilli()
+    val leftText = if (now - left < DateUtils.MINUTE_IN_MILLIS) {
+        stringResource(R.string.contentssearch_just_now)
+    } else {
+        DateUtils.getRelativeTimeSpanString(
+            left,
+            now,
+            DateUtils.MINUTE_IN_MILLIS,
+            DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString()
+    }
     Card(
         onClick = onClick,
         modifier = modifier,
@@ -77,7 +82,7 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
             supportingContent = {
                 Text(
                     stringResource(R.string.contentssearch_page_and_juz, place.page, place.juz) +
-                        stringResource(R.string.contentssearch_separator) + left,
+                        stringResource(R.string.contentssearch_separator) + leftText,
                 )
             },
             colors = ListItemDefaults.colors(

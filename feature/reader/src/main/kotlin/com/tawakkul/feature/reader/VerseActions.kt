@@ -1,5 +1,7 @@
 package com.tawakkul.feature.reader
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -21,12 +24,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -128,7 +135,17 @@ internal data class VerseActions(
 private fun BookmarkAction(bookmarked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val label = if (bookmarked) R.string.reader_action_bookmarked else R.string.reader_action_bookmark
     val icon = if (bookmarked) R.drawable.reader_ic_bookmark_added else R.drawable.reader_ic_bookmark_add
-    SheetAction(label = stringResource(label), modifier = modifier) {
+    val interactions = remember { MutableInteractionSource() }
+    SheetAction(
+        label = stringResource(label),
+        modifier = modifier.toggleable(
+            value = bookmarked,
+            interactionSource = interactions,
+            indication = null,
+            role = Role.Checkbox,
+            onValueChange = { onToggle() },
+        ),
+    ) { buttonModifier ->
         FilledIconToggleButton(
             checked = bookmarked,
             onCheckedChange = { onToggle() },
@@ -138,7 +155,8 @@ private fun BookmarkAction(bookmarked: Boolean, onToggle: () -> Unit, modifier: 
                 checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
-            modifier = Modifier.size(dimensionResource(R.dimen.reader_verse_action_size)),
+            interactionSource = interactions,
+            modifier = buttonModifier,
         ) {
             Icon(painter = painterResource(icon), contentDescription = null)
         }
@@ -147,14 +165,24 @@ private fun BookmarkAction(bookmarked: Boolean, onToggle: () -> Unit, modifier: 
 
 @Composable
 private fun SheetButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    SheetAction(label = stringResource(label), modifier = modifier) {
+    val interactions = remember { MutableInteractionSource() }
+    SheetAction(
+        label = stringResource(label),
+        modifier = modifier.clickable(
+            interactionSource = interactions,
+            indication = null,
+            role = Role.Button,
+            onClick = onClick,
+        ),
+    ) { buttonModifier ->
         FilledIconButton(
             onClick = onClick,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-            modifier = Modifier.size(dimensionResource(R.dimen.reader_verse_action_size)),
+            interactionSource = interactions,
+            modifier = buttonModifier,
         ) {
             Icon(painter = painterResource(icon), contentDescription = null)
         }
@@ -162,13 +190,18 @@ private fun SheetButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun SheetAction(label: String, modifier: Modifier = Modifier, button: @Composable () -> Unit) {
+private fun SheetAction(label: String, modifier: Modifier = Modifier, button: @Composable (Modifier) -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_verse_action_gap)),
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier,
     ) {
-        button()
+        button(
+            Modifier
+                .size(dimensionResource(R.dimen.reader_verse_action_size))
+                .focusProperties { canFocus = false }
+                .clearAndSetSemantics {},
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,

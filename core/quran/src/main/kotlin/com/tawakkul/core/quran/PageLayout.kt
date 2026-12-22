@@ -20,7 +20,12 @@ import com.tawakkul.core.model.Word
 
 enum class PageFit { FillHeight, FitWidth }
 
-internal data class PageFonts(val page: FontFamily, val surahNames: FontFamily, val basmala: FontFamily)
+internal data class PageFonts(
+    val page: FontFamily,
+    val surahNames: FontFamily,
+    val basmala: FontFamily,
+    val textScale: Float = 1f,
+)
 
 internal data class PageGeometry(
     val width: Float,

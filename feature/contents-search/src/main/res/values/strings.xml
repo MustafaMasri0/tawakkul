@@ -45,4 +45,5 @@
     <string name="contentssearch_saved_empty_title">Nothing saved yet</string>
     <string name="contentssearch_saved_empty_body">Bookmarks you add show up here. To add one, long-press a verse in the reader, or tap the bookmark in the toolbar.</string>
     <string name="contentssearch_back_to_reading">Back to reading</string>
+    <string name="contentssearch_just_now">Just now</string>
 </resources>

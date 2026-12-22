@@ -85,7 +85,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
                 onExtendSelection = viewModel.selector::extend,
                 onClearSelection = viewModel.selector::clear,
                 onOpenContents = { shown, position -> navigator.navigate(ContentsRoute(shown, position)) },
-                onOpenSearch = { navigator.navigate(SearchRoute) },
+                onOpenSearch = { navigator.navigate(SearchRoute()) },
                 onOpenHub = { navigator.navigate(HubRoute) },
                 onOpen = navigator::navigate,
             ),

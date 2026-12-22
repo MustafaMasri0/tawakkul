@@ -166,6 +166,21 @@ class ReaderScreenTest {
     }
 
     @Test
+    fun theWordUnderASheetIconWorksToo() {
+        var bookmarked: VerseKey? = null
+        val state = realReaderState(42).copy(selection = realSelection(VerseKey(2, 255)))
+        compose.setContent {
+            ReaderScreen(state = state, actions = ReaderActions(onToggleVerseBookmark = { bookmarked = it }))
+        }
+
+        compose.onNodeWithText("Bookmark", useUnmergedTree = true).performTouchInput { click(center) }
+        assertEquals(VerseKey(2, 255), bookmarked)
+        compose.onNodeWithText("Copy", useUnmergedTree = true).performTouchInput { click(center) }
+
+        assertTrue(clipboard().endsWith("[Al-Baqarah 2:255]"))
+    }
+
+    @Test
     fun severalSelectedVersesCopyAsOneBlock() {
         val selection = realSelection(VerseKey(2, 255), VerseKey(2, 256), VerseKey(2, 257), extending = true)
         compose.setContent {

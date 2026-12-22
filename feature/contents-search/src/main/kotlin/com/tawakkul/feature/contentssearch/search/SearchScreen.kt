@@ -39,12 +39,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -111,6 +115,11 @@ internal fun SearchScreen(
     LaunchedEffect(fieldState) {
         snapshotFlow { fieldState.text.toString() }.collect { currentQueryChange(it) }
     }
+    var takesFocus by rememberSaveable { mutableStateOf(true) }
+    fun <T> leaving(open: (T) -> Unit): (T) -> Unit = {
+        takesFocus = false
+        open(it)
+    }
     val margin = dimensionResource(R.dimen.contentssearch_screen_margin)
     val insets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout)
     val sideInsets = insets.only(WindowInsetsSides.Horizontal)
@@ -120,7 +129,12 @@ internal fun SearchScreen(
         topBar = {
             SearchField(
                 state = fieldState,
-                onSearch = onSearch,
+                takesFocus = takesFocus,
+                onFocus = { takesFocus = true },
+                onSearch = {
+                    takesFocus = false
+                    onSearch()
+                },
                 onBack = onBack,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,7 +152,7 @@ internal fun SearchScreen(
                 onSearch = fieldState::setTextAndPlaceCursorAtEnd,
                 onRemove = onRemoveRecent,
                 onClear = onClearRecents,
-                onOpenPlace = onOpenPlace,
+                onOpenPlace = leaving(onOpenPlace),
                 contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomPadding),
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(sideInsets).imePadding(),
             )
@@ -147,7 +161,7 @@ internal fun SearchScreen(
                 uiState = uiState,
                 onScopeChange = onScopeChange,
                 onLoadMore = onLoadMore,
-                onJump = onJump,
+                onJump = leaving(onJump),
                 contentPadding = PaddingValues(bottom = bottomPadding),
                 modifier = Modifier
                     .fillMaxSize()
@@ -231,12 +245,14 @@ private fun ResultsList(
 @Composable
 private fun SearchField(
     state: TextFieldState,
+    takesFocus: Boolean,
+    onFocus: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    LaunchedEffect(focusRequester) { if (takesFocus) focusRequester.requestFocus() }
     val label = stringResource(R.string.contentssearch_search_label)
     Surface(
         modifier = modifier,
@@ -250,6 +266,7 @@ private fun SearchField(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
+                .onFocusChanged { if (it.isFocused) onFocus() }
                 .semantics { contentDescription = label },
             placeholder = {
                 Text(
