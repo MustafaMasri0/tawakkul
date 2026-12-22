@@ -22,6 +22,7 @@ data class SearchUiState(
     val translationName: String = "",
     val recentSearches: List<String> = emptyList(),
     val recentPlaces: List<RecentPlaceCard> = emptyList(),
+    val resultToOpen: ReaderRoute? = null,
 ) {
     val showsRecents: Boolean get() = query.isBlank() && searchedFor.isBlank()
 
