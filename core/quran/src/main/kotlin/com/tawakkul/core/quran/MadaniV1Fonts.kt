@@ -9,6 +9,7 @@ object MadaniV1Fonts {
     private const val DIRECTORY = "fonts/madani_v1"
     private const val SURAH_GLYPH_BASE = 0xE000
     private const val PAGE_DIGITS = 3
+    private const val OPENING_PAGES_SCALE = 4f / 3
 
     const val SURAH_WORD_GLYPH = "\uE000"
     const val BASMALA_GLYPHS = "#\"!"
@@ -24,6 +25,8 @@ object MadaniV1Fonts {
     fun surahNameGlyph(surah: Int): String = String(Character.toChars(SURAH_GLYPH_BASE + surah))
 
     fun pageFontFamily(page: Int, assets: AssetManager): FontFamily = FontFamily(Font(pageFontPath(page), assets))
+
+    fun textScale(page: Int): Float = if (page <= 2) OPENING_PAGES_SCALE else 1f
 
     fun surahNamesFontFamily(assets: AssetManager): FontFamily = FontFamily(Font(SURAH_NAMES_FONT_PATH, assets))
 

@@ -104,7 +104,9 @@ internal fun MatchedVerse(match: VerseMatch, modifier: Modifier = Modifier) {
     val page = match.verse.page
     val family = remember(page) { MadaniV1Fonts.pageFontFamily(page, context.assets) }
     val density = LocalDensity.current
-    val fontSize = with(density) { dimensionResource(R.dimen.contentssearch_verse_text_size).toSp() }
+    val fontSize = with(density) {
+        (dimensionResource(R.dimen.contentssearch_verse_text_size) * MadaniV1Fonts.textScale(page)).toSp()
+    }
     val lineHeight = with(density) { dimensionResource(R.dimen.contentssearch_verse_line_height).toSp() }
     val tint = MaterialTheme.colorScheme.primary
     val text = remember(match, tint) {

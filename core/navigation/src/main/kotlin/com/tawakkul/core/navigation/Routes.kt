@@ -11,7 +11,7 @@ data class ReaderRoute(val verse: VerseKey? = null, val highlight: Boolean = fal
 data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : NavKey
 
 @Serializable
-data object SearchRoute : NavKey
+data class SearchRoute(val opening: String = "") : NavKey
 
 @Serializable
 data object HubRoute : NavKey

@@ -53,4 +53,5 @@
     <string name="contentssearch_saved_empty_title">لا شيء محفوظ بعد</string>
     <string name="contentssearch_saved_empty_body">تظهر هنا العلامات التي تحفظها. لإضافة علامة، اضغط مطولًا على آية في المصحف، أو المس زر الحفظ في شريط الأدوات.</string>
     <string name="contentssearch_back_to_reading">العودة إلى القراءة</string>
+    <string name="contentssearch_just_now">الآن</string>
 </resources>

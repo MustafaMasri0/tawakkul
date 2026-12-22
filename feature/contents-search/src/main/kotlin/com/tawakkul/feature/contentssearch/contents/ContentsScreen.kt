@@ -77,7 +77,7 @@ internal fun ContentsScreen(
         val margin = dimensionResource(R.dimen.contentssearch_screen_margin)
         val sectionSpacing = dimensionResource(R.dimen.contentssearch_section_spacing)
         Column(Modifier.fillMaxSize().padding(padding)) {
-            ContentsSearchBar(onClick = { onJump(SearchRoute) }, modifier = Modifier.padding(horizontal = margin))
+            ContentsSearchBar(onClick = { onJump(SearchRoute()) }, modifier = Modifier.padding(horizontal = margin))
             if (uiState.recentPlaces.isNotEmpty()) {
                 RecentPlaceRow(
                     places = uiState.recentPlaces,

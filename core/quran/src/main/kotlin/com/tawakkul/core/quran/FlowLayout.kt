@@ -56,7 +56,7 @@ internal fun layoutFlow(
             FlowBlock.Basmala -> glyphs += placeBasmala(row++, geometry, fonts, measurer, density)
 
             is FlowBlock.Words -> {
-                val layouts = glyphStyle(fonts.page, geometry.fontSize, density).let { style ->
+                val layouts = glyphStyle(fonts.page, geometry.fontSize * fonts.textScale, density).let { style ->
                     block.words.map { measure(measurer, it.glyph, style) }
                 }
                 val flow = FlowWords(
