@@ -1,6 +1,6 @@
 # Contents and Search on tablets
 
-Status: in-progress
+Status: done
 Spec: ../spec.md (stories 54–55)
 Blocked by: 03, reader 05 (tablet and foldables)
 
