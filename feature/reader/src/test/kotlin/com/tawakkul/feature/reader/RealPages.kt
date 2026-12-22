@@ -13,6 +13,7 @@ import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.progressAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -43,17 +44,10 @@ internal fun realReaderState(
         val content = pages.getValue(page)
         val first = content.page.verses.first()
         val surah = repository.surahs().first { it.number == first.surah }
-        val last = repository.surahLastPage(surah.number)
         ReaderUiState.Ready(
             page = page,
             pages = pages,
-            surah = SurahProgress(
-                number = surah.number,
-                nameArabic = surah.nameArabic,
-                nameEnglish = surah.nameEnglish,
-                pagesLeft = last - page,
-                fraction = (page - surah.firstPage + 1).toFloat() / (last - surah.firstPage + 1),
-            ),
+            progress = surah.progressAt(page, lastPage = repository.surahLastPage(surah.number)),
             juz = content.juz,
             shown = first,
             anchor = first,

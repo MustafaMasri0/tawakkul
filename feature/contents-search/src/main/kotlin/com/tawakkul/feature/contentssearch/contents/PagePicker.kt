@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.tawakkul.core.model.PageSummary
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseRange
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.R
 import kotlin.math.roundToInt
 

@@ -8,13 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -25,14 +23,6 @@ import androidx.compose.ui.unit.Dp
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.quran.MadaniV1Fonts
 import com.tawakkul.feature.contentssearch.R
-
-@Composable
-@ReadOnlyComposable
-internal fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == ARABIC
-
-@Composable
-@ReadOnlyComposable
-internal fun surahName(surah: Surah): String = if (isArabicUi()) surah.nameArabic else surah.nameEnglish
 
 @Composable
 internal fun SurahNameGlyph(surah: Surah, modifier: Modifier = Modifier) {
@@ -74,5 +64,3 @@ private fun Modifier.square(minSize: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(Constraints.fixed(side, side))
     layout(side, side) { placeable.place(0, 0) }
 }
-
-private const val ARABIC = "ar"

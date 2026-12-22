@@ -228,12 +228,12 @@ class ReaderViewModelTest {
         collect(viewModel)
 
         viewModel.onPageSettled(3)
-        assertEquals(2, ready(viewModel).surah.pagesLeft)
-        assertEquals(0.5f, ready(viewModel).surah.fraction)
+        assertEquals(2, ready(viewModel).progress.pagesLeft)
+        assertEquals(0.5f, ready(viewModel).progress.fraction)
 
         viewModel.onPageSettled(5)
-        assertEquals(0, ready(viewModel).surah.pagesLeft)
-        assertEquals(1f, ready(viewModel).surah.fraction)
+        assertEquals(0, ready(viewModel).progress.pagesLeft)
+        assertEquals(1f, ready(viewModel).progress.fraction)
     }
 
     @Test
@@ -444,7 +444,7 @@ class ReaderViewModelTest {
             settings.current.value = ReadingSettings(view = view)
             positions.saved.value = VerseKey(2, 4)
 
-            assertEquals(2, ready(viewModel()).surah.pagesLeft)
+            assertEquals(2, ready(viewModel()).progress.pagesLeft)
         }
     }
 

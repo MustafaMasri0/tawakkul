@@ -53,12 +53,14 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.SurahProgress
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.navigation.LiveState
+import com.tawakkul.core.quran.surahName
 
 @Composable
 internal fun ReaderTopBar(
-    surah: SurahProgress,
+    progress: SurahProgress,
     juz: Int,
     page: Int,
     onOpenContents: () -> Unit,
@@ -66,12 +68,12 @@ internal fun ReaderTopBar(
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = if (isArabicUi()) surah.nameArabic else surah.nameEnglish
+    val name = surahName(progress.surah)
     val pageText = localizedNumber(page)
-    val progressText = if (surah.pagesLeft == 0) {
+    val progressText = if (progress.pagesLeft == 0) {
         stringResource(R.string.reader_last_page)
     } else {
-        pluralStringResource(R.plurals.reader_pages_left, surah.pagesLeft, localizedNumber(surah.pagesLeft))
+        pluralStringResource(R.plurals.reader_pages_left, progress.pagesLeft, localizedNumber(progress.pagesLeft))
     }
     val titleDescription = stringResource(R.string.reader_open_contents, name, pageText, progressText)
     Surface(color = TawakkulTheme.pageColors.paper, modifier = modifier.fillMaxWidth()) {
@@ -93,7 +95,7 @@ internal fun ReaderTopBar(
                         .height(readerTitleHeight())
                         .semantics(mergeDescendants = true) { contentDescription = titleDescription },
                 ) {
-                    SurahTitle(name, juz, pageText, progressText, surah.fraction)
+                    SurahTitle(name, juz, pageText, progressText, progress.fraction)
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(
@@ -276,8 +278,3 @@ internal fun ReaderWindowEffects(barsVisible: Boolean, darkPage: Boolean, keepSc
         onDispose { view.keepScreenOn = false }
     }
 }
-
-@Composable
-internal fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == ARABIC
-
-private const val ARABIC = "ar"

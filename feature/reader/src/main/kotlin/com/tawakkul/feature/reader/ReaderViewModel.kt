@@ -16,8 +16,10 @@ import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.SurahProgress
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.progressAt
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.ReaderRoute
 import dagger.assisted.Assisted
@@ -96,7 +98,7 @@ class ReaderViewModel @AssistedInject constructor(
             ReaderUiState.Ready(
                 page = reading.page,
                 pages = pages,
-                surah = place.surah,
+                progress = place.progress,
                 juz = place.juz,
                 shown = place.verse,
                 anchor = reading.top.verse,
@@ -266,21 +268,14 @@ class ReaderViewModel @AssistedInject constructor(
     }
 }
 
-private data class Place(val verse: VerseKey, val juz: Int, val surah: SurahProgress)
+private data class Place(val verse: VerseKey, val juz: Int, val progress: SurahProgress)
 
 private suspend fun QuranRepository.placeOf(verse: VerseKey, page: Int): Place {
     val surah = surahs().first { it.number == verse.surah }
-    val last = surahLastPage(surah.number)
     return Place(
         verse = verse,
         juz = checkNotNull(verse(verse)).juz,
-        surah = SurahProgress(
-            number = surah.number,
-            nameArabic = surah.nameArabic,
-            nameEnglish = surah.nameEnglish,
-            pagesLeft = last - page,
-            fraction = (page - surah.firstPage + 1).toFloat() / (last - surah.firstPage + 1),
-        ),
+        progress = surah.progressAt(page, lastPage = surahLastPage(surah.number)),
     )
 }
 

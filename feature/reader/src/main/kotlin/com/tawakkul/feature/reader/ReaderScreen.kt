@@ -227,7 +227,7 @@ private fun BoxScope.ReaderBars(
         modifier = Modifier.align(Alignment.TopCenter),
     ) {
         ReaderTopBar(
-            surah = state.surah,
+            progress = state.progress,
             juz = state.juz,
             page = state.page,
             onOpenContents = { actions.onOpenContents(state.shown, state.readingPosition) },

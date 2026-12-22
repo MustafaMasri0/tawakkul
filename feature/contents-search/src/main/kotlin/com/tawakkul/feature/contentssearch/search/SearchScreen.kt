@@ -67,9 +67,9 @@ import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
-import com.tawakkul.feature.contentssearch.contents.surahName
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import com.tawakkul.feature.contentssearch.recents.jump
 import kotlinx.coroutines.flow.distinctUntilChanged

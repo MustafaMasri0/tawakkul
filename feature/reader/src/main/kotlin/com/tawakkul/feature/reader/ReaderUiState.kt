@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.SurahProgress
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation
@@ -14,7 +15,7 @@ sealed interface ReaderUiState {
     data class Ready(
         val page: Int,
         val pages: Map<Int, MushafPageContent>,
-        val surah: SurahProgress,
+        val progress: SurahProgress,
         val juz: Int,
         val shown: VerseKey,
         val anchor: VerseKey,
@@ -43,11 +44,3 @@ data class VerseSelection(
 ) {
     val single: Verse? get() = verses.singleOrNull()
 }
-
-data class SurahProgress(
-    val number: Int,
-    val nameArabic: String,
-    val nameEnglish: String,
-    val pagesLeft: Int,
-    val fraction: Float,
-)

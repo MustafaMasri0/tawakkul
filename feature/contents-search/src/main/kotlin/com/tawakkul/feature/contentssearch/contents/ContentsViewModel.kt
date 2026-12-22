@@ -8,6 +8,7 @@ import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.progressAt
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.assisted.Assisted
@@ -92,14 +93,14 @@ class ContentsViewModel @AssistedInject constructor(
         val shown = repository.verse(route.shown, edition)
             ?: repository.verse(route.readingPosition, edition)
             ?: checkNotNull(repository.verse(VerseKey(1, 1), edition))
-        val firstPage = surahs.first { it.number == shown.key.surah }.firstPage
-        val lastPage = repository.surahLastPage(shown.key.surah)
+        val progress = surahs.first { it.number == shown.key.surah }
+            .progressAt(shown.page, lastPage = repository.surahLastPage(shown.key.surah))
         return ReadingPlace(
             surah = shown.key.surah,
             page = shown.page,
             juz = shown.juz,
-            pagesLeft = lastPage - shown.page,
-            progress = (shown.page - firstPage + 1).toFloat() / (lastPage - firstPage + 1),
+            pagesLeft = progress.pagesLeft,
+            progress = progress.fraction,
         )
     }
 

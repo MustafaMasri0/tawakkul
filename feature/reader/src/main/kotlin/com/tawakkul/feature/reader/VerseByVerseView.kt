@@ -52,6 +52,7 @@ import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.QuranTextStyle
 import com.tawakkul.core.quran.SurahHeading
 import com.tawakkul.core.quran.VerseText
+import com.tawakkul.core.quran.surahName
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
