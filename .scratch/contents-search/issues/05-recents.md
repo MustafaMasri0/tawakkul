@@ -1,6 +1,6 @@
 # Recent searches and recent places
 
-Status: in-progress
+Status: done
 Spec: ../spec.md (slice 3, stories 49–53)
 Blocked by: 01, 03
 
