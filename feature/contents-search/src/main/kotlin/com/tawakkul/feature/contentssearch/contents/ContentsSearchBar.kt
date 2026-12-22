@@ -3,7 +3,7 @@ package com.tawakkul.feature.contentssearch.contents
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,7 +32,7 @@ internal fun ContentsSearchBar(onClick: () -> Unit, modifier: Modifier = Modifie
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(SearchBarDefaults.InputFieldHeight)
+            .heightIn(min = SearchBarDefaults.InputFieldHeight)
             .semantics {
                 contentDescription = label
                 role = Role.Button
@@ -41,7 +41,10 @@ internal fun ContentsSearchBar(onClick: () -> Unit, modifier: Modifier = Modifie
         color = SearchBarDefaults.colors().containerColor,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.contentssearch_screen_margin)),
+            modifier = Modifier.padding(
+                horizontal = dimensionResource(R.dimen.contentssearch_screen_margin),
+                vertical = dimensionResource(R.dimen.contentssearch_chip_spacing),
+            ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_screen_margin)),
         ) {

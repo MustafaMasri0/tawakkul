@@ -45,7 +45,7 @@ internal fun MushafPager(
     }
     val status = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigation = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-    val top = status + dimensionResource(R.dimen.reader_bar_height) + dimensionResource(R.dimen.reader_lines_gap)
+    val top = status + readerBarHeight() + dimensionResource(R.dimen.reader_lines_gap)
     val bottom = navigation + dimensionResource(R.dimen.reader_page_bottom)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
@@ -79,7 +79,7 @@ internal fun MushafColumn(
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(
-            top = status + dimensionResource(R.dimen.reader_bar_height),
+            top = status + readerBarHeight(),
             bottom = navigation,
         ),
         modifier = Modifier.fillMaxSize().background(TawakkulTheme.pageColors.paper),

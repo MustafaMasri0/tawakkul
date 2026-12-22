@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.zIndex
 import com.tawakkul.core.designsystem.component.formatArabicNumber
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.PageColors
@@ -82,7 +84,7 @@ fun MushafPage(
         } else {
             Modifier.fillMaxSize()
         }
-        Box(pageModifier.pageGestures(layout, interaction)) {
+        Box(pageModifier.pageGestures(layout, interaction), contentAlignment = AbsoluteAlignment.TopLeft) {
             Canvas(Modifier.matchParentSize()) {
                 drawPageEdges(content.number, colors)
                 if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
@@ -220,12 +222,17 @@ internal fun VerseSemantics(
     actions: List<VerseAccessibilityAction>,
 ) {
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+    Box(
+        modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
+        contentAlignment = AbsoluteAlignment.TopLeft,
+    ) {
         verses.forEachIndexed { index, verse ->
             val bounds = layout.verseBounds(verse) ?: return@forEachIndexed
+            val onOneRow = layout.verseRows(verse).size == 1
             val description = verseDescription(content.verseTexts[verse].orEmpty(), verse.ayah)
             Box(
                 Modifier
+                    .zIndex(if (onOneRow) 1f else 0f)
                     .absoluteOffset { IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()) }
                     .width(with(density) { bounds.width.toDp() })
                     .height(with(density) { bounds.height.toDp() })

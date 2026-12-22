@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -155,7 +157,14 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
                 onOpenSearch = actions.onOpenSearch,
             ),
     ) {
-        ReaderContent(state, scroller, interaction, actions)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(TawakkulTheme.pageColors.paper)
+                .windowInsetsPadding(readerSideInsets),
+        ) {
+            ReaderContent(state, scroller, interaction, actions)
+        }
         ReaderBars(
             state = state,
             visible = barsVisible || extending,
@@ -189,7 +198,7 @@ private fun ReaderContent(
     val status = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigation = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
     val padding = PaddingValues(
-        top = status + dimensionResource(R.dimen.reader_bar_height),
+        top = status + readerBarHeight(),
         bottom = navigation + dimensionResource(R.dimen.reader_scroll_bottom),
     )
     val pinch = Modifier.pinchTextSize(state.settings.textSize, actions.reading.onTextSizeChange)

@@ -129,6 +129,15 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun aJumpBeforeAnythingWasReadOffersTheWayBackToTheFirstPage() = runTest {
+        val state = ready(viewModel(ReaderRoute(VerseKey(2, 7))))
+
+        assertEquals(1, state.backTo?.page)
+        assertEquals(VerseKey(1, 1), state.readingPosition)
+        assertTrue(recentPlaces.saved.value.isEmpty())
+    }
+
+    @Test
     fun aJumpElsewhereKeepsThePlaceItLeft() = runTest {
         positions.saved.value = VerseKey(2, 1)
 

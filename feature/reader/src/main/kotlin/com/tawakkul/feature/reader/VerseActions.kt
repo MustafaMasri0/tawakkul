@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,7 +55,11 @@ internal fun VerseActionsSheet(
                 .padding(bottom = dimensionResource(R.dimen.reader_verse_sheet_bottom)),
         ) {
             SheetHeader(selection, actions.onDismiss)
-            Row(Modifier.fillMaxWidth()) {
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_verse_sheet_padding)),
+                maxItemsInEachRow = if (usesLargeText()) LARGE_TEXT_ACTIONS_PER_ROW else Int.MAX_VALUE,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 if (selection.single != null) {
                     BookmarkAction(bookmarked, actions.onToggleBookmark, Modifier.weight(1f))
                 }
@@ -241,3 +246,5 @@ internal fun ayahRange(first: Int, last: Int): String = if (first == last) {
 
 @Composable
 internal fun surahName(surah: Surah): String = if (isArabicUi()) surah.nameArabic else surah.nameEnglish
+
+private const val LARGE_TEXT_ACTIONS_PER_ROW = 2
