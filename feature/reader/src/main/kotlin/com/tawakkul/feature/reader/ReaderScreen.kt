@@ -193,11 +193,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         Box(Modifier.fillMaxSize().besidePanel(panelOpen)) {
             ReaderBars(
                 state = state,
-                shownPages = if (state.settings.view == ReadingView.Mushaf) {
-                    layout.pagesWith(state.page)
-                } else {
-                    state.page..state.page
-                },
+                shownPages = state.pagesIn(layout),
                 visible = showBars,
                 hubOpen = panel?.showsHub == true,
                 actions = actions,

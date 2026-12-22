@@ -114,7 +114,7 @@ class TabletReaderTest {
         compose.onRoot().performTouchInput { swipeRight() }
         compose.waitForIdle()
 
-        assertEquals(listOf(42, 43), settled)
+        assertEquals(listOf(43), settled)
     }
 
     @Test

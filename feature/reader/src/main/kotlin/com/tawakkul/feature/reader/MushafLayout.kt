@@ -8,6 +8,7 @@ import androidx.compose.ui.res.dimensionResource
 import com.tawakkul.core.designsystem.layout.WindowLayout
 import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.ReadingView
 
 internal enum class MushafLayout(val pagesPerView: Int = 1) {
     Page,
@@ -26,6 +27,9 @@ internal enum class MushafLayout(val pagesPerView: Int = 1) {
 
     fun pagesWith(page: Int): IntRange = pagesIn(viewOf(page))
 }
+
+internal fun ReaderUiState.Ready.pagesIn(layout: MushafLayout): IntRange =
+    if (settings.view == ReadingView.Mushaf) layout.pagesWith(page) else page..page
 
 @Composable
 internal fun mushafLayout(panelOpen: Boolean): MushafLayout {
