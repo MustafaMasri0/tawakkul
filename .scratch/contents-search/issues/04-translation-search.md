@@ -1,6 +1,6 @@
 # Translation search
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 3, stories 44–48)
 Blocked by: 03
 

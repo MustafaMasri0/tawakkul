@@ -19,7 +19,7 @@ class SearchBenchmark {
     val rule = MacrobenchmarkRule()
 
     @Test
-    fun searchTheArabicText() = rule.measureRepeated(
+    fun searchTheArabicTextAndTheTranslation() = rule.measureRepeated(
         packageName = PACKAGE,
         metrics = listOf(TraceSectionMetric(SECTION, TraceSectionMetric.Mode.Sum)),
         compilationMode = CompilationMode.Partial(),
@@ -46,6 +46,6 @@ class SearchBenchmark {
         const val PAGE_LABEL = "Page "
         const val ITERATIONS = 5
         const val TIMEOUT_MILLIS = 5_000L
-        val QUERIES = listOf("الصلاة", "رحم", "الله")
+        val QUERIES = listOf("الصلاة", "رحم", "الله", "mercy", "allah")
     }
 }

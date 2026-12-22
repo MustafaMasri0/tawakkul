@@ -74,7 +74,7 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
         val queries = if (arabic) {
             listOf(arabicVariants(words, dropSurahWord = true))
         } else {
-            latinForms(words, dropSurahWord = true).let { forms -> listOf(forms, forms.map(::skeleton).toSet()) }
+            latinForms(words, typed = true).let { forms -> listOf(forms, forms.map(::skeleton).toSet()) }
         }.map { forms -> forms.filter { it.length >= MIN_NAME_LENGTH }.toSet() }
         if (queries.all(Set<String>::isEmpty)) return emptyList()
         return names
@@ -96,7 +96,10 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
     private fun rank(queries: List<Set<String>>, candidates: List<Set<String>>): Int? {
         val levels = queries.zip(candidates)
         val exact = levels.indexOfFirst { (query, names) -> query.any { it in names } }
-        val prefix = levels.indexOfFirst { (query, names) -> query.any { q -> names.any { it.startsWith(q) } } }
+        val prefix = levels.withIndex().indexOfFirst { (level, forms) ->
+            val (query, names) = forms
+            query.any { q -> (level == 0 || q.length >= MIN_SKELETON_PREFIX) && names.any { it.startsWith(q) } }
+        }
         return when {
             exact >= 0 -> exact
             prefix >= 0 -> levels.size + prefix
@@ -118,17 +121,19 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
         val SURAHS = 1..114
         val JUZS = 1..30
         const val MIN_NAME_LENGTH = 2
+        const val MIN_SKELETON_PREFIX = 3
         const val MAX_NAME_MATCHES = 3
         val REFERENCE = Regex("""(\d{1,3})\s*[:：.\-/\s]\s*(\d{1,3})""")
         val WORDS_AND_NUMBER = Regex("""(.*?)\s*(\d{1,4})?""")
         val PAGE_WORDS = setOf("page", "pg", "p", "صفحه", "الصفحه", "ص")
         val JUZ_WORDS = setOf("juz", "juz'", "jozz", "joz", "para", "جز", "الجز")
         val SURAH_WORDS = setOf("surah", "sura", "surat", "سوره", "السوره")
-        val LATIN_ARTICLES = setOf("al", "an", "ar", "as", "at", "ad", "adh", "ash", "az", "ath", "el")
+        val LATIN_ARTICLE = Regex("[aiu](l|n|r|sh?|th?|dh?|z)")
+        val LATIN_SURAH_WORD = Regex("chaptir|su+ra[ht]?|su+ratu(l|n|r|sh?|th?|dh?|z)?")
         const val VOWELS = "aeiouy"
         val LATIN_FOLDS = mapOf('e' to 'i', 'o' to 'u', 'q' to 'k')
 
-        fun latinForms(name: String, dropSurahWord: Boolean = false): Set<String> {
+        fun latinForms(name: String, typed: Boolean = false): Set<String> {
             val letters = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD)
                 .map {
                     if (it in
@@ -144,8 +149,9 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
                 .filterNotNull()
                 .joinToString("")
             var tokens = letters.split(' ').filter(String::isNotEmpty)
-            if (dropSurahWord && tokens.size > 1 && tokens.first() in SURAH_WORDS) tokens = tokens.drop(1)
-            return tokens.indices.map { start -> tokens.drop(start) }
+            if (typed && tokens.size > 1 && LATIN_SURAH_WORD.matches(tokens.first())) tokens = tokens.drop(1)
+            val starts = if (typed) tokens.indices.take(1) else tokens.indices
+            return starts.map { start -> tokens.drop(start) }
                 .flatMap { rest -> listOf(rest, rest.dropArticle()) }
                 .map { collapse(it.joinToString("").removeSuffix("h")) }
                 .filter(String::isNotEmpty)
@@ -163,7 +169,7 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
             ).filter(String::isNotEmpty).toSet()
         }
 
-        private fun List<String>.dropArticle() = if (size > 1 && first() in LATIN_ARTICLES) drop(1) else this
+        private fun List<String>.dropArticle() = if (size > 1 && LATIN_ARTICLE.matches(first())) drop(1) else this
 
         fun skeleton(form: String): String = form.filterIndexed { index, char -> index == 0 || char !in VOWELS }
 

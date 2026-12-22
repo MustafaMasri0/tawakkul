@@ -4,14 +4,14 @@
       "id": "en-saheeh",
       "type": "translation",
       "language": "en",
-      "version": 1,
+      "version": 2,
       "file": "en-saheeh.db"
     },
     {
       "id": "ar-muyassar",
       "type": "tafsir",
       "language": "ar",
-      "version": 1,
+      "version": 2,
       "file": "ar-muyassar.db"
     }
   ]

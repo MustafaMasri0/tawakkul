@@ -1,5 +1,6 @@
 package com.tawakkul.feature.contentssearch.search
 
+import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -8,14 +9,18 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.tawakkul.core.database.InstalledTranslations
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.quran.OfflineQuranRepository
 import com.tawakkul.core.quran.OfflineQuranSearchRepository
+import com.tawakkul.core.quran.OfflineTranslationSearchRepository
 import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -32,12 +37,16 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
     @get:Rule
     val compose = createComposeRule()
 
+    private lateinit var translations: OfflineTranslationSearchRepository
+
     @Test
     fun goToAndResults() = capture("results", "رحمة") { surahs, quran, search ->
         SearchUiState(
             query = "رحمة",
             surahs = surahs,
-            results = VerseResults(search.countMatches("رحمة"), search.matches("رحمة", offset = 0, limit = 6)),
+            results = SearchResults(
+                VerseResults(search.countMatches("رحمة"), search.matches("رحمة", offset = 0, limit = 6)),
+            ),
         ).let { state ->
             state.copy(goTo = listOf(GoToRow.OpenVerse(surahs[1], 255, quran.verse(VerseKey(2, 255))!!.page)))
         }
@@ -76,8 +85,48 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
 
     @Test
     fun noMatches() = capture("no-matches", "زخرفت") { surahs, _, _ ->
-        SearchUiState(query = "زخرفت", surahs = surahs, results = VerseResults(0, emptyList()))
+        SearchUiState(query = "زخرفت", surahs = surahs, results = SearchResults())
     }
+
+    @Test
+    fun translationOffer() = capture("translation-offer", query("mercy", "مكة")) { surahs, _, _ ->
+        SearchUiState(
+            query = query("mercy", "مكة"),
+            scope = SearchScope.Arabic,
+            surahs = surahs,
+            results = SearchResults(offersTranslation = true),
+            translationName = translationName(),
+        )
+    }
+
+    @Test
+    fun translationResults() = capture("translation", query("mercy lord", "معينا أهلي")) { surahs, _, _ ->
+        translationState(query("mercy lord", "معينا أهلي"), surahs).copy(scope = SearchScope.Translation)
+    }
+
+    @Test
+    fun arabicAndTranslationResults() = capture("all", query("believers", "الزكاة الأرض")) { surahs, _, search ->
+        val query = query("believers", "الزكاة الأرض")
+        val state = translationState(query, surahs)
+        val arabic = VerseResults(search.countMatches(query), search.matches(query, offset = 0, limit = 6))
+        state.copy(results = state.results?.copy(arabic = arabic))
+    }
+
+    private fun query(english: String, arabic: String) = if (locale == "ar") arabic else english
+
+    private suspend fun translationName() = translations.translationName(locale)
+
+    private suspend fun translationState(query: String, surahs: List<Surah>) = SearchUiState(
+        query = query,
+        surahs = surahs,
+        results = SearchResults(
+            translation = VerseResults(
+                count = translations.countMatches(query, locale),
+                matches = translations.matches(query, locale, offset = 0, limit = 6),
+            ),
+        ),
+        translationName = translationName(),
+    )
 
     @Test
     fun recents() = capture("recents", "") { surahs, _, _ ->
@@ -92,17 +141,19 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
         name: String,
         query: String,
         state: suspend (
-            surahs: List<com.tawakkul.core.model.Surah>,
+            surahs: List<Surah>,
             OfflineQuranRepository,
             OfflineQuranSearchRepository,
         ) -> SearchUiState,
     ) {
-        val database = quranDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-        ).allowMainThreadQueries().build()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = quranDatabaseBuilder(context).allowMainThreadQueries().build()
+        val installed = InstalledTranslations(context, Dispatchers.IO)
+        translations = OfflineTranslationSearchRepository(database.quranSearchDao(), installed)
         val quran = OfflineQuranRepository(database.quranDao())
         val search = OfflineQuranSearchRepository(database.quranSearchDao())
         val uiState = runBlocking { state(quran.surahs(), quran, search) }
+        installed.close()
         database.close()
         val night = if (mode == ReadingMode.Dark) "night" else "notnight"
         RuntimeEnvironment.setQualifiers("+$locale-$night")
@@ -113,6 +164,7 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
                     SearchScreen(
                         uiState = uiState,
                         onQueryChange = {},
+                        onScopeChange = {},
                         onLoadMore = {},
                         onSearch = {},
                         onBack = {},

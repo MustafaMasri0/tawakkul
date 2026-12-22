@@ -8,30 +8,35 @@ import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 
+enum class SearchScope { All, Arabic, Translation }
+
 data class SearchUiState(
     val query: String = "",
+    val scope: SearchScope = SearchScope.All,
     val searchedFor: String = "",
+    val searchedScope: SearchScope = SearchScope.All,
     val surahs: List<Surah> = emptyList(),
     val goTo: List<GoToRow> = emptyList(),
     val missingVerse: MissingVerse? = null,
-    val results: VerseResults? = null,
+    val results: SearchResults? = null,
+    val translationName: String = "",
     val recentSearches: List<String> = emptyList(),
     val recentPlaces: List<RecentPlaceCard> = emptyList(),
 ) {
     val showsRecents: Boolean get() = query.isBlank() && searchedFor.isBlank()
 
+    val settled: Boolean get() = searchedFor == query && searchedScope == scope
+
     val firstJump: ReaderRoute?
-        get() = if (searchedFor !=
-            query
-        ) {
-            null
+        get() = if (settled) {
+            (missingVerse?.suggestions ?: goTo).firstOrNull()?.jump() ?: results?.first?.jump()
         } else {
-            (missingVerse?.suggestions ?: goTo).firstOrNull()?.jump()
-                ?: results?.matches?.firstOrNull()?.jump()
+            null
         }
 
     val noMatches: Boolean
-        get() = results?.count == 0 && goTo.isEmpty() && missingVerse == null
+        get() = results?.isEmpty == true &&
+            (results.offersTranslation || (goTo.isEmpty() && missingVerse == null))
 }
 
 sealed interface GoToRow {
@@ -48,7 +53,19 @@ enum class VerseNote { LastOfSurah, CountedFromStart }
 
 data class MissingVerse(val surah: Surah, val ayah: Int, val suggestions: List<GoToRow>)
 
-data class VerseResults(val count: Int, val matches: List<VerseMatch>, val query: String = "") {
+data class SearchResults(
+    val arabic: VerseResults = VerseResults(),
+    val translation: VerseResults = VerseResults(),
+    val offersTranslation: Boolean = false,
+) {
+    val isEmpty: Boolean get() = arabic.count == 0 && translation.count == 0
+
+    val complete: Boolean get() = arabic.complete && translation.complete
+
+    val first: VerseMatch? get() = arabic.matches.firstOrNull() ?: translation.matches.firstOrNull()
+}
+
+data class VerseResults(val count: Int = 0, val matches: List<VerseMatch> = emptyList()) {
     val complete: Boolean get() = matches.size >= count
 }
 

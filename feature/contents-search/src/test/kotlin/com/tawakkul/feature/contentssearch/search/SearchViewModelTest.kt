@@ -8,6 +8,7 @@ import com.tawakkul.core.testing.FakeQuranSearchRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeRecentPlaceRepository
 import com.tawakkul.core.testing.FakeRecentSearchRepository
+import com.tawakkul.core.testing.FakeTranslationSearchRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
 import java.time.Instant
@@ -29,11 +30,25 @@ class SearchViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val search = FakeQuranSearchRepository(verses = SearchFixtures.verses)
+    private val translations = FakeTranslationSearchRepository(
+        mapOf(
+            "en" to SearchFixtures.verses.zip(listOf("In the name of Allāh", "Praise to Allāh", "The Merciful")),
+            "ar" to SearchFixtures.verses.zip(listOf("أبتدئ باسم الله", "الثناء على الله", "ذي الرحمة")),
+        ),
+    )
     private val recentSearches = FakeRecentSearchRepository()
     private val recentPlaces = FakeRecentPlaceRepository()
     private val positions = FakeReadingPositionRepository(VerseKey(2, 255))
     private val viewModel by lazy {
-        SearchViewModel(SearchFixtures.repository(), search, recentSearches, recentPlaces, positions)
+        SearchViewModel(
+            "en",
+            SearchFixtures.repository(),
+            search,
+            translations,
+            recentSearches,
+            recentPlaces,
+            positions,
+        )
     }
 
     @Test
@@ -101,8 +116,8 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         val results = checkNotNull(viewModel.uiState.value.results)
-        assertEquals(2, results.count)
-        assertEquals(listOf(VerseKey(1, 1), VerseKey(1, 3)), results.matches.map { it.verse.key })
+        assertEquals(2, results.arabic.count)
+        assertEquals(listOf(VerseKey(1, 1), VerseKey(1, 3)), results.arabic.matches.map { it.verse.key })
         assertEquals(ReaderRoute(verse = VerseKey(1, 1), highlight = true), viewModel.uiState.value.firstJump)
     }
 
@@ -116,7 +131,7 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("الحمد"), search.queries)
-        assertEquals(listOf(VerseKey(1, 2)), viewModel.uiState.value.results?.matches?.map { it.verse.key })
+        assertEquals(listOf(VerseKey(1, 2)), viewModel.uiState.value.results?.arabic?.matches?.map { it.verse.key })
     }
 
     @Test
@@ -128,12 +143,106 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun searchesTheArabicAndTheTranslationTogether() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onLanguageChange("ar")
+        viewModel.onQueryChange("رحمة")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("Translation ar", state.translationName)
+        assertEquals(1, state.results?.arabic?.count)
+        assertEquals(1, state.results?.translation?.count)
+    }
+
+    @Test
+    fun searchesOnlyTheChosenText() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onLanguageChange("ar")
+        viewModel.onQueryChange("الله")
+        viewModel.onScopeChange(SearchScope.Arabic)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.results?.arabic?.count)
+        assertEquals(0, viewModel.uiState.value.results?.translation?.count)
+
+        viewModel.onScopeChange(SearchScope.Translation)
+        advanceUntilIdle()
+        assertEquals(0, viewModel.uiState.value.results?.arabic?.count)
+        assertEquals(2, viewModel.uiState.value.results?.translation?.count)
+    }
+
+    @Test
+    fun findsATranslationWithoutItsAccents() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onQueryChange("PRAISE allah")
+        advanceUntilIdle()
+
+        assertEquals(ReaderRoute(verse = VerseKey(1, 2), highlight = true), viewModel.uiState.value.firstJump)
+    }
+
+    @Test
+    fun offersTheTranslationWhenOnlyItMatches() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onScopeChange(SearchScope.Arabic)
+        viewModel.onQueryChange("merciful")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.noMatches)
+        assertEquals(true, viewModel.uiState.value.results?.offersTranslation)
+
+        viewModel.onQueryChange("mercifully")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.noMatches)
+        assertEquals(false, viewModel.uiState.value.results?.offersTranslation)
+    }
+
+    @Test
+    fun offersTheTranslationBesideASurahName() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onScopeChange(SearchScope.Arabic)
+        viewModel.onQueryChange("imran")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.noMatches)
+
+        translations.texts = mapOf("en" to listOf(SearchFixtures.verses.first() to "The family of ʿImrān"))
+        viewModel.onQueryChange("imrān")
+        advanceUntilIdle()
+
+        assertEquals(listOf(GoToRow.OpenSurah(ContentsFixtures.surahs[2])), viewModel.uiState.value.goTo)
+        assertTrue(viewModel.uiState.value.noMatches)
+        assertEquals(true, viewModel.uiState.value.results?.offersTranslation)
+    }
+
+    @Test
+    fun followsTheUiLanguage() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onQueryChange("merciful")
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.results?.translation?.count)
+
+        viewModel.onLanguageChange("ar")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.noMatches)
+    }
+
+    @Test
+    fun loadsMoreTranslationsAfterTheArabic() = runTest(mainDispatcher.dispatcher) {
+        val many = (1..50).map { Verse(VerseKey(2, it), page = 2, juz = 1, hizbQuarter = 1, textUthmani = "قال") }
+        search.verses = many
+        translations.texts = mapOf("en" to many.map { it to "قال" })
+        viewModel.onQueryChange("قال")
+        advanceUntilIdle()
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+        val arabicDone = checkNotNull(viewModel.uiState.value.results)
+        assertEquals(listOf(50, 40), listOf(arabicDone.arabic, arabicDone.translation).map { it.matches.size })
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.results!!.complete)
+    }
+
+    @Test
     fun loadsMoreResultsAsTheListEnds() = runTest(mainDispatcher.dispatcher) {
         val many = (1..100).map { Verse(VerseKey(2, it), page = 2, juz = 1, hizbQuarter = 1, textUthmani = "قال") }
         search.verses = many
         viewModel.onQueryChange("قال")
         advanceUntilIdle()
-        assertEquals(40, viewModel.uiState.value.results?.matches?.size)
+        assertEquals(40, viewModel.uiState.value.results?.arabic?.matches?.size)
         assertFalse(viewModel.uiState.value.results!!.complete)
 
         viewModel.loadMore()
@@ -143,7 +252,7 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         val results = checkNotNull(viewModel.uiState.value.results)
-        assertEquals(many.map(Verse::key), results.matches.map { it.verse.key })
+        assertEquals(many.map(Verse::key), results.arabic.matches.map { it.verse.key })
         assertTrue(results.complete)
     }
 
@@ -170,7 +279,7 @@ class SearchViewModelTest {
         viewModel.loadMore()
         runCurrent()
 
-        val surahs = checkNotNull(viewModel.uiState.value.results).matches.map { it.verse.key.surah }.toSet()
+        val surahs = checkNotNull(viewModel.uiState.value.results).arabic.matches.map { it.verse.key.surah }.toSet()
         assertEquals(1, surahs.size)
     }
 
