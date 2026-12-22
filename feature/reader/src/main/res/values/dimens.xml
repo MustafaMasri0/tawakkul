@@ -39,4 +39,9 @@
     <dimen name="reader_verse_gap">8dp</dimen>
     <dimen name="reader_verse_bottom">16dp</dimen>
     <dimen name="reader_verse_placeholder">160dp</dimen>
+    <dimen name="reader_spread_beside_panel_width">1280dp</dimen>
+    <dimen name="reader_text_max_width">720dp</dimen>
+    <dimen name="reader_large_page_margin">16dp</dimen>
+    <dimen name="reader_toolbar_height">64dp</dimen>
+    <dimen name="reader_toolbar_gap">8dp</dimen>
 </resources>

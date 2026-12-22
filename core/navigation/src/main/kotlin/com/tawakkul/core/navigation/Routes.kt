@@ -4,6 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.model.VerseKey
 import kotlinx.serialization.Serializable
 
+interface PanelRoute : NavKey
+
 @Serializable
 data class ReaderRoute(val verse: VerseKey? = null, val highlight: Boolean = false, val jump: String = "") : NavKey
 
@@ -14,25 +16,25 @@ data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : N
 data class SearchRoute(val opening: String = "") : NavKey
 
 @Serializable
-data object HubRoute : NavKey
+data object HubRoute : PanelRoute
 
 @Serializable
-data object PrayerRoute : NavKey
+data object PrayerRoute : PanelRoute
 
 @Serializable
-data object QiblaRoute : NavKey
+data object QiblaRoute : PanelRoute
 
 @Serializable
-data object AdhkarRoute : NavKey
+data object AdhkarRoute : PanelRoute
 
 @Serializable
-data object NamesRoute : NavKey
+data object NamesRoute : PanelRoute
 
 @Serializable
-data object CalendarRoute : NavKey
+data object CalendarRoute : PanelRoute
 
 @Serializable
-data object SettingsRoute : NavKey
+data object SettingsRoute : PanelRoute
 
 @Serializable
 data object OnboardingRoute : NavKey

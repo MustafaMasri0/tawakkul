@@ -24,6 +24,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -61,21 +61,22 @@ import com.tawakkul.core.quran.surahName
 @Composable
 internal fun ReaderTopBar(
     progress: SurahProgress,
-    juz: Int,
-    page: Int,
+    place: ReaderPlace,
     onOpenContents: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val name = surahName(progress.surah)
-    val pageText = localizedNumber(page)
+    val pageText = numberRange(place.pages)
     val progressText = if (progress.pagesLeft == 0) {
         stringResource(R.string.reader_last_page)
     } else {
         pluralStringResource(R.plurals.reader_pages_left, progress.pagesLeft, localizedNumber(progress.pagesLeft))
     }
-    val titleDescription = stringResource(R.string.reader_open_contents, name, pageText, progressText)
+    val spread = place.pages.first != place.pages.last
+    val openContents = if (spread) R.string.reader_open_contents_spread else R.string.reader_open_contents
+    val titleDescription = stringResource(openContents, name, pageText, progressText)
     Surface(color = TawakkulTheme.pageColors.paper, modifier = modifier.fillMaxWidth()) {
         Column {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBarsIgnoringVisibility))
@@ -95,7 +96,7 @@ internal fun ReaderTopBar(
                         .height(readerTitleHeight())
                         .semantics(mergeDescendants = true) { contentDescription = titleDescription },
                 ) {
-                    SurahTitle(name, juz, pageText, progressText, progress.fraction)
+                    SurahTitle(name, placeText(place), progressText, progress.fraction)
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(
@@ -114,10 +115,28 @@ internal fun ReaderTopBar(
     }
 }
 
+internal data class ReaderPlace(val juz: IntRange, val pages: IntRange)
+
 @Composable
-internal fun SurahTitle(name: String, juz: Int, page: String, progressText: String, fraction: Float) {
+private fun placeText(place: ReaderPlace): String {
+    val text = when {
+        place.pages.first == place.pages.last -> R.string.reader_juz_page
+        place.juz.first == place.juz.last -> R.string.reader_juz_pages
+        else -> R.string.reader_two_juz_pages
+    }
+    return stringResource(text, numberRange(place.juz), numberRange(place.pages))
+}
+
+@Composable
+private fun numberRange(numbers: IntRange): String = if (numbers.first == numbers.last) {
+    localizedNumber(numbers.first)
+} else {
+    stringResource(R.string.reader_number_range, localizedNumber(numbers.first), localizedNumber(numbers.last))
+}
+
+@Composable
+internal fun SurahTitle(name: String, place: String, progressText: String, fraction: Float) {
     val stacked = stacksReaderTitle()
-    val place = stringResource(R.string.reader_juz_page, localizedNumber(juz), page)
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
@@ -174,6 +193,7 @@ internal fun ReaderBottomControls(
     onOpenHub: () -> Unit,
     onOpenLive: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
+    hubOpen: Boolean = false,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -202,9 +222,9 @@ internal fun ReaderBottomControls(
         ) {
             PageBookmarkButton(pageBookmarked, onTogglePageBookmark)
             if (liveState == null) {
-                FilledTonalIconButton(onClick = onOpenHub) { HubIcon() }
+                HubButton(hubOpen, onOpenHub)
             } else {
-                LivePill(liveState, onOpenHub, onOpenLive)
+                LivePill(liveState, hubOpen, onOpenHub, onOpenLive)
             }
         }
     }
@@ -212,7 +232,7 @@ internal fun ReaderBottomControls(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LivePill(liveState: LiveState, onOpenHub: () -> Unit, onOpenLive: (NavKey) -> Unit) {
+private fun LivePill(liveState: LiveState, hubOpen: Boolean, onOpenHub: () -> Unit, onOpenLive: (NavKey) -> Unit) {
     SplitButtonLayout(
         leadingButton = {
             SplitButtonDefaults.TonalLeadingButton(
@@ -223,11 +243,21 @@ private fun LivePill(liveState: LiveState, onOpenHub: () -> Unit, onOpenLive: (N
             }
         },
         trailingButton = {
-            SplitButtonDefaults.TonalTrailingButton(checked = false, onCheckedChange = { onOpenHub() }) {
-                HubIcon()
+            SplitButtonDefaults.TonalTrailingButton(checked = hubOpen, onCheckedChange = { onOpenHub() }) {
+                HubIcon(hubOpen)
             }
         },
     )
+}
+
+@Composable
+private fun HubButton(open: Boolean, onClick: () -> Unit) {
+    val colors = if (open) {
+        IconButtonDefaults.filledIconButtonColors()
+    } else {
+        IconButtonDefaults.filledTonalIconButtonColors()
+    }
+    FilledTonalIconButton(onClick = onClick, colors = colors) { HubIcon(open) }
 }
 
 @Composable
@@ -243,10 +273,10 @@ private fun PageBookmarkButton(bookmarked: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun HubIcon() {
+private fun HubIcon(open: Boolean) {
     Icon(
         painter = painterResource(DesignR.drawable.designsystem_ic_apps),
-        contentDescription = stringResource(R.string.reader_open_hub),
+        contentDescription = stringResource(if (open) R.string.reader_close_hub else R.string.reader_open_hub),
     )
 }
 

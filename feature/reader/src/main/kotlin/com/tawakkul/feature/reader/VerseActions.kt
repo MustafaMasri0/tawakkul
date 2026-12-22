@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.quran.surahName
@@ -49,42 +51,53 @@ internal fun VerseActionsSheet(
     selection: VerseSelection,
     bookmarked: Boolean,
     actions: VerseActions,
+    onHeight: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ModalBottomSheet(
         onDismissRequest = actions.onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { onHeight(it.height) },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = dimensionResource(R.dimen.reader_verse_sheet_padding))
-                .padding(bottom = dimensionResource(R.dimen.reader_verse_sheet_bottom)),
+        VerseActionsContent(selection, bookmarked, actions)
+    }
+}
+
+@Composable
+internal fun VerseActionsContent(
+    selection: VerseSelection,
+    bookmarked: Boolean,
+    actions: VerseActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = dimensionResource(R.dimen.reader_verse_sheet_padding))
+            .padding(bottom = dimensionResource(R.dimen.reader_verse_sheet_bottom)),
+    ) {
+        SheetHeader(selection, actions.onDismiss)
+        FlowRow(
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_verse_sheet_padding)),
+            maxItemsInEachRow = if (usesLargeText()) LARGE_TEXT_ACTIONS_PER_ROW else Int.MAX_VALUE,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            SheetHeader(selection, actions.onDismiss)
-            FlowRow(
-                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_verse_sheet_padding)),
-                maxItemsInEachRow = if (usesLargeText()) LARGE_TEXT_ACTIONS_PER_ROW else Int.MAX_VALUE,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (selection.single != null) {
-                    BookmarkAction(bookmarked, actions.onToggleBookmark, Modifier.weight(1f))
-                }
-                SheetButton(R.drawable.reader_ic_copy, R.string.reader_action_copy, actions.onCopy, Modifier.weight(1f))
-                SheetButton(
-                    R.drawable.reader_ic_share,
-                    R.string.reader_action_share,
-                    actions.onShare,
-                    Modifier.weight(1f),
-                )
-                SheetButton(
-                    icon = R.drawable.reader_ic_select,
-                    label = R.string.reader_action_select_more,
-                    onClick = actions.onSelectMore,
-                    modifier = Modifier.weight(1f),
-                )
+            if (selection.single != null) {
+                BookmarkAction(bookmarked, actions.onToggleBookmark, Modifier.weight(1f))
             }
+            SheetButton(R.drawable.reader_ic_copy, R.string.reader_action_copy, actions.onCopy, Modifier.weight(1f))
+            SheetButton(
+                R.drawable.reader_ic_share,
+                R.string.reader_action_share,
+                actions.onShare,
+                Modifier.weight(1f),
+            )
+            SheetButton(
+                icon = R.drawable.reader_ic_select,
+                label = R.string.reader_action_select_more,
+                onClick = actions.onSelectMore,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -117,7 +130,7 @@ private fun SheetHeader(selection: VerseSelection, onDismiss: () -> Unit, modifi
         }
         IconButton(onClick = onDismiss) {
             Icon(
-                painter = painterResource(R.drawable.reader_ic_close),
+                painter = painterResource(DesignR.drawable.designsystem_ic_close),
                 contentDescription = stringResource(R.string.reader_close),
             )
         }
@@ -231,7 +244,7 @@ internal fun SelectionToolbar(
     ) {
         IconButton(onClick = onDone) {
             Icon(
-                painter = painterResource(R.drawable.reader_ic_close),
+                painter = painterResource(DesignR.drawable.designsystem_ic_close),
                 contentDescription = stringResource(R.string.reader_end_selection),
             )
         }

@@ -1,6 +1,5 @@
 package com.tawakkul.feature.reader
 
-import android.content.res.Configuration
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -26,9 +25,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,6 +52,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.layout.WindowLayout
+import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.LineSpacing
@@ -60,19 +64,23 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
-import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.core.navigation.SidePanel
+import com.tawakkul.core.navigation.readerPaneEntry
 import com.tawakkul.core.quran.PageInteraction
 
-fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
-    entry<ReaderRoute> { route ->
+fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePanel) {
+    readerPaneEntry { route ->
         val language = LocalConfiguration.current.locales[0].language
         val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(route, language) }
         LaunchedEffect(viewModel, language) { viewModel.onLanguageChange(language) }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val compact = windowLayout() == WindowLayout.Compact
         ReaderScreen(
             state = state,
+            panel = panel,
             actions = ReaderActions(
+                onPageShown = viewModel::onPageShown,
                 onPageSettled = viewModel::onPageSettled,
                 onVerseSettled = viewModel::onVerseSettled,
                 onPageNeeded = viewModel::onPageNeeded,
@@ -92,7 +100,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator) {
                 onClearSelection = viewModel::onClearSelection,
                 onOpenContents = { shown, position -> navigator.navigate(ContentsRoute(shown, position)) },
                 onOpenSearch = { navigator.navigate(SearchRoute()) },
-                onOpenHub = { navigator.navigate(HubRoute) },
+                onOpenHub = { if (compact) navigator.navigate(HubRoute) else panel.toggleHub() },
                 onOpen = navigator::navigate,
             ),
         )
@@ -108,6 +116,7 @@ internal data class ReadingActions(
 )
 
 internal data class ReaderActions(
+    val onPageShown: (Int) -> Unit = {},
     val onPageSettled: (Int) -> Unit = {},
     val onVerseSettled: (VerseKey) -> Unit = {},
     val onPageNeeded: (Int) -> Unit = {},
@@ -126,29 +135,40 @@ internal data class ReaderActions(
 )
 
 @Composable
-internal fun ReaderScreen(state: ReaderUiState, actions: ReaderActions, modifier: Modifier = Modifier) {
+internal fun ReaderScreen(
+    state: ReaderUiState,
+    actions: ReaderActions,
+    modifier: Modifier = Modifier,
+    panel: SidePanel? = null,
+) {
     val ready = state as? ReaderUiState.Ready
     val readingMode = readingModeFor(ready?.settings?.pageColour ?: PageColour.Automatic)
+    if (panel != null) {
+        SideEffect { panel.readingMode = readingMode }
+    }
     TawakkulTheme(readingMode = readingMode) {
         Box(modifier.fillMaxSize()) {
-            if (ready != null) ReadyReader(ready, actions, readingMode.isDarkPage())
+            if (ready != null) ReadyReader(ready, actions, readingMode.isDarkPage(), panel)
         }
     }
 }
 
 @Composable
-private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, darkPage: Boolean) {
+private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, darkPage: Boolean, panel: SidePanel?) {
     var barsVisible by rememberSaveable { mutableStateOf(true) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val scroller = rememberReaderScroller(state, landscape)
+    var sheetHeight by remember { mutableIntStateOf(0) }
+    val sidePanel = panel?.takeIf { windowLayout() == WindowLayout.SidePanel }
+    val panelOpen = sidePanel?.isOpen == true
+    val layout = mushafLayout(panelOpen)
+    val scroller = rememberReaderScroller(state, layout, besidePanel = panelOpen)
     val snackbars = remember { SnackbarHostState() }
     val sharing = rememberVerseSharing(state.surahs, snackbars)
-    val selection = state.selection
-    val extending = selection?.extending == true
+    val extending = state.selection?.extending == true
+    val showBars = barsVisible || extending
     val interaction = pageInteraction(state, actions, sharing, extending) { barsVisible = !barsVisible }
     ReaderWindowEffects(
-        barsVisible = barsVisible || extending,
+        barsVisible = showBars,
         darkPage = darkPage,
         keepScreenOn = state.settings.keepScreenOn,
     )
@@ -163,35 +183,62 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
                 onOpenSearch = actions.onOpenSearch,
             ),
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(TawakkulTheme.pageColors.paper)
-                .windowInsetsPadding(readerSideInsets),
-        ) {
-            ReaderContent(state, scroller, interaction, actions)
-        }
-        ReaderBars(
+        ReaderContent(
             state = state,
-            visible = barsVisible || extending,
+            scroller = scroller,
+            interaction = interaction,
             actions = actions,
-            sharing = sharing,
-            onOpenSettings = { sheetOpen = true },
-            onTogglePageBookmark = { actions.onTogglePageBookmark(scroller.shownPage ?: state.page) },
-            onBack = { verse ->
-                actions.onBackShown()
-                scroller.backTo(verse)
-                if (state.settings.view != ReadingView.Mushaf) actions.onVerseSettled(verse.key)
-            },
+            chrome = PageChrome(panelOpen, showBars, covered = sheetHeight),
         )
-        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        Box(Modifier.fillMaxSize().besidePanel(panelOpen)) {
+            ReaderBars(
+                state = state,
+                shownPages = state.pagesIn(layout),
+                visible = showBars,
+                hubOpen = panel?.showsHub == true,
+                actions = actions,
+                sharing = sharing,
+                onOpenSettings = { sheetOpen = true },
+                onTogglePageBookmark = { actions.onTogglePageBookmark(state.pageToBookmark(scroller.shownPages)) },
+                onBack = { verse ->
+                    actions.onBackShown()
+                    scroller.backTo(verse)
+                    if (state.settings.view != ReadingView.Mushaf) actions.onVerseSettled(verse.key)
+                },
+            )
+            SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        }
     }
-    if (selection != null && !extending) {
-        SelectionSheet(selection, selection.single?.key in state.bookmarkedVerses, actions, sharing)
-    }
+    SelectedVerse(state, actions, sharing, sidePanel, onSheetHeight = { sheetHeight = it })
     if (sheetOpen) {
         ReadingSheet(settings = state.settings, actions = actions.reading, onDismiss = { sheetOpen = false })
     }
+}
+
+@Composable
+private fun SelectedVerse(
+    state: ReaderUiState.Ready,
+    actions: ReaderActions,
+    sharing: VerseSharing,
+    sidePanel: SidePanel?,
+    onSheetHeight: (Int) -> Unit,
+) {
+    val selection = state.selection?.takeUnless { it.extending } ?: return
+    val bookmarked = selection.single?.key in state.bookmarkedVerses
+    val verseActions = verseActions(selection, actions, sharing)
+    if (sidePanel != null) {
+        BackHandler(onBack = actions.onClearSelection)
+        VerseActionsBeside(sidePanel) { VerseActionsContent(selection, bookmarked, verseActions) }
+    } else {
+        val reportHeight by rememberUpdatedState(onSheetHeight)
+        DisposableEffect(Unit) { onDispose { reportHeight(0) } }
+        VerseActionsSheet(selection, bookmarked, verseActions, onHeight = onSheetHeight)
+    }
+}
+
+private fun ReaderUiState.Ready.pageToBookmark(shown: IntRange?): Int {
+    val pages = shown ?: page..page
+    return pages.firstOrNull(::isBookmarked) ?: if (page in pages) page else pages.first
 }
 
 @Composable
@@ -200,6 +247,7 @@ private fun ReaderContent(
     scroller: ReaderScroller,
     interaction: PageInteraction,
     actions: ReaderActions,
+    chrome: PageChrome,
 ) {
     val status = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigation = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
@@ -208,18 +256,39 @@ private fun ReaderContent(
         bottom = navigation + dimensionResource(R.dimen.reader_scroll_bottom),
     )
     val pinch = Modifier.pinchTextSize(state.settings.textSize, actions.reading.onTextSizeChange)
-    when (scroller) {
-        is PagerScroller -> MushafPager(state, interaction, scroller.pagerState, actions.onPageSettled)
-        is ColumnScroller -> MushafColumn(state, interaction, scroller.listState, actions.onPageSettled)
-        is FlowingScroller -> FlowingView(state, scroller.place, interaction, actions, padding, pinch)
-        is VerseScroller -> VerseByVerseView(state, scroller, interaction, actions, padding, pinch)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(TawakkulTheme.pageColors.paper)
+            .besidePanel(chrome.panelOpen)
+            .windowInsetsPadding(readerSideInsets),
+    ) {
+        when (scroller) {
+            is PagerScroller -> if (scroller.layout.isLarge) {
+                LargeMushafPager(state, interaction, scroller, actions, chrome)
+            } else {
+                MushafPager(state, interaction, scroller.pagerState, actions.onPageSettled)
+            }
+
+            is ColumnScroller -> MushafColumn(state, interaction, scroller.listState, actions.onPageSettled)
+
+            is FlowingScroller -> ReadableWidth(padding) {
+                FlowingView(state, scroller.place, interaction, actions, it, pinch)
+            }
+
+            is VerseScroller -> ReadableWidth(padding) {
+                VerseByVerseView(state, scroller, interaction, actions, it, pinch)
+            }
+        }
     }
 }
 
 @Composable
 private fun BoxScope.ReaderBars(
     state: ReaderUiState.Ready,
+    shownPages: IntRange,
     visible: Boolean,
+    hubOpen: Boolean,
     actions: ReaderActions,
     sharing: VerseSharing,
     onOpenSettings: () -> Unit,
@@ -233,9 +302,8 @@ private fun BoxScope.ReaderBars(
         modifier = Modifier.align(Alignment.TopCenter),
     ) {
         ReaderTopBar(
-            progress = state.progress,
-            juz = state.juz,
-            page = state.page,
+            progress = state.progress.ahead(state.page, shownPages.last),
+            place = ReaderPlace(juz = state.juzOn(shownPages), pages = shownPages),
             onOpenContents = { actions.onOpenContents(state.shown, state.readingPosition) },
             onOpenSettings = onOpenSettings,
             onOpenSearch = actions.onOpenSearch,
@@ -268,11 +336,18 @@ private fun BoxScope.ReaderBars(
             ReaderBottomControls(
                 liveState = state.liveState,
                 backTo = state.backTo,
-                pageBookmarked = state.pageBookmarked,
+                pageBookmarked = shownPages.any(state::isBookmarked),
                 onTogglePageBookmark = onTogglePageBookmark,
                 onBack = onBack,
-                onOpenHub = actions.onOpenHub,
-                onOpenLive = actions.onOpen,
+                hubOpen = hubOpen,
+                onOpenHub = {
+                    actions.onOpenHub()
+                    actions.onClearSelection()
+                },
+                onOpenLive = { route ->
+                    actions.onOpen(route)
+                    actions.onClearSelection()
+                },
             )
         }
     }

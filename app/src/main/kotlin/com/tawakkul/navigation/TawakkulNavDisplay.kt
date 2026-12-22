@@ -1,14 +1,18 @@
 package com.tawakkul.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.navigation.SidePanel
 import com.tawakkul.core.navigation.open
 import com.tawakkul.feature.adhkar.adhkarEntry
 import com.tawakkul.feature.calendar.calendarEntry
@@ -27,6 +31,9 @@ fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(ReaderRoute())
     val navigator = Navigator { route -> backStack.open(route) }
     val onBack: () -> Unit = { backStack.removeLastOrNull() }
+    val panel = remember(backStack) { SidePanel(backStack) }
+    val layout = windowLayout()
+    val readerScenes = remember(layout, panel) { ReaderSceneStrategy(layout, panel) }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -36,9 +43,10 @@ fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+        sceneStrategies = listOf(readerScenes, SinglePaneSceneStrategy()),
         entryProvider =
             entryProvider {
-                readerEntry(navigator)
+                readerEntry(navigator, panel)
                 hubEntry(navigator, onBack)
                 contentsEntry(navigator, onBack)
                 searchEntry(navigator, onBack)

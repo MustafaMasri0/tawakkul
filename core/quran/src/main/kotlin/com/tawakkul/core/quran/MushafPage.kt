@@ -1,5 +1,6 @@
 package com.tawakkul.core.quran
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.tawakkul.core.designsystem.component.formatArabicNumber
 import com.tawakkul.core.designsystem.component.localizedNumber
@@ -63,12 +65,14 @@ fun MushafPage(
     fit: PageFit = PageFit.FillHeight,
     highlights: Set<VerseKey> = emptySet(),
     interaction: PageInteraction? = null,
+    inset: PageInset? = null,
+    covered: Dp = 0.dp,
 ) {
     val colors = TawakkulTheme.pageColors
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val fonts = rememberPageFonts(content.number)
-    BoxWithConstraints(modifier.background(colors.paper)) {
+    BoxWithConstraints(if (inset == null) modifier.background(colors.paper) else modifier) {
         val width = constraints.maxWidth.toFloat()
         val topPx = with(density) { top.toPx() }
         val bottomPx = with(density) { bottom.toPx() }
@@ -84,9 +88,21 @@ fun MushafPage(
         } else {
             Modifier.fillMaxSize()
         }
-        Box(pageModifier.pageGestures(layout, interaction), contentAlignment = AbsoluteAlignment.TopLeft) {
+        val scale = { inset?.scaleOf(geometry, density) ?: PageScale.None }
+        val lift by animateFloatAsState(
+            targetValue = if (inset == null || covered == 0.dp) {
+                0f
+            } else {
+                layout.liftFor(highlights, scale(), with(density) { covered.toPx() })
+            },
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        )
+        Canvas(pageModifier.resizedWidth(inset, scale)) { drawPageEdges(content.number, colors) }
+        Box(
+            contentAlignment = AbsoluteAlignment.TopLeft,
+            modifier = pageModifier.resized(inset, scale) { lift }.pageGestures(layout, interaction),
+        ) {
             Canvas(Modifier.matchParentSize()) {
-                drawPageEdges(content.number, colors)
                 if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
                 drawGlyphs(layout, colors.ink)
             }

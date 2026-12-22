@@ -2,4 +2,5 @@
 <resources>
     <string name="designsystem_back">رجوع</string>
     <string name="designsystem_coming_soon">قريبًا</string>
+    <string name="designsystem_close_panel">إغلاق اللوحة</string>
 </resources>

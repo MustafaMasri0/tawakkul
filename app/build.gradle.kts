@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.tawakkul.android.application)
     alias(libs.plugins.tawakkul.android.compose)
     alias(libs.plugins.tawakkul.hilt)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -23,6 +24,8 @@ android {
             enableSplit = false
         }
     }
+
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     buildTypes {
         release {
@@ -63,4 +66,9 @@ dependencies {
 
     testImplementation(projects.core.database)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 }

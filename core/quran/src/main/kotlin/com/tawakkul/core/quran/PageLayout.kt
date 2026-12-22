@@ -47,6 +47,7 @@ internal data class PageGeometry(
         private const val FONT_PER_TEXT_WIDTH = 0.0689f
         private const val LINE_PER_FONT = 1.76f
         private const val MIN_LINE_PER_FONT = 1.55f
+        const val LINE_PER_PAGE_WIDTH = MIN_LINE_PER_FONT * FONT_PER_TEXT_WIDTH * (1 - 2 * MARGIN_PER_WIDTH)
 
         fun filling(width: Float, height: Float, top: Float, bottom: Float): PageGeometry {
             val margin = width * MARGIN_PER_WIDTH
@@ -100,6 +101,14 @@ internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<Plac
             right = rows.maxOf { it.second.endInclusive },
             bottom = geometry.lineTop(rows.maxOf { it.first } + 1),
         )
+    }
+
+    fun liftFor(verses: Set<VerseKey>, scale: PageScale, covered: Float): Float {
+        val bounds = verses.mapNotNull(::verseBounds)
+        if (covered == 0f || bounds.isEmpty()) return 0f
+        val lowest = bounds.maxOf { it.bottom } * scale.scale + scale.shift
+        val room = (bounds.minOf { it.top } - geometry.linesTop) * scale.scale
+        return (lowest - (geometry.height - covered)).coerceIn(0f, room.coerceAtLeast(0f))
     }
 
     fun firstRowOf(verse: VerseKey): Int? = glyphs.firstOrNull { it.verse == verse }?.row

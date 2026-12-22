@@ -19,9 +19,10 @@ import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.QiblaRoute
 import com.tawakkul.core.navigation.SettingsRoute
+import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit) {
-    entry<HubRoute> {
+    panelEntry<HubRoute> {
         HubScreen(onOpen = navigator::navigate, onBack = onBack)
     }
 }

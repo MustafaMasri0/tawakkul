@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
+import com.tawakkul.core.designsystem.layout.WindowLayout
+import com.tawakkul.core.designsystem.layout.windowLayout
 
 internal val readerSideInsets: WindowInsets
     @Composable get() = WindowInsets.navigationBarsIgnoringVisibility
@@ -24,7 +26,10 @@ internal fun usesLargeText(): Boolean = LocalDensity.current.fontScale >= LARGE_
 
 @Composable
 internal fun stacksReaderTitle(): Boolean =
-    usesLargeText() && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+    usesLargeText() && !(windowLayout() == WindowLayout.Compact && isLandscape())
+
+@Composable
+private fun isLandscape() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
 @Composable
 internal fun readerTitleHeight(): Dp {

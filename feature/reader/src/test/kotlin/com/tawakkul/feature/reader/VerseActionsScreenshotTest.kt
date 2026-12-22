@@ -55,7 +55,7 @@ class VerseActionsScreenshotTest {
         RuntimeEnvironment.setQualifiers("+$language")
         val state = realReaderState(42, ReadingSettings(pageColour = colour)).copy(
             selection = selection,
-            pageBookmarked = bookmarked && selection == null,
+            bookmarkedPages = if (bookmarked && selection == null) setOf(VerseKey(2, 253)) else emptySet(),
             bookmarkedVerses = if (bookmarked) setOf(VerseKey(2, 255)) else emptySet(),
         )
         compose.setContent { InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) } }

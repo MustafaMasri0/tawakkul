@@ -5,20 +5,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -27,11 +22,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.navigation.SettingsRoute
+import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.settingsEntry(onBack: () -> Unit) {
-    entry<SettingsRoute> {
+    panelEntry<SettingsRoute> {
         val viewModel = hiltViewModel<SettingsViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         SettingsScreen(
@@ -51,7 +47,6 @@ private val Credits = listOf(
     Credit(R.string.settings_credit_translations_title, R.string.settings_credit_translations_detail),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsScreen(
     state: SettingsUiState,
@@ -62,19 +57,7 @@ internal fun SettingsScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(DesignR.drawable.designsystem_ic_arrow_back),
-                            contentDescription = stringResource(DesignR.string.designsystem_back),
-                        )
-                    }
-                },
-            )
-        },
+        topBar = { ScreenTopBar(title = stringResource(R.string.settings_settings_title), onBack = onBack) },
     ) { padding ->
         LazyColumn(contentPadding = padding) {
             if (state is SettingsUiState.Ready) {

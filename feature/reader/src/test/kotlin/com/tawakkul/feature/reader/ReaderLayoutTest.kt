@@ -101,7 +101,7 @@ class ReaderLayoutTest {
                 TawakkulTheme {
                     available = with(LocalDensity.current) { readerTitleHeight().roundToPx() }
                     Box(Modifier.width(232.dp).onSizeChanged { needed = it.height }) {
-                        SurahTitle("Al-Baqarah", 3, "42", "7 pages left in the surah", 0.5f)
+                        SurahTitle("Al-Baqarah", "Juz 3 · Page 42", "7 pages left in the surah", 0.5f)
                     }
                 }
             }

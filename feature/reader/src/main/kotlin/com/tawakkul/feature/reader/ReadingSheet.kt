@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.ReadingSettings
@@ -117,7 +118,7 @@ private fun SheetTitle(onDismiss: () -> Unit) {
         )
         IconButton(onClick = onDismiss) {
             Icon(
-                painter = painterResource(R.drawable.reader_ic_close),
+                painter = painterResource(DesignR.drawable.designsystem_ic_close),
                 contentDescription = stringResource(R.string.reader_close),
             )
         }

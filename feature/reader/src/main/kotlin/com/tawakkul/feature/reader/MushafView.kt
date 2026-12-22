@@ -25,10 +25,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.quran.MushafPage
 import com.tawakkul.core.quran.PageFit
+import com.tawakkul.core.quran.PageInset
 import com.tawakkul.core.quran.PageInteraction
 import kotlinx.coroutines.flow.filter
 
@@ -91,7 +93,7 @@ internal fun MushafColumn(
 }
 
 @Composable
-private fun ReaderPage(
+internal fun ReaderPage(
     state: ReaderUiState.Ready,
     interaction: PageInteraction,
     number: Int,
@@ -99,6 +101,8 @@ private fun ReaderPage(
     bottom: Dp,
     fit: PageFit,
     modifier: Modifier = Modifier,
+    inset: PageInset? = null,
+    covered: Dp = 0.dp,
 ) {
     val content = state.pages[number]
     if (content == null) {
@@ -112,6 +116,8 @@ private fun ReaderPage(
             fit = fit,
             highlights = state.highlights,
             interaction = interaction,
+            inset = inset,
+            covered = covered,
             modifier = modifier,
         )
     }

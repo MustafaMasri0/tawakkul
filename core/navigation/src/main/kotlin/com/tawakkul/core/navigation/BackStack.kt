@@ -17,6 +17,8 @@ fun MutableList<NavKey>.open(route: NavKey, newId: () -> String = { UUID.randomU
 
         is SearchRoute -> if (current !is SearchRoute) add(SearchRoute(opening = newId()))
 
+        is HubRoute -> if (route in this) subList(indexOf(route) + 1, size).clear() else add(route)
+
         else -> if (current != route) add(route)
     }
 }

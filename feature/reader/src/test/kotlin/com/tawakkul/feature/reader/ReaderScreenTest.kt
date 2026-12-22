@@ -118,7 +118,10 @@ class ReaderScreenTest {
     @Test
     fun aSavedPageShowsAFilledBookmark() {
         compose.setContent {
-            ReaderScreen(state = realReaderState(42).copy(pageBookmarked = true), actions = ReaderActions())
+            ReaderScreen(
+                state = realReaderState(42).copy(bookmarkedPages = setOf(VerseKey(2, 253))),
+                actions = ReaderActions(),
+            )
         }
 
         compose.onNodeWithContentDescription("Bookmark this page").assertIsOn()

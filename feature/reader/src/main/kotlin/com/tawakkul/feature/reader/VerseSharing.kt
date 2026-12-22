@@ -138,28 +138,16 @@ internal fun pageInteraction(
     }
 }
 
-@Composable
-internal fun SelectionSheet(
-    selection: VerseSelection,
-    bookmarked: Boolean,
-    actions: ReaderActions,
-    sharing: VerseSharing,
-) {
-    VerseActionsSheet(
-        selection = selection,
-        bookmarked = bookmarked,
-        actions = VerseActions(
-            onToggleBookmark = { selection.single?.let { actions.onToggleVerseBookmark(it.key) } },
-            onCopy = {
-                sharing.copy(selection)
-                actions.onClearSelection()
-            },
-            onShare = {
-                sharing.share(selection)
-                actions.onClearSelection()
-            },
-            onSelectMore = actions.onExtendSelection,
-            onDismiss = actions.onClearSelection,
-        ),
-    )
-}
+internal fun verseActions(selection: VerseSelection, actions: ReaderActions, sharing: VerseSharing) = VerseActions(
+    onToggleBookmark = { selection.single?.let { actions.onToggleVerseBookmark(it.key) } },
+    onCopy = {
+        sharing.copy(selection)
+        actions.onClearSelection()
+    },
+    onShare = {
+        sharing.share(selection)
+        actions.onClearSelection()
+    },
+    onSelectMore = actions.onExtendSelection,
+    onDismiss = actions.onClearSelection,
+)
