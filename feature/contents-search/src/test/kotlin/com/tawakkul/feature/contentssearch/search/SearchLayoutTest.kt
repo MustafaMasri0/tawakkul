@@ -1,10 +1,13 @@
 package com.tawakkul.feature.contentssearch.search
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -23,12 +26,16 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.MatchWord
+import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
 import com.tawakkul.feature.contentssearch.contents.ContentsSearchBar
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceRow
 import java.time.Instant
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -106,6 +113,27 @@ class SearchLayoutTest {
         minutes = 5
 
         compose.onNodeWithText("5 min. ago", substring = true).assertExists()
+    }
+
+    @Test
+    fun aVerseFromTheOpeningPagesTakesTheSameHeight() {
+        val heights = mutableMapOf<Int, Int>()
+        compose.setContent {
+            TawakkulTheme {
+                Column {
+                    listOf(1, 20).forEach { page ->
+                        val verse = Verse(VerseKey(2, 1), page, juz = 1, hizbQuarter = 1, textUthmani = "")
+                        MatchedVerse(
+                            match = VerseMatch(verse, listOf(MatchWord(glyph = "\uFB51", matched = true))),
+                            modifier = Modifier.onSizeChanged { heights[page] = it.height },
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(heights[20], heights[1])
     }
 
     @Test
