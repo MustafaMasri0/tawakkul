@@ -12,7 +12,9 @@ import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
+import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Surah
@@ -45,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
     @Assisted private val route: ReaderRoute,
@@ -53,7 +56,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val quran: QuranRepository,
     translations: TranslationRepository,
     private val positions: ReadingPositionRepository,
-    settings: ReadingSettingsRepository,
+    private val settings: ReadingSettingsRepository,
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
     liveStates: LiveStateRepository,
@@ -65,21 +68,7 @@ class ReaderViewModel @AssistedInject constructor(
     private var viewJob: Job? = null
     private val bookmarkLock = Mutex()
 
-    val selector = VerseSelector(viewModelScope, quran, loaded)
-
-    internal val readingActions = ReadingActions(
-        onViewChange = { view ->
-            viewJob?.cancel()
-            viewJob = viewModelScope.launch {
-                loaded.prepareFor(view)
-                settings.setView(view)
-            }
-        },
-        onTextSizeChange = { viewModelScope.launch { settings.setTextSize(it) } },
-        onLineSpacingChange = { viewModelScope.launch { settings.setLineSpacing(it) } },
-        onPageColourChange = { viewModelScope.launch { settings.setPageColour(it) } },
-        onPageNumbersChange = { viewModelScope.launch { settings.setPageNumbers(it) } },
-    )
+    private val selector = VerseSelector(viewModelScope, quran, loaded)
 
     private val chrome =
         combine(settings.settings, liveStates.liveState, bookmarks.bookmarks(), selector.selection, ::Chrome)
@@ -195,6 +184,36 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onToggleVerseBookmark(verse: VerseKey) {
         viewModelScope.launch { bookmarkLock.withLock { bookmarks.toggle(verse, BookmarkKind.Verse) } }
+    }
+
+    fun onSelectVerse(verse: VerseKey) = selector.select(verse)
+
+    fun onExtendSelection() = selector.extend()
+
+    fun onClearSelection() = selector.clear()
+
+    fun onViewChange(view: ReadingView) {
+        viewJob?.cancel()
+        viewJob = viewModelScope.launch {
+            loaded.prepareFor(view)
+            settings.setView(view)
+        }
+    }
+
+    fun onTextSizeChange(size: Int) {
+        viewModelScope.launch { settings.setTextSize(size) }
+    }
+
+    fun onLineSpacingChange(spacing: LineSpacing) {
+        viewModelScope.launch { settings.setLineSpacing(spacing) }
+    }
+
+    fun onPageColourChange(colour: PageColour) {
+        viewModelScope.launch { settings.setPageColour(colour) }
+    }
+
+    fun onPageNumbersChange(shown: Boolean) {
+        viewModelScope.launch { settings.setPageNumbers(shown) }
     }
 
     fun onLanguageChange(language: String) {

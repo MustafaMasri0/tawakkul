@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class VerseSelector internal constructor(
+internal class VerseSelector(
     private val scope: CoroutineScope,
     private val quran: QuranRepository,
     private val loaded: LoadedPages,
