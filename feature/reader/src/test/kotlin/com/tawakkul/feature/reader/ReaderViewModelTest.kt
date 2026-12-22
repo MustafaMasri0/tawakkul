@@ -10,6 +10,7 @@ import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
+import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
@@ -25,6 +26,7 @@ import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
+import com.tawakkul.core.testing.FakeRecentPlaceRepository
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import java.time.Instant
@@ -53,6 +55,7 @@ class ReaderViewModelTest {
     private val settings = FakeReadingSettingsRepository()
     private val liveStates = FakeLiveStateRepository()
     private val bookmarks = FakeBookmarkRepository()
+    private val recentPlaces = FakeRecentPlaceRepository()
 
     @Test
     fun opensOnTheFirstPageBeforeAnythingWasRead() = runTest {
@@ -123,6 +126,41 @@ class ReaderViewModelTest {
         assertEquals(3, state.page)
         assertNull(state.highlight)
         assertEquals(2, state.backTo?.page)
+    }
+
+    @Test
+    fun aJumpElsewhereKeepsThePlaceItLeft() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+
+        ready(viewModel(ReaderRoute(VerseKey(2, 7))))
+
+        assertEquals(listOf(VerseKey(2, 1)), recentPlaces.saved.value.map(RecentPlace::verse))
+    }
+
+    @Test
+    fun readingOnAndJumpsWithinThePageKeepNoRecentPlace() = runTest {
+        ready(viewModel(ReaderRoute(VerseKey(2, 7))))
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 2)))
+        collect(viewModel)
+        viewModel.onPageSettled(3)
+
+        assertTrue(recentPlaces.saved.value.isEmpty())
+    }
+
+    @Test
+    fun aRestoredReaderDoesNotRepeatItsJump() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val savedState = SavedStateHandle()
+        val route = ReaderRoute(VerseKey(2, 7))
+        val first = viewModel(route, savedState)
+        collect(first)
+        first.onPageSettled(50)
+        recentPlaces.saved.value = emptyList()
+
+        ready(viewModel(route, savedState))
+
+        assertTrue(recentPlaces.saved.value.isEmpty())
     }
 
     @Test
@@ -515,6 +553,7 @@ class ReaderViewModelTest {
         positions,
         settings,
         bookmarks,
+        recentPlaces,
         liveStates,
     )
 

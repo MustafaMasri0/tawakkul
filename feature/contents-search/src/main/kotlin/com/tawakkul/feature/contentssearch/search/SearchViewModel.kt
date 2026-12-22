@@ -2,6 +2,9 @@ package com.tawakkul.feature.contentssearch.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.data.ReadingPositionRepository
+import com.tawakkul.core.data.RecentPlaceRepository
+import com.tawakkul.core.data.RecentSearchRepository
 import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.Juz
 import com.tawakkul.core.model.MushafEdition
@@ -10,6 +13,7 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.quran.QuranRepository
 import com.tawakkul.core.quran.QuranSearchRepository
+import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -26,6 +30,9 @@ import kotlinx.coroutines.launch
 class SearchViewModel @Inject constructor(
     private val quran: QuranRepository,
     private val search: QuranSearchRepository,
+    private val recentSearches: RecentSearchRepository,
+    private val recentPlaces: RecentPlaceRepository,
+    private val positions: ReadingPositionRepository,
 ) : ViewModel() {
     private val edition = MushafEdition.MadaniV1
     private val state = MutableStateFlow(SearchUiState())
@@ -48,6 +55,14 @@ class SearchViewModel @Inject constructor(
                 apply(text, ready)
             }
         }
+        viewModelScope.launch {
+            recentSearches.searches.collect { searches -> state.update { it.copy(recentSearches = searches) } }
+        }
+        viewModelScope.launch {
+            recentPlaces.cards(quran, edition, positions.position(edition)).collect { cards ->
+                state.update { it.copy(recentPlaces = cards) }
+            }
+        }
     }
 
     fun onQueryChange(text: String) {
@@ -63,8 +78,24 @@ class SearchViewModel @Inject constructor(
                 current.searchedFor == text -> current
                 else -> apply(text, lookup ?: return@launch)
             }
-            if (resolved.query == text) resolved.firstJump?.let(open)
+            if (resolved.query == text) resolved.firstJump?.let { onOpen(it, open) }
         }
+    }
+
+    fun onOpen(jump: ReaderRoute, open: (ReaderRoute) -> Unit) {
+        val searchedFor = state.value.searchedFor
+        viewModelScope.launch {
+            recentSearches.add(searchedFor)
+            open(jump)
+        }
+    }
+
+    fun removeRecentSearch(query: String) {
+        viewModelScope.launch { recentSearches.remove(query) }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch { recentSearches.clear() }
     }
 
     fun loadMore() {

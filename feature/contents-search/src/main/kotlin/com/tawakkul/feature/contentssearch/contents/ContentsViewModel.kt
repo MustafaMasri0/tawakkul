@@ -3,11 +3,13 @@ package com.tawakkul.feature.contentssearch.contents
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.BookmarkRepository
+import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.quran.QuranRepository
+import com.tawakkul.feature.contentssearch.recents.cards
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -17,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,6 +30,7 @@ class ContentsViewModel @AssistedInject constructor(
     @Assisted private val route: ContentsRoute,
     private val repository: QuranRepository,
     private val bookmarks: BookmarkRepository,
+    private val recentPlaces: RecentPlaceRepository,
 ) : ViewModel() {
     private val edition = MushafEdition.MadaniV1
     private val state = MutableStateFlow(ContentsUiState(pageCount = edition.pageCount))
@@ -37,17 +43,20 @@ class ContentsViewModel @AssistedInject constructor(
             val surahs = repository.surahs()
             val juzs = repository.juzs()
             val reading = readingPlace(surahs)
-            val continueReading = continuePlace(reading)
+            val places = recentPlaces.cards(repository, edition, flowOf(route.readingPosition))
+                .map { cards -> cards.filterNot { it.page == reading.page } }
+            val firstPlaces = places.first()
             state.update {
                 it.copy(
                     surahs = surahs,
                     juzs = juzs,
                     reading = reading,
-                    continueReading = continueReading,
+                    recentPlaces = firstPlaces,
                     pickedPage = reading.page,
                 )
             }
             pickedPage.value = reading.page
+            places.collect { shown -> state.update { it.copy(recentPlaces = shown) } }
         }
         viewModelScope.launch {
             bookmarks.bookmarks(edition).collectLatest { saved ->
@@ -92,11 +101,6 @@ class ContentsViewModel @AssistedInject constructor(
             pagesLeft = lastPage - shown.page,
             progress = (shown.page - firstPage + 1).toFloat() / (lastPage - firstPage + 1),
         )
-    }
-
-    private suspend fun continuePlace(reading: ReadingPlace): ContinuePlace? {
-        val saved = repository.verse(route.readingPosition, edition) ?: return null
-        return if (saved.page == reading.page) null else ContinuePlace(saved.key, saved.page, saved.juz)
     }
 
     @AssistedFactory

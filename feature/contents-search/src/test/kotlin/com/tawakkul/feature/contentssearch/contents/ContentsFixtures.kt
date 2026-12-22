@@ -9,6 +9,8 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
+import java.time.Instant
 
 internal object ContentsFixtures {
     val surahs = listOf(
@@ -61,6 +63,19 @@ internal object ContentsFixtures {
             juz = 30,
             ranges = listOf(VerseRange(112, 1, 4), VerseRange(113, 1, 5), VerseRange(114, 1, 6)),
         ),
+    )
+
+    fun recentPlaces(now: Instant) = listOf(
+        RecentPlaceCard(
+            surah = surahs[1],
+            verse = VerseKey(2, 142),
+            page = 22,
+            juz = 2,
+            left = now.minusSeconds(180),
+            isReadingPosition = true,
+        ),
+        RecentPlaceCard(surahs[6], VerseKey(7, 88), page = 162, juz = 9, left = now.minusSeconds(7_200)),
+        RecentPlaceCard(surahs[2], VerseKey(3, 33), page = 54, juz = 3, left = now.minusSeconds(200_000)),
     )
 
     fun repository() = FakeQuranRepository(

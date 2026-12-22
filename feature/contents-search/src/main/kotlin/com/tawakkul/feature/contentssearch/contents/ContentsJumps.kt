@@ -16,6 +16,4 @@ internal fun HizbQuarter.jump() = ReaderRoute(verse = start, highlight = true)
 
 internal fun PageSummary.jump() = ReaderRoute(verse = firstVerse)
 
-internal fun continueReading() = ReaderRoute()
-
 internal fun SavedPlace.jump() = ReaderRoute(verse = verse, highlight = kind == BookmarkKind.Verse)
