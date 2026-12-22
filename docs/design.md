@@ -46,6 +46,8 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The window decides, not the device: landscape from 840dp wide gets the two-page spread and side panel, other windows from 600dp wide and 480dp tall get one large page and a bottom sheet, and the rest get the phone layout.
 - The side panel and the sheet show one feature at a time, never tabs. Verse actions cover an open feature, and closing them brings it back.
 - With the panel open, the spread stays from 1280dp wide; below that one page remains.
+- A place opened from Contents or Search in the side panel moves the page beside it and keeps the panel open; the Back chip still leads to the reading position. In the bottom sheet the page would be covered, so the sheet closes and Back works as on a phone.
+- Contents in the panel follows the page: the surah and juz being read stay marked, but the list never scrolls by itself.
 - The odd page is always on the right, in both languages.
 - Pages shrink slightly while the bars show, so the bars never cover the text.
 - In the spread, the bookmark button is filled when either page is saved.

@@ -56,8 +56,20 @@ class SidePanelTest {
     }
 
     @Test
+    fun openContentsFollowTheReader() {
+        panel.follow(VerseKey(2, 1), VerseKey(2, 1))
+        assertEquals(listOf(ReaderRoute()), backStack)
+        backStack += listOf(ContentsRoute(VerseKey(2, 1), VerseKey(2, 1)), SearchRoute("a"))
+
+        panel.follow(VerseKey(18, 1), VerseKey(2, 1))
+
+        val followed = ContentsRoute(VerseKey(18, 1), VerseKey(2, 1))
+        assertEquals(listOf(ReaderRoute(), followed, SearchRoute("a")), backStack)
+    }
+
+    @Test
     fun aFullPageOverTheReaderIsNotAPanel() {
-        backStack += ContentsRoute(VerseKey(2, 1), VerseKey(2, 1))
+        backStack += OnboardingRoute
 
         assertFalse(panel.isOpen)
     }

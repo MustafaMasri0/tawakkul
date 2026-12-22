@@ -89,7 +89,7 @@ class ArabicDigitsTest {
     }
 
     @Test
-    fun goToRows() = assertArabicDigits("٢٠٠ آية", "البقرة ٢٥٥", "الصفحة ٤٢", "من البقرة ١٤٢", "صفحة ٢٢") {
+    fun goToRows() = assertArabicDigits("٢٠٠ آية", "البقرة ٢٥٥", "الصفحة ٤٢", "من البقرة ١٤٢", "صفحة\u00A0٢٢") {
         Search(
             SearchUiState(
                 surahs = ContentsFixtures.surahs,
@@ -104,7 +104,7 @@ class ArabicDigitsTest {
     }
 
     @Test
-    fun aMissingVerse() = assertArabicDigits("فيها ٢٨٦ آية", "الآية ٣٠٠", "صفحة ٤٩", "الآية ٣٠٠ بالعدّ") {
+    fun aMissingVerse() = assertArabicDigits("فيها ٢٨٦ آية", "الآية ٣٠٠", "صفحة\u00A0٤٩", "الآية ٣٠٠ بالعدّ") {
         Search(
             SearchUiState(
                 surahs = ContentsFixtures.surahs,

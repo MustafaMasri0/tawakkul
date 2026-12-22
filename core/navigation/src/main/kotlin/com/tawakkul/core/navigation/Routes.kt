@@ -7,13 +7,18 @@ import kotlinx.serialization.Serializable
 interface PanelRoute : NavKey
 
 @Serializable
-data class ReaderRoute(val verse: VerseKey? = null, val highlight: Boolean = false, val jump: String = "") : NavKey
+data class ReaderRoute(
+    val verse: VerseKey? = null,
+    val highlight: Boolean = false,
+    val jump: String = "",
+    val move: String = "",
+) : NavKey
 
 @Serializable
-data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : NavKey
+data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : PanelRoute
 
 @Serializable
-data class SearchRoute(val opening: String = "") : NavKey
+data class SearchRoute(val opening: String = "", val asked: String = "") : PanelRoute
 
 @Serializable
 data object HubRoute : PanelRoute

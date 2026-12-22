@@ -7,7 +7,7 @@
     <string name="contentssearch_separator">" · "</string>
     <string name="contentssearch_meccan">مكية</string>
     <string name="contentssearch_medinan">مدنية</string>
-    <string name="contentssearch_page_number">صفحة %1$s</string>
+    <string name="contentssearch_page_number">صفحة\u00A0%1$s</string>
     <plurals name="contentssearch_verses">
         <item quantity="zero">%1$s آية</item>
         <item quantity="one">آية واحدة</item>

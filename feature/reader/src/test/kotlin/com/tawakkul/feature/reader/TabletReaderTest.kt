@@ -157,6 +157,35 @@ class TabletReaderTest {
     }
 
     @Test
+    fun aJumpMovesEveryReadingViewWithoutTurningPages() {
+        val verse = Verse(VerseKey(2, 255), page = 42, juz = 3, hizbQuarter = 17, textUthmani = "")
+        val turned = mutableListOf<Any>()
+        var shownJumps = 0
+        val actions = ReaderActions(
+            onPageSettled = { if (it != 42) turned += it },
+            onVerseSettled = { turned += it },
+            onJumpShown = {
+                shownJumps++
+                shown = shown?.copy(jump = null)
+            },
+        )
+        compose.setContent { shown?.let { ReaderScreen(it, actions) } }
+        ReadingView.entries.forEach { view ->
+            val settings = ReadingSettings(view = view)
+            shown = realReaderState(300, settings)
+            compose.waitForIdle()
+            assertTrue(verses(255).isEmpty())
+
+            shown = realReaderState(42, settings).copy(anchor = verse.key, jump = PendingJump(verse, view.name))
+            compose.waitForIdle()
+
+            assertTrue("$view", verses(255).isNotEmpty())
+        }
+        assertEquals(ReadingView.entries.size, shownJumps)
+        assertEquals(emptyList<Any>(), turned)
+    }
+
+    @Test
     fun goingBackSettlesOnThePageItNames() {
         val settled = mutableListOf<Int>()
         val there = realReaderState(300)

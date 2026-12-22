@@ -26,7 +26,9 @@ internal sealed interface ReaderScroller {
 
     fun turn(delta: Int)
 
-    fun backTo(verse: Verse)
+    fun jumpTo(verse: Verse)
+
+    fun backTo(verse: Verse) = jumpTo(verse)
 }
 
 internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayout, private val scope: CoroutineScope) :
@@ -38,6 +40,8 @@ internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayou
     override val shownPages: IntRange get() = layout.pagesIn(pagerState.currentPage)
 
     override fun turn(delta: Int) = goTo(pagerState.targetPage + delta)
+
+    override fun jumpTo(verse: Verse) = pagerState.requestScrollToPage(layout.viewOf(verse.page))
 
     override fun backTo(verse: Verse) {
         goTo(layout.viewOf(verse.page))
@@ -62,6 +66,8 @@ internal class ColumnScroller(val listState: LazyListState, private val scope: C
     override val shownPage: Int get() = listState.firstVisibleItemIndex + 1
 
     override fun turn(delta: Int) = goTo((if (target >= 0) target else listState.firstVisibleItemIndex) + delta)
+
+    override fun jumpTo(verse: Verse) = listState.requestScrollToItem(verse.page - 1)
 
     override fun backTo(verse: Verse) = goTo(verse.page - 1)
 

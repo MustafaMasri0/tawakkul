@@ -24,6 +24,7 @@ sealed interface ReaderUiState {
         val backTo: Verse?,
         val settings: ReadingSettings,
         val liveState: LiveState?,
+        val jump: PendingJump? = null,
         val bookmarkedPages: Set<VerseKey> = emptySet(),
         val bookmarkedVerses: Set<VerseKey> = emptySet(),
         val selection: VerseSelection? = null,
@@ -44,6 +45,8 @@ sealed interface ReaderUiState {
         fun isBookmarked(page: Int): Boolean = pages[page]?.page?.verses?.first() in bookmarkedPages
     }
 }
+
+data class PendingJump(val verse: Verse, val move: String)
 
 data class VerseSelection(
     val surah: Surah,

@@ -163,6 +163,80 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun jumpsBesideThePanelKeepTheReadingPosition() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel()
+        collect(viewModel)
+
+        viewModel.onRouteChange(ReaderRoute(VerseKey(2, 7), highlight = true, move = "a"))
+        viewModel.onJumpShown()
+        viewModel.onRouteChange(ReaderRoute(VerseKey(3, 4), highlight = true, move = "b"))
+
+        val state = ready(viewModel)
+        assertEquals(9, state.page)
+        assertEquals(PendingJump(verse(3, 4, page = 9), "b"), state.jump)
+        assertEquals(VerseKey(3, 4), state.highlight)
+        assertEquals(2, state.backTo?.page)
+        assertEquals(VerseKey(2, 1), positions.saved.value)
+        assertEquals(listOf(VerseKey(2, 1)), recentPlaces.saved.value.map(RecentPlace::verse))
+    }
+
+    @Test
+    fun aJumpAfterReadingOnLeadsBackToTheNewPosition() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onRouteChange(ReaderRoute(VerseKey(2, 7), move = "a"))
+        viewModel.onJumpShown()
+        viewModel.onPageSettled(6)
+
+        viewModel.onRouteChange(ReaderRoute(VerseKey(3, 5), move = "b"))
+
+        assertEquals(6, ready(viewModel).backTo?.page)
+        assertEquals(VerseKey(3, 1), positions.saved.value)
+    }
+
+    @Test
+    fun aPageSettlingBeforeTheJumpIsShownDoesNotUndoIt() = runTest {
+        positions.saved.value = VerseKey(2, 1)
+        val viewModel = viewModel()
+        collect(viewModel)
+        viewModel.onRouteChange(ReaderRoute(VerseKey(3, 4), move = "a"))
+
+        viewModel.onPageSettled(3)
+
+        assertEquals(9, ready(viewModel).page)
+        assertEquals(VerseKey(2, 1), positions.saved.value)
+    }
+
+    @Test
+    fun aJumpIsMadeOnce() = runTest {
+        val route = ReaderRoute(VerseKey(2, 7), move = "a")
+        val viewModel = viewModel(route)
+        collect(viewModel)
+        viewModel.onPageSettled(3)
+
+        viewModel.onRouteChange(route)
+
+        assertEquals(3, ready(viewModel).page)
+        assertNull(ready(viewModel).jump)
+    }
+
+    @Test
+    fun theNextJumpsHighlightLastsItsFullTime() = runTest {
+        val viewModel = viewModel(ReaderRoute(VerseKey(2, 7), highlight = true))
+        collect(viewModel)
+        advanceTimeBy(HIGHLIGHT_MILLIS - 1_000)
+        viewModel.onRouteChange(ReaderRoute(VerseKey(3, 4), highlight = true, move = "a"))
+
+        advanceTimeBy(HIGHLIGHT_MILLIS - 1_000)
+        assertEquals(VerseKey(3, 4), ready(viewModel).highlight)
+
+        advanceTimeBy(1_000)
+        assertNull(ready(viewModel).highlight)
+    }
+
+    @Test
     fun readingOnAndJumpsWithinThePageKeepNoRecentPlace() = runTest {
         ready(viewModel(ReaderRoute(VerseKey(2, 7))))
         positions.saved.value = VerseKey(2, 1)

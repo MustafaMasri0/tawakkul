@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.theme.ReadingMode
+import com.tawakkul.core.model.VerseKey
 
 class PanelContent(val key: Any, val content: @Composable () -> Unit)
 
@@ -36,6 +37,12 @@ class SidePanel(private val backStack: MutableList<NavKey>) {
             hide()
             backStack.open(HubRoute)
         }
+    }
+
+    fun follow(shown: VerseKey, readingPosition: VerseKey) {
+        val route = ContentsRoute(shown, readingPosition)
+        val index = backStack.indexOfLast { it is ContentsRoute }
+        if (index >= 0 && backStack[index] != route) backStack[index] = route
     }
 
     fun close() {

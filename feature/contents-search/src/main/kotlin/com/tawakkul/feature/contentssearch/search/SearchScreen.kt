@@ -3,6 +3,7 @@ package com.tawakkul.feature.contentssearch.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -45,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -63,11 +65,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.ClosePanelButton
+import com.tawakkul.core.designsystem.component.LocalPanelBar
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.core.navigation.panelEntry
 import com.tawakkul.core.quran.surahName
 import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
@@ -77,11 +82,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
 fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> Unit) {
-    entry<SearchRoute> {
+    panelEntry<SearchRoute>(contentKey = { "search-${it.opening}" }) { route ->
         val language = LocalConfiguration.current.locales[0].language
         val viewModel = hiltViewModel<SearchViewModel, SearchViewModel.Factory> { it.create(language) }
         LaunchedEffect(viewModel, language) { viewModel.onLanguageChange(language) }
-        SearchDestination(viewModel, navigator, onBack)
+        SearchDestination(viewModel, navigator, onBack, asked = route.asked)
     }
 }
 
@@ -91,6 +96,7 @@ internal fun SearchDestination(
     navigator: Navigator,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    asked: String = "",
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SearchScreen(
@@ -108,6 +114,7 @@ internal fun SearchDestination(
         onRemoveRecent = viewModel::removeRecentSearch,
         onClearRecents = viewModel::clearRecentSearches,
         modifier = modifier,
+        asked = asked,
     )
 }
 
@@ -124,6 +131,7 @@ internal fun SearchScreen(
     onRemoveRecent: (String) -> Unit,
     onClearRecents: () -> Unit,
     modifier: Modifier = Modifier,
+    asked: String = "",
     fieldState: TextFieldState = rememberTextFieldState(uiState.query),
 ) {
     val currentQueryChange by rememberUpdatedState(onQueryChange)
@@ -132,7 +140,7 @@ internal fun SearchScreen(
     }
     val currentJump by rememberUpdatedState(onJump)
     LaunchedEffect(uiState.resultToOpen) { uiState.resultToOpen?.let(currentJump) }
-    var takesFocus by rememberSaveable { mutableStateOf(true) }
+    var takesFocus by rememberSaveable(asked) { mutableStateOf(true) }
     fun <T> leaving(open: (T) -> Unit): (T) -> Unit = {
         takesFocus = false
         open(it)
@@ -144,8 +152,9 @@ internal fun SearchScreen(
         modifier = modifier,
         contentWindowInsets = insets,
         topBar = {
-            SearchField(
+            SearchBar(
                 state = fieldState,
+                asked = asked,
                 takesFocus = takesFocus,
                 onFocus = { takesFocus = true },
                 onSearch = {
@@ -154,7 +163,6 @@ internal fun SearchScreen(
                 },
                 onBack = onBack,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                     .padding(horizontal = margin)
                     .padding(top = dimensionResource(R.dimen.contentssearch_field_top)),
@@ -258,18 +266,44 @@ private fun ResultsList(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(
+private fun SearchBar(
     state: TextFieldState,
+    asked: String,
     takesFocus: Boolean,
     onFocus: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val panel = LocalPanelBar.current
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        SearchField(
+            state = state,
+            asked = asked,
+            takesFocus = takesFocus,
+            onFocus = onFocus,
+            onSearch = onSearch,
+            onBack = onBack.takeIf { panel?.showsBack != false },
+            modifier = Modifier.weight(1f),
+        )
+        if (panel != null) ClosePanelButton(panel)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchField(
+    state: TextFieldState,
+    asked: String,
+    takesFocus: Boolean,
+    onFocus: () -> Unit,
+    onSearch: () -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { if (takesFocus) focusRequester.requestFocus() }
+    LaunchedEffect(focusRequester, asked) { if (takesFocus) focusRequester.requestFocus() }
     val label = stringResource(R.string.contentssearch_search_label)
     Surface(
         modifier = modifier,
@@ -293,11 +327,15 @@ private fun SearchField(
                 )
             },
             leadingIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(DesignR.drawable.designsystem_ic_arrow_back),
-                        contentDescription = stringResource(DesignR.string.designsystem_back),
-                    )
+                if (onBack == null) {
+                    Icon(painter = painterResource(DesignR.drawable.designsystem_ic_search), contentDescription = null)
+                } else {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(DesignR.drawable.designsystem_ic_arrow_back),
+                            contentDescription = stringResource(DesignR.string.designsystem_back),
+                        )
+                    }
                 }
             },
             trailingIcon = if (state.text.isEmpty()) {

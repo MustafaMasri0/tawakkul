@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.tawakkul.core.designsystem.layout.WindowLayout
 import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
@@ -29,10 +30,10 @@ import com.tawakkul.feature.settings.settingsEntry
 @Composable
 fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(ReaderRoute())
-    val navigator = Navigator { route -> backStack.open(route) }
     val onBack: () -> Unit = { backStack.removeLastOrNull() }
     val panel = remember(backStack) { SidePanel(backStack) }
     val layout = windowLayout()
+    val navigator = Navigator { route -> backStack.open(route, besidePanel = layout == WindowLayout.SidePanel) }
     val readerScenes = remember(layout, panel) { ReaderSceneStrategy(layout, panel) }
     NavDisplay(
         backStack = backStack,

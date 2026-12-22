@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -90,15 +92,19 @@ internal fun PanelBeside(panel: PanelContent?, reader: @Composable () -> Unit) {
 private fun PanelSurface(content: @Composable () -> Unit) {
     val width = dimensionResource(DesignR.dimen.designsystem_panel_width)
     val margin = dimensionResource(DesignR.dimen.designsystem_panel_margin)
-    val edges = WindowInsets.systemBarsIgnoringVisibility
-        .union(WindowInsets.displayCutout)
-        .only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+    val insets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
+    val gap = PaddingValues(
+        end = margin,
+        bottom = dimensionResource(DesignR.dimen.designsystem_panel_bottom),
+    )
     Box(
         Modifier
             .requiredWidth(width + margin)
             .fillMaxHeight()
-            .windowInsetsPadding(edges)
-            .padding(end = margin, bottom = dimensionResource(DesignR.dimen.designsystem_panel_bottom)),
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+            .consumeWindowInsets(insets.only(WindowInsetsSides.Start))
+            .padding(gap)
+            .consumeWindowInsets(gap),
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -150,6 +156,7 @@ internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Comp
             SheetHandle(onDismiss = { scope.launch { sheet.hide() } }, Modifier.align(Alignment.CenterHorizontally))
             Box(
                 Modifier
+                    .imePadding()
                     .height(dimensionResource(DesignR.dimen.designsystem_panel_sheet_height))
                     .consumeWindowInsets(WindowInsets.statusBars),
             ) { shown?.content?.invoke() }

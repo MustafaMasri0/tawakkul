@@ -3,22 +3,45 @@ package com.tawakkul.core.navigation
 import androidx.navigation3.runtime.NavKey
 import java.util.UUID
 
-fun MutableList<NavKey>.open(route: NavKey, newId: () -> String = { UUID.randomUUID().toString() }) {
-    val current = lastOrNull()
+fun MutableList<NavKey>.open(
+    route: NavKey,
+    besidePanel: Boolean = false,
+    newId: () -> String = { UUID.randomUUID().toString() },
+) {
     when (route) {
-        is ReaderRoute -> {
-            clear()
-            if (current is SearchRoute) {
-                add(ReaderRoute(jump = newId()))
-                add(current)
-            }
-            add(route.copy(jump = newId()))
-        }
-
-        is SearchRoute -> if (current !is SearchRoute) add(SearchRoute(opening = newId()))
-
-        is HubRoute -> if (route in this) subList(indexOf(route) + 1, size).clear() else add(route)
-
-        else -> if (current != route) add(route)
+        is ReaderRoute -> if (!besidePanel || !moveReader(route, newId)) jump(route, newId)
+        is PanelRoute -> openPanel(route, newId)
+        else -> if (lastOrNull() != route) add(route)
     }
+}
+
+private val List<NavKey>.panelStart: Int get() = size - takeLastWhile { it is PanelRoute }.size
+
+private fun MutableList<NavKey>.moveReader(route: ReaderRoute, newId: () -> String): Boolean {
+    val index = panelStart - 1
+    val reader = getOrNull(index) as? ReaderRoute
+    if (reader == null || index == lastIndex) return false
+    this[index] = route.copy(jump = reader.jump, move = newId())
+    return true
+}
+
+private fun MutableList<NavKey>.jump(route: ReaderRoute, newId: () -> String) {
+    val current = lastOrNull()
+    clear()
+    if (current is SearchRoute) {
+        add(ReaderRoute(jump = newId()))
+        add(current)
+    }
+    add(route.copy(jump = newId()))
+}
+
+private fun MutableList<NavKey>.openPanel(route: PanelRoute, newId: () -> String) {
+    val index = (panelStart..lastIndex).firstOrNull { this[it]::class == route::class }
+    if (index == null) {
+        add(if (route is SearchRoute) SearchRoute(opening = newId()) else route)
+        return
+    }
+    val opened = this[index]
+    subList(index + 1, size).clear()
+    this[index] = if (opened is SearchRoute) opened.copy(asked = newId()) else route
 }

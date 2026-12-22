@@ -119,7 +119,7 @@ internal class FlowingScroller(val place: FlowPlace, scope: CoroutineScope) : Re
 
     override fun turn(delta: Int) = screens.turn(delta)
 
-    override fun backTo(verse: Verse) = place.goTo(verse.page, verse.key)
+    override fun jumpTo(verse: Verse) = place.goTo(verse.page, verse.key)
 }
 
 internal suspend fun LazyListState.collectScrollEnds(onEnd: suspend () -> Unit) {
