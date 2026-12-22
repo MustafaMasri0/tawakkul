@@ -98,7 +98,7 @@ Tapping the surah name in the reader opens **Contents**, scrolled to the surah b
 - Results come in mushaf order with a total count. Each result shows the verse in its page's V1 font (glyphs from the word table) with matched words tinted, which needs each normalised word to map back to its word id.
 - Search updates as you type from two characters, with only the latest query's results kept.
 - Translation search (slice 3) searches the translation used by Verse by verse. Each translation file carries its own search index next to its entries, folded for case and accents; built-in files are built with it, downloads arrive with it. This adds a table to the ADR 0008 file shape and does not change the one-file-per-resource rule.
-- Recent searches: the last 10 queries where a result was opened, in the user database, excluded from Android backup, removable one by one or all at once.
+- Recent searches: the last 10 queries where a result was opened, in a separate device database that Android backup leaves out (ADR 0002), removable one by one or all at once.
 - Recent places: the last 5 reading positions the reader had when a jump took them elsewhere, in the user database and included in Android backup like bookmarks. Stored as verse keys plus edition (ADR 0002).
 - No in-app voice input; the keyboard's own dictation covers it. Reciting a verse to find it is a separate later feature.
 - Tablet: Contents and Search are side-panel features in the reader's tablet scene. A result tapped in the panel moves the page and keeps the panel open.

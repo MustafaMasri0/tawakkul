@@ -4,18 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +30,8 @@ import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.feature.contentssearch.R
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceRow
+import com.tawakkul.feature.contentssearch.recents.jump
 
 fun EntryProviderScope<NavKey>.contentsEntry(navigator: Navigator, onBack: () -> Unit) {
     entry<ContentsRoute> { route ->
@@ -86,12 +83,11 @@ internal fun ContentsScreen(
         val sectionSpacing = dimensionResource(R.dimen.contentssearch_section_spacing)
         Column(Modifier.fillMaxSize().padding(padding)) {
             ContentsSearchBar(onClick = { onJump(SearchRoute) }, modifier = Modifier.padding(horizontal = margin))
-            uiState.continueReading?.let { place ->
-                ContinueCard(
-                    place = place,
-                    surahName = surahName(uiState.surahs[place.verse.surah - 1]),
-                    onClick = { onJump(continueReading()) },
-                    modifier = Modifier.padding(horizontal = margin).padding(top = sectionSpacing),
+            if (uiState.recentPlaces.isNotEmpty()) {
+                RecentPlaceRow(
+                    places = uiState.recentPlaces,
+                    onOpen = { onJump(it.jump()) },
+                    modifier = Modifier.padding(top = sectionSpacing),
                 )
             }
             TabChips(
@@ -204,40 +200,3 @@ private val ContentsTab.label: Int
         ContentsTab.Page -> R.string.contentssearch_tab_page
         ContentsTab.Saved -> R.string.contentssearch_tab_saved
     }
-
-@Composable
-private fun ContinueCard(place: ContinuePlace, surahName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.largeIncreased,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        ListItem(
-            leadingContent = {
-                Icon(painter = painterResource(R.drawable.contentssearch_ic_auto_stories), contentDescription = null)
-            },
-            trailingContent = {
-                Icon(painter = painterResource(R.drawable.contentssearch_ic_chevron_right), contentDescription = null)
-            },
-            supportingContent = {
-                Text(stringResource(R.string.contentssearch_page_and_juz, place.page, place.juz))
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                leadingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                trailingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                supportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-        ) {
-            Text(
-                text = stringResource(R.string.contentssearch_continue, surahName, place.verse.ayah),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-    }
-}

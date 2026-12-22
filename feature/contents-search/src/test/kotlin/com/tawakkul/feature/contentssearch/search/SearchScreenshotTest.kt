@@ -14,6 +14,8 @@ import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.quran.OfflineQuranRepository
 import com.tawakkul.core.quran.OfflineQuranSearchRepository
+import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +79,15 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
         SearchUiState(query = "زخرفت", surahs = surahs, results = VerseResults(0, emptyList()))
     }
 
+    @Test
+    fun recents() = capture("recents", "") { surahs, _, _ ->
+        SearchUiState(
+            surahs = surahs,
+            recentSearches = listOf("رحمة", "2:255", "kahf", "page 42"),
+            recentPlaces = ContentsFixtures.recentPlaces(Instant.now()),
+        )
+    }
+
     private fun capture(
         name: String,
         query: String,
@@ -106,6 +117,9 @@ class SearchScreenshotTest(private val locale: String, private val mode: Reading
                         onSearch = {},
                         onBack = {},
                         onJump = {},
+                        onOpenPlace = {},
+                        onRemoveRecent = {},
+                        onClearRecents = {},
                         fieldState = TextFieldState(query),
                     )
                 }

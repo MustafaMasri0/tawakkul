@@ -1,15 +1,21 @@
 package com.tawakkul.feature.contentssearch.contents
 
+import com.tawakkul.core.data.RecentPlaceRepository
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
+import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.testing.FakeBookmarkRepository
+import com.tawakkul.core.testing.FakeRecentPlaceRepository
 import com.tawakkul.core.testing.MainDispatcherRule
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import java.time.Instant
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -19,9 +25,10 @@ class ContentsViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val bookmarks = FakeBookmarkRepository()
+    private val recentPlaces = FakeRecentPlaceRepository()
 
     private fun viewModel(shown: VerseKey, readingPosition: VerseKey = shown) =
-        ContentsViewModel(ContentsRoute(shown, readingPosition), ContentsFixtures.repository(), bookmarks)
+        ContentsViewModel(ContentsRoute(shown, readingPosition), ContentsFixtures.repository(), bookmarks, recentPlaces)
 
     @Test
     fun listsSavedPlacesNewestFirstWithTheirPage() {
@@ -77,17 +84,55 @@ class ContentsViewModelTest {
     }
 
     @Test
-    fun hidesTheContinueCardAtTheReadingPosition() {
-        assertNull(viewModel(VerseKey(2, 255)).uiState.value.continueReading)
-        assertNull(viewModel(VerseKey(2, 255), readingPosition = VerseKey(2, 256)).uiState.value.continueReading)
+    fun leavesOutRecentPlacesOnTheShownPage() {
+        recentPlaces.saved.value = listOf(RecentPlace(VerseKey(2, 256), Instant.EPOCH))
+
+        assertTrue(viewModel(VerseKey(2, 255)).uiState.value.recentPlaces.isEmpty())
     }
 
     @Test
-    fun offersToContinueAfterAJumpAway() {
-        val state = viewModel(VerseKey(2, 1), readingPosition = VerseKey(2, 255)).uiState.value
+    fun offersTheRecentPlacesOncePerPage() {
+        val left = Instant.ofEpochSecond(5)
+        recentPlaces.saved.value =
+            listOf(VerseKey(2, 256), VerseKey(2, 255), VerseKey(2, 286), VerseKey(1, 1)).map { RecentPlace(it, left) }
 
-        assertEquals(ContinuePlace(VerseKey(2, 255), page = 42, juz = 3), state.continueReading)
-        assertEquals(2, state.reading?.surah)
+        val state = viewModel(VerseKey(2, 1)).uiState.value
+
+        assertEquals(
+            listOf(
+                RecentPlaceCard(ContentsFixtures.surahs[1], VerseKey(2, 256), page = 42, juz = 3, left),
+                RecentPlaceCard(ContentsFixtures.surahs[1], VerseKey(2, 286), page = 49, juz = 3, left),
+                RecentPlaceCard(ContentsFixtures.surahs[0], VerseKey(1, 1), page = 1, juz = 1, left),
+            ),
+            state.recentPlaces,
+        )
+    }
+
+    @Test
+    fun marksOnlyTheReadingPositionToContinue() {
+        recentPlaces.saved.value = listOf(VerseKey(2, 255), VerseKey(2, 286)).map { RecentPlace(it, Instant.EPOCH) }
+
+        val jumped = viewModel(VerseKey(2, 1), readingPosition = VerseKey(2, 255)).uiState.value.recentPlaces
+        val readOn = viewModel(VerseKey(2, 1)).uiState.value.recentPlaces
+
+        assertEquals(listOf(true, false), jumped.map(RecentPlaceCard::isReadingPosition))
+        assertEquals(listOf(false, false), readOn.map(RecentPlaceCard::isReadingPosition))
+    }
+
+    @Test
+    fun loadsWithItsRecentPlacesAlreadyThere() = runTest {
+        val saved = MutableSharedFlow<List<RecentPlace>>(replay = 1)
+        val slow = object : RecentPlaceRepository by recentPlaces {
+            override fun places(edition: MushafEdition) = saved
+        }
+        val route = ContentsRoute(VerseKey(2, 1), VerseKey(2, 255))
+        val viewModel = ContentsViewModel(route, ContentsFixtures.repository(), bookmarks, slow)
+        assertFalse(viewModel.uiState.value.loaded)
+
+        saved.emit(listOf(RecentPlace(VerseKey(2, 255), Instant.EPOCH)))
+
+        assertTrue(viewModel.uiState.value.loaded)
+        assertEquals(listOf(42), viewModel.uiState.value.recentPlaces.map(RecentPlaceCard::page))
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 
 data class SearchUiState(
     val query: String = "",
@@ -14,7 +15,11 @@ data class SearchUiState(
     val goTo: List<GoToRow> = emptyList(),
     val missingVerse: MissingVerse? = null,
     val results: VerseResults? = null,
+    val recentSearches: List<String> = emptyList(),
+    val recentPlaces: List<RecentPlaceCard> = emptyList(),
 ) {
+    val showsRecents: Boolean get() = query.isBlank() && searchedFor.isBlank()
+
     val firstJump: ReaderRoute?
         get() = if (searchedFor !=
             query

@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,9 +56,12 @@ import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseMatch
 import com.tawakkul.core.navigation.Navigator
+import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.contents.surahName
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
+import com.tawakkul.feature.contentssearch.recents.jump
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
@@ -71,7 +75,10 @@ fun EntryProviderScope<NavKey>.searchEntry(navigator: Navigator, onBack: () -> U
             onLoadMore = viewModel::loadMore,
             onSearch = { viewModel.onSearch(navigator::navigate) },
             onBack = onBack,
-            onJump = navigator::navigate,
+            onJump = { viewModel.onOpen(it, navigator::navigate) },
+            onOpenPlace = { navigator.navigate(it.jump()) },
+            onRemoveRecent = viewModel::removeRecentSearch,
+            onClearRecents = viewModel::clearRecentSearches,
         )
     }
 }
@@ -83,7 +90,10 @@ internal fun SearchScreen(
     onLoadMore: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
-    onJump: (NavKey) -> Unit,
+    onJump: (ReaderRoute) -> Unit,
+    onOpenPlace: (RecentPlaceCard) -> Unit,
+    onRemoveRecent: (String) -> Unit,
+    onClearRecents: () -> Unit,
     modifier: Modifier = Modifier,
     fieldState: TextFieldState = rememberTextFieldState(uiState.query),
 ) {
@@ -106,34 +116,64 @@ internal fun SearchScreen(
             )
         },
     ) { padding ->
-        val listState = rememberLazyListState()
-        LoadMoreWhenAtEnd(listState, uiState.results, onLoadMore)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().imePadding(),
-            state = listState,
-            contentPadding = PaddingValues(
-                start = margin,
-                end = margin,
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + margin,
-            ),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        ) {
-            val missing = uiState.missingVerse
-            if (missing != null) {
-                missingVerse(missing, uiState.surahs, onJump)
-            } else {
-                goTo(uiState.goTo, uiState.surahs, onJump)
-            }
-            uiState.results?.let { results -> results(results, uiState.surahs, onJump) }
-            if (uiState.noMatches) {
-                item(key = NO_MATCHES_KEY) {
-                    StateMessage(
-                        icon = R.drawable.contentssearch_ic_search_off,
-                        title = stringResource(R.string.contentssearch_no_matches),
-                        body = stringResource(R.string.contentssearch_no_matches_hint),
-                    )
-                }
+        val contentPadding = PaddingValues(
+            top = padding.calculateTopPadding(),
+            bottom = padding.calculateBottomPadding() + margin,
+        )
+        val contentModifier = Modifier.fillMaxSize().imePadding()
+        if (uiState.showsRecents) {
+            RecentsList(
+                searches = uiState.recentSearches,
+                places = uiState.recentPlaces,
+                onSearch = fieldState::setTextAndPlaceCursorAtEnd,
+                onRemove = onRemoveRecent,
+                onClear = onClearRecents,
+                onOpenPlace = onOpenPlace,
+                contentPadding = contentPadding,
+                modifier = contentModifier,
+            )
+        } else {
+            ResultsList(
+                uiState = uiState,
+                onLoadMore = onLoadMore,
+                onJump = onJump,
+                contentPadding = contentPadding,
+                modifier = contentModifier.padding(horizontal = margin),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultsList(
+    uiState: SearchUiState,
+    onLoadMore: () -> Unit,
+    onJump: (ReaderRoute) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    LoadMoreWhenAtEnd(listState, uiState.results, onLoadMore)
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        val missing = uiState.missingVerse
+        if (missing != null) {
+            missingVerse(missing, uiState.surahs, onJump)
+        } else {
+            goTo(uiState.goTo, uiState.surahs, onJump)
+        }
+        uiState.results?.let { results -> results(results, uiState.surahs, onJump) }
+        if (uiState.noMatches) {
+            item(key = NO_MATCHES_KEY) {
+                StateMessage(
+                    icon = R.drawable.contentssearch_ic_search_off,
+                    title = stringResource(R.string.contentssearch_no_matches),
+                    body = stringResource(R.string.contentssearch_no_matches_hint),
+                )
             }
         }
     }
@@ -203,7 +243,7 @@ private fun LoadMoreWhenAtEnd(listState: LazyListState, results: VerseResults?, 
     }
 }
 
-private fun LazyListScope.goTo(rows: List<GoToRow>, surahs: List<Surah>, onJump: (NavKey) -> Unit) {
+private fun LazyListScope.goTo(rows: List<GoToRow>, surahs: List<Surah>, onJump: (ReaderRoute) -> Unit) {
     if (rows.isEmpty()) return
     item(key = GO_TO_KEY) { SectionHeader(stringResource(R.string.contentssearch_go_to)) }
     itemsIndexed(rows, key = { index, _ -> "$GO_TO_KEY$index" }) { index, row ->
@@ -218,7 +258,7 @@ private fun LazyListScope.goTo(rows: List<GoToRow>, surahs: List<Surah>, onJump:
     }
 }
 
-private fun LazyListScope.missingVerse(missing: MissingVerse, surahs: List<Surah>, onJump: (NavKey) -> Unit) {
+private fun LazyListScope.missingVerse(missing: MissingVerse, surahs: List<Surah>, onJump: (ReaderRoute) -> Unit) {
     item(key = MISSING_KEY) {
         StateMessage(
             icon = R.drawable.contentssearch_ic_search_off,
@@ -243,7 +283,7 @@ private fun LazyListScope.missingVerse(missing: MissingVerse, surahs: List<Surah
     }
 }
 
-private fun LazyListScope.results(results: VerseResults, surahs: List<Surah>, onJump: (NavKey) -> Unit) {
+private fun LazyListScope.results(results: VerseResults, surahs: List<Surah>, onJump: (ReaderRoute) -> Unit) {
     if (results.count == 0) return
     item(key = RESULTS_KEY) {
         SectionHeader(pluralStringResource(R.plurals.contentssearch_verses, results.count, results.count))
@@ -260,7 +300,7 @@ private fun LazyListScope.results(results: VerseResults, surahs: List<Surah>, on
 }
 
 @Composable
-private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier

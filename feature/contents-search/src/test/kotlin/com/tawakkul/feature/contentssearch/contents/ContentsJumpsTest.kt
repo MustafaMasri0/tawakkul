@@ -3,6 +3,8 @@ package com.tawakkul.feature.contentssearch.contents
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
+import com.tawakkul.feature.contentssearch.recents.jump
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -29,8 +31,10 @@ class ContentsJumpsTest {
     }
 
     @Test
-    fun continuesAtTheReadingPosition() {
-        assertEquals(ReaderRoute(), continueReading())
+    fun opensARecentPlaceWithoutHighlight() {
+        val place = RecentPlaceCard(ContentsFixtures.surahs[1], VerseKey(2, 255), page = 42, juz = 3, Instant.EPOCH)
+
+        assertEquals(ReaderRoute(VerseKey(2, 255), highlight = false), place.jump())
     }
 
     @Test

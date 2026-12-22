@@ -6,9 +6,13 @@ import com.tawakkul.core.data.LiveStateSource
 import com.tawakkul.core.data.OfflineBookmarkRepository
 import com.tawakkul.core.data.OfflineReadingPositionRepository
 import com.tawakkul.core.data.OfflineReadingSettingsRepository
+import com.tawakkul.core.data.OfflineRecentPlaceRepository
+import com.tawakkul.core.data.OfflineRecentSearchRepository
 import com.tawakkul.core.data.PrioritisedLiveStateRepository
 import com.tawakkul.core.data.ReadingPositionRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
+import com.tawakkul.core.data.RecentPlaceRepository
+import com.tawakkul.core.data.RecentSearchRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -25,6 +29,12 @@ internal interface DataModule {
 
     @Binds
     fun bookmarkRepository(repository: OfflineBookmarkRepository): BookmarkRepository
+
+    @Binds
+    fun recentPlaceRepository(repository: OfflineRecentPlaceRepository): RecentPlaceRepository
+
+    @Binds
+    fun recentSearchRepository(repository: OfflineRecentSearchRepository): RecentSearchRepository
 
     @Binds
     fun readingSettingsRepository(repository: OfflineReadingSettingsRepository): ReadingSettingsRepository

@@ -1,11 +1,16 @@
 package com.tawakkul.feature.contentssearch.search
 
+import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeQuranSearchRepository
+import com.tawakkul.core.testing.FakeReadingPositionRepository
+import com.tawakkul.core.testing.FakeRecentPlaceRepository
+import com.tawakkul.core.testing.FakeRecentSearchRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import com.tawakkul.feature.contentssearch.contents.ContentsFixtures
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -24,7 +29,12 @@ class SearchViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val search = FakeQuranSearchRepository(verses = SearchFixtures.verses)
-    private val viewModel by lazy { SearchViewModel(SearchFixtures.repository(), search) }
+    private val recentSearches = FakeRecentSearchRepository()
+    private val recentPlaces = FakeRecentPlaceRepository()
+    private val positions = FakeReadingPositionRepository(VerseKey(2, 255))
+    private val viewModel by lazy {
+        SearchViewModel(SearchFixtures.repository(), search, recentSearches, recentPlaces, positions)
+    }
 
     @Test
     fun offersAVerseReference() = runTest(mainDispatcher.dispatcher) {
@@ -175,5 +185,70 @@ class SearchViewModelTest {
         assertTrue(state.goTo.isEmpty())
         assertNull(state.results)
         assertFalse(state.noMatches)
+    }
+
+    @Test
+    fun keepsASearchOnlyWhenAResultIsOpened() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onQueryChange("رحم")
+        advanceUntilIdle()
+        assertTrue(recentSearches.searches.value.isEmpty())
+
+        val jump = checkNotNull(viewModel.uiState.value.firstJump)
+        var opened: ReaderRoute? = null
+        viewModel.onOpen(jump) { opened = it }
+        advanceUntilIdle()
+
+        assertEquals(jump, opened)
+        assertEquals(listOf("رحم"), recentSearches.searches.value)
+    }
+
+    @Test
+    fun keepsASearchOpenedWithTheSearchKey() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onQueryChange("زخرف")
+        viewModel.onSearch {}
+        advanceUntilIdle()
+        assertTrue(recentSearches.searches.value.isEmpty())
+
+        viewModel.onQueryChange("2:255")
+        viewModel.onSearch {}
+        advanceUntilIdle()
+
+        assertEquals(listOf("2:255"), recentSearches.searches.value)
+    }
+
+    @Test
+    fun showsRecentsOnlyOnAnEmptyBox() = runTest(mainDispatcher.dispatcher) {
+        recentSearches.searches.value = listOf("رحم", "2:255")
+        recentPlaces.saved.value = listOf(RecentPlace(VerseKey(2, 255), Instant.EPOCH))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showsRecents)
+        assertEquals(listOf("رحم", "2:255"), viewModel.uiState.value.recentSearches)
+        assertEquals(listOf(42), viewModel.uiState.value.recentPlaces.map { it.page })
+        assertTrue(viewModel.uiState.value.recentPlaces.single().isReadingPosition)
+
+        positions.saved.value = VerseKey(2, 286)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.recentPlaces.single().isReadingPosition)
+
+        viewModel.onQueryChange("رحم")
+        assertFalse(viewModel.uiState.value.showsRecents)
+        advanceUntilIdle()
+        viewModel.onQueryChange("")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showsRecents)
+    }
+
+    @Test
+    fun removesOneRecentSearchOrAll() = runTest(mainDispatcher.dispatcher) {
+        recentSearches.searches.value = listOf("رحم", "2:255", "kahf")
+
+        viewModel.removeRecentSearch("2:255")
+        advanceUntilIdle()
+        assertEquals(listOf("رحم", "kahf"), viewModel.uiState.value.recentSearches)
+
+        viewModel.clearRecentSearches()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.recentSearches.isEmpty())
     }
 }

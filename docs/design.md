@@ -42,4 +42,5 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - An offer the person dismisses without answering may come back once, then counts as a no.
 - Prayer times show the iqama beside each adhan. Default offsets come from the country, and each prayer can be set to the person's own mosque.
 - Prayer and adhkar follow the standard behaviour of apps in that category. Quran benchmarks are Tarteel and Quran.com.
+- Recent places are one sideways row of cards, newest first, at the top of Contents and of an empty Search. The current reading position keeps the Continue card look; the others are plain.
 - Cold start onto the reader page in under 2 s on a low-end phone.
