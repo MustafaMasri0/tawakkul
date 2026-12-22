@@ -7,9 +7,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.PlaceholderScreen
 import com.tawakkul.core.navigation.QiblaRoute
+import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.qiblaEntry(onBack: () -> Unit) {
-    entry<QiblaRoute> {
+    panelEntry<QiblaRoute> {
         QiblaScreen(onBack = onBack)
     }
 }

@@ -96,12 +96,8 @@ class ReaderViewModel @AssistedInject constructor(
                 backTo = reading.backTo,
                 settings = chrome.settings,
                 liveState = chrome.liveState,
-                pageBookmarked = chrome.bookmarks.any {
-                    it.kind == BookmarkKind.Page && it.verse == reading.pageStart.verse
-                },
-                bookmarkedVerses = chrome.bookmarks.filter { it.kind == BookmarkKind.Verse }.mapTo(mutableSetOf()) {
-                    it.verse
-                },
+                bookmarkedPages = chrome.bookmarks.versesOf(BookmarkKind.Page),
+                bookmarkedVerses = chrome.bookmarks.versesOf(BookmarkKind.Verse),
                 selection = chrome.selection,
                 surahs = surahs,
                 translations = translations.takeIf { chrome.settings.view == ReadingView.VerseByVerse }.orEmpty(),
@@ -297,6 +293,9 @@ private suspend fun QuranRepository.placeOf(verse: VerseKey, page: Int): Place {
         progress = surah.progressAt(page, lastPage = surahLastPage(surah.number)),
     )
 }
+
+private fun List<Bookmark>.versesOf(kind: BookmarkKind): Set<VerseKey> =
+    filter { it.kind == kind }.mapTo(mutableSetOf(), Bookmark::verse)
 
 private suspend fun BookmarkRepository.toggle(verse: VerseKey, kind: BookmarkKind) {
     val saved = bookmarks().first().any { it.verse == verse && it.kind == kind }

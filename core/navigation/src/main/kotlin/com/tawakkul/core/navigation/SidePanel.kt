@@ -1,0 +1,45 @@
+package com.tawakkul.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.theme.ReadingMode
+
+class PanelContent(val key: Any, val content: @Composable () -> Unit)
+
+@Stable
+class SidePanel(private val backStack: MutableList<NavKey>) {
+    var readerContent: PanelContent? by mutableStateOf(null)
+        private set
+
+    var readingMode: ReadingMode? by mutableStateOf(null)
+
+    val isOpen: Boolean get() = readerContent != null || backStack.lastOrNull() is PanelRoute
+
+    val showsHub: Boolean get() = readerContent == null && backStack.lastOrNull() == HubRoute
+
+    fun show(content: PanelContent) {
+        readerContent = content
+    }
+
+    fun hide() {
+        readerContent = null
+    }
+
+    fun toggleHub() {
+        if (showsHub) {
+            close()
+        } else {
+            hide()
+            backStack.open(HubRoute)
+        }
+    }
+
+    fun close() {
+        hide()
+        while (backStack.lastOrNull() is PanelRoute) backStack.removeAt(backStack.lastIndex)
+    }
+}

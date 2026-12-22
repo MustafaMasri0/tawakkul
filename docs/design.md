@@ -41,11 +41,20 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - A Muyassar entry that explains several verses shows once, under the first of them; every verse in the group is labelled with the range. The surah introduction in a surah's first entry is left out.
 - Page colour offers Automatic beside Light, Sepia and Night.
 
+### Tablets and foldables
+
+- The window decides, not the device: landscape from 840dp wide gets the two-page spread and side panel, other windows from 600dp wide and 480dp tall get one large page and a bottom sheet, and the rest get the phone layout.
+- The side panel and the sheet show one feature at a time, never tabs. Verse actions cover an open feature, and closing them brings it back.
+- With the panel open, the spread stays from 1280dp wide; below that one page remains.
+- The odd page is always on the right, in both languages.
+- Pages shrink slightly while the bars show, so the bars never cover the text.
+- In the spread, the bookmark button is filled when either page is saved.
+- Flowing and Verse by verse text is at most 720dp wide.
+
 ### Experience
 
 - The app always opens on the reader, even right after a prayer; adhkar are offered beside it in the live pill.
 - No tab bar. The reader's floating toolbar holds Play, Bookmark and the live pill, a split button whose end opens the Tawakkul hub.
-- On tablets the side panel shows one feature at a time, never tabs.
 - Back from a result opened in Search returns to the results, then to the reading position.
 - An offer the person dismisses without answering may come back once, then counts as a no.
 - Prayer times show the iqama beside each adhan. Default offsets come from the country, and each prayer can be set to the person's own mosque.

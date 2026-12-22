@@ -1,6 +1,6 @@
 # Tablet spread and side panel
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 4, stories 60–66)
 Blocked by: 03, 04
 

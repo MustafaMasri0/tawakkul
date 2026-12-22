@@ -24,14 +24,20 @@ sealed interface ReaderUiState {
         val backTo: Verse?,
         val settings: ReadingSettings,
         val liveState: LiveState?,
-        val pageBookmarked: Boolean = false,
+        val bookmarkedPages: Set<VerseKey> = emptySet(),
         val bookmarkedVerses: Set<VerseKey> = emptySet(),
         val selection: VerseSelection? = null,
         val surahs: List<Surah> = emptyList(),
         val translations: Map<Int, Map<VerseKey, VerseTranslation>> = emptyMap(),
     ) : ReaderUiState {
+        val pageBookmarked: Boolean get() = isBookmarked(page)
+
         val highlights: Set<VerseKey>
             get() = selection?.verses?.mapTo(mutableSetOf(), Verse::key) ?: setOfNotNull(highlight)
+
+        fun juzOn(shown: IntRange): IntRange = (pages[shown.first]?.juz ?: juz)..(pages[shown.last]?.juz ?: juz)
+
+        fun isBookmarked(page: Int): Boolean = pages[page]?.page?.verses?.first() in bookmarkedPages
     }
 }
 

@@ -7,9 +7,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.PlaceholderScreen
 import com.tawakkul.core.navigation.CalendarRoute
+import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.calendarEntry(onBack: () -> Unit) {
-    entry<CalendarRoute> {
+    panelEntry<CalendarRoute> {
         CalendarScreen(onBack = onBack)
     }
 }

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reader_juz_page">الجزء %1$s · الصفحة %2$s</string>
+    <string name="reader_juz_pages">الجزء %1$s · الصفحتان %2$s</string>
+    <string name="reader_two_juz_pages">الجزآن %1$s · الصفحتان %2$s</string>
+    <string name="reader_number_range">%1$s–%2$s</string>
     <plurals name="reader_pages_left">
         <item quantity="zero">%1$s صفحة متبقية في السورة</item>
         <item quantity="one">صفحة واحدة متبقية في السورة</item>
@@ -11,6 +14,8 @@
     </plurals>
     <string name="reader_last_page">آخر صفحة في السورة</string>
     <string name="reader_open_contents">%1$s، الصفحة %2$s، %3$s. افتح الفهرس</string>
+    <string name="reader_open_contents_spread">%1$s، الصفحتان %2$s، %3$s. افتح الفهرس</string>
+    <string name="reader_close_hub">أغلق صفحة توكّل</string>
     <string name="reader_reading_settings">طريقة العرض وحجم الخط</string>
     <string name="reader_search">بحث</string>
     <string name="reader_open_hub">افتح صفحة توكّل</string>

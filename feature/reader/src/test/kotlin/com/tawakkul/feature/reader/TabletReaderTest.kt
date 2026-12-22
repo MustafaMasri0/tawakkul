@@ -1,0 +1,173 @@
+package com.tawakkul.feature.reader
+
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.layout.WindowLayout
+import com.tawakkul.core.designsystem.layout.windowLayoutFor
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.navigation.HubRoute
+import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.navigation.SidePanel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w1280dp-h800dp-land-mdpi", sdk = [35])
+class TabletReaderTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun picksTheLayoutFromTheWindow() {
+        val layouts = mapOf(
+            DpSize(390.dp, 844.dp) to WindowLayout.Compact,
+            DpSize(915.dp, 412.dp) to WindowLayout.Compact,
+            DpSize(1280.dp, 800.dp) to WindowLayout.SidePanel,
+            DpSize(841.dp, 701.dp) to WindowLayout.SidePanel,
+            DpSize(800.dp, 1280.dp) to WindowLayout.BottomSheet,
+            DpSize(673.dp, 841.dp) to WindowLayout.BottomSheet,
+        )
+
+        layouts.forEach { (window, layout) -> assertEquals("$window", layout, windowLayoutFor(window)) }
+    }
+
+    @Test
+    fun landscapeShowsTheOddPageOnTheRight() {
+        show(realReaderState(42))
+
+        assertTrue(verse(249).centreX > WIDTH / 2)
+        assertTrue(verse(255).centreX < WIDTH / 2)
+        compose.onNodeWithContentDescription("pages 41–42, 7 pages left", substring = true).assertExists()
+    }
+
+    @Test
+    fun theBarsNeverCoverTheText() {
+        show(realReaderState(42))
+        val bar = compose.onNodeWithContentDescription("Open contents", substring = true).fetchSemanticsNode()
+        val toolbar = compose.onNodeWithContentDescription("Bookmark this page").fetchSemanticsNode()
+        val barBottom = bar.boundsInRoot.bottom
+        val verses = verses()
+
+        assertTrue(verses.all { it.boundsInRoot.top >= barBottom })
+        assertTrue(verses.all { it.boundsInRoot.bottom <= toolbar.boundsInRoot.top })
+    }
+
+    @Test
+    fun hidingTheBarsEnlargesThePages() {
+        show(realReaderState(42))
+        val before = verse(255).boundsInRoot.width
+
+        compose.onNodeWithContentDescription(", verse 255", substring = true).performTouchInput { click(center) }
+        compose.waitForIdle()
+
+        assertTrue(verse(255).boundsInRoot.width > before)
+    }
+
+    @Test
+    fun bothPagesFitBesideThePanelWithTheBarsHidden() {
+        val panel = SidePanel(mutableListOf(ReaderRoute(), HubRoute))
+        show(realReaderState(42), panel = panel)
+
+        compose.onNodeWithContentDescription(", verse 255", substring = true).performTouchInput { click(center) }
+        compose.waitForIdle()
+
+        val pages = verses().filter { it.boundsInRoot.left < WIDTH - PANEL }
+        assertTrue(pages.all { it.boundsInRoot.left >= 0 && it.boundsInRoot.right <= WIDTH - PANEL })
+    }
+
+    @Test
+    fun turningMovesTwoPages() {
+        val settled = mutableListOf<Int>()
+        show(realReaderState(42), ReaderActions(onPageSettled = settled::add))
+
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(listOf(42, 43), settled)
+    }
+
+    @Test
+    fun theBookmarkCoversBothPages() {
+        val toggled = mutableListOf<Int>()
+        val state = realReaderState(42).copy(bookmarkedPages = setOf(VerseKey(2, 249)))
+        show(state, ReaderActions(onTogglePageBookmark = toggled::add))
+
+        compose.onNodeWithContentDescription("Bookmark this page").assertIsOn().performClick()
+
+        assertEquals(listOf(41), toggled)
+    }
+
+    @Test
+    fun verseActionsGoToThePanel() {
+        val panel = SidePanel(mutableListOf(ReaderRoute()))
+        val state = realReaderState(42).copy(selection = realSelection(VerseKey(2, 255)))
+        show(state, panel = panel)
+
+        assertNotNull(panel.readerContent)
+        assertTrue(compose.onAllNodesWithText("Copy").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h768dp-land-mdpi")
+    fun aNarrowerWindowKeepsOnlyTheSelectedPageBesideThePanel() {
+        val panel = SidePanel(mutableListOf(ReaderRoute()))
+        val state = realReaderState(41).copy(selection = realSelection(VerseKey(2, 255)))
+        show(state, panel = panel)
+
+        assertTrue(verses(249).isEmpty())
+        assertTrue(verse(255).boundsInRoot.right <= 1024 - 384)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-port-mdpi")
+    fun portraitShowsOnePageAndASheet() {
+        val panel = SidePanel(mutableListOf<NavKey>(ReaderRoute(), HubRoute))
+        val state = realReaderState(42).copy(selection = realSelection(VerseKey(2, 256)))
+        show(state, panel = panel)
+
+        assertTrue(verses(249).isEmpty())
+        assertNull(panel.readerContent)
+        val sheet = compose.onNodeWithText("Al-Baqarah 256").fetchSemanticsNode()
+        assertTrue(verse(256).positionOnScreen.y + verse(256).boundsInRoot.height <= sheet.positionOnScreen.y)
+    }
+
+    private fun show(state: ReaderUiState.Ready, actions: ReaderActions = ReaderActions(), panel: SidePanel? = null) {
+        compose.setContent { ReaderScreen(state = state, actions = actions, panel = panel) }
+        compose.waitForIdle()
+    }
+
+    private fun verses(ayah: Int? = null): List<SemanticsNode> =
+        compose.onAllNodesWithContentDescription(", verse ${ayah ?: ""}", substring = true).fetchSemanticsNodes()
+            .filter { it.boundsInRoot.width > 0 && it.boundsInRoot.right > 0 && it.boundsInRoot.left < WIDTH }
+
+    private fun verse(ayah: Int) = verses(ayah).single()
+
+    private val SemanticsNode.centreX get() = boundsInRoot.center.x
+
+    private companion object {
+        const val WIDTH = 1280
+        const val PANEL = 384
+    }
+}

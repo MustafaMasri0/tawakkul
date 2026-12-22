@@ -130,7 +130,7 @@ class ReaderScrollerTest {
         tester.setContent {
             val configuration = Configuration(LocalConfiguration.current).also { it.orientation = orientation }
             CompositionLocalProvider(LocalConfiguration provides configuration) {
-                scroller = rememberReaderScroller(state, orientation == Configuration.ORIENTATION_LANDSCAPE)
+                scroller = rememberReaderScroller(state, mushafLayout(panelOpen = false))
             }
         }
 

@@ -7,9 +7,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.PlaceholderScreen
 import com.tawakkul.core.navigation.NamesRoute
+import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.namesEntry(onBack: () -> Unit) {
-    entry<NamesRoute> {
+    panelEntry<NamesRoute> {
         NamesScreen(onBack = onBack)
     }
 }

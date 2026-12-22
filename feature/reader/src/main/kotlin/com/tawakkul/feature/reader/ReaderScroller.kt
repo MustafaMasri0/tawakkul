@@ -22,20 +22,25 @@ import kotlinx.coroutines.launch
 internal sealed interface ReaderScroller {
     val shownPage: Int?
 
+    val shownPages: IntRange? get() = shownPage?.let { it..it }
+
     fun turn(delta: Int)
 
     fun backTo(verse: Verse)
 }
 
-internal class PagerScroller(val pagerState: PagerState, private val scope: CoroutineScope) : ReaderScroller {
-    override val shownPage: Int get() = pagerState.currentPage + 1
+internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayout, private val scope: CoroutineScope) :
+    ReaderScroller {
+    override val shownPage: Int get() = shownPages.first
+
+    override val shownPages: IntRange get() = layout.pagesIn(pagerState.currentPage)
 
     override fun turn(delta: Int) = goTo(pagerState.targetPage + delta)
 
-    override fun backTo(verse: Verse) = goTo(verse.page - 1)
+    override fun backTo(verse: Verse) = goTo(layout.viewOf(verse.page))
 
-    private fun goTo(index: Int) {
-        scope.launch { pagerState.animateScrollToPage(index.coerceInMushaf()) }
+    private fun goTo(view: Int) {
+        scope.launch { pagerState.animateScrollToPage(view.coerceIn(0, pagerState.pageCount - 1)) }
     }
 }
 
@@ -93,17 +98,19 @@ private fun rememberListState(first: Int): LazyListState =
     rememberSaveable(saver = LazyListState.Saver.onlyIf { it.firstVisibleItemIndex == first }) { LazyListState(first) }
 
 @Composable
-internal fun rememberReaderScroller(state: ReaderUiState.Ready, landscape: Boolean): ReaderScroller {
+internal fun rememberReaderScroller(state: ReaderUiState.Ready, layout: MushafLayout): ReaderScroller {
     val scope = rememberCoroutineScope()
     val view = state.settings.view
-    return key(view, landscape) {
+    val landscape = layout == MushafLayout.Column
+    return key(view, if (view == ReadingView.Mushaf) layout else landscape) {
         when (view) {
             ReadingView.Mushaf -> if (landscape) {
                 val listState = rememberListState(state.page - 1)
                 remember(listState, scope) { ColumnScroller(listState, scope) }
             } else {
-                val pagerState = remember { PagerState(state.page - 1) { MushafEdition.MadaniV1.pageCount } }
-                remember(pagerState, scope) { PagerScroller(pagerState, scope) }
+                val page = state.selection?.verses?.first()?.page ?: state.page
+                val pagerState = remember { PagerState(layout.viewOf(page)) { layout.viewCount } }
+                remember(pagerState, scope) { PagerScroller(pagerState, layout, scope) }
             }
 
             ReadingView.Flowing -> {
