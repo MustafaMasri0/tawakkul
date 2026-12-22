@@ -35,7 +35,11 @@ sealed interface ReaderUiState {
         val highlights: Set<VerseKey>
             get() = selection?.verses?.mapTo(mutableSetOf(), Verse::key) ?: setOfNotNull(highlight)
 
-        fun juzOn(shown: IntRange): IntRange = (pages[shown.first]?.juz ?: juz)..(pages[shown.last]?.juz ?: juz)
+        fun juzOn(shown: IntRange): IntRange = if (shown.first == shown.last) {
+            juz..juz
+        } else {
+            (pages[shown.first]?.juz ?: juz)..(pages[shown.last]?.juz ?: juz)
+        }
 
         fun isBookmarked(page: Int): Boolean = pages[page]?.page?.verses?.first() in bookmarkedPages
     }

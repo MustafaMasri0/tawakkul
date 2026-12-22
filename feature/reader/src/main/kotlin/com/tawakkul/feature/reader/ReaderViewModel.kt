@@ -137,6 +137,16 @@ class ReaderViewModel @AssistedInject constructor(
         }
     }
 
+    fun onPageShown(page: Int) {
+        settleJob?.cancel()
+        if (reading.value?.page == page) return
+        settle {
+            val start = quran.placeOf(loaded.around(page).page.verses.first(), page)
+            reading.update { it?.copy(jumpPage = it.jumpPage?.let { page }) }
+            moveTo(page, start, start) { it }
+        }
+    }
+
     fun onPageSettled(page: Int) {
         settleJob?.cancel()
         if (reading.value?.page == page) return

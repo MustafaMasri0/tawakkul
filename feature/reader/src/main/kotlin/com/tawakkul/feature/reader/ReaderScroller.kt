@@ -31,13 +31,25 @@ internal sealed interface ReaderScroller {
 
 internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayout, private val scope: CoroutineScope) :
     ReaderScroller {
+    private var destination: Int? = null
+
     override val shownPage: Int get() = shownPages.first
 
     override val shownPages: IntRange get() = layout.pagesIn(pagerState.currentPage)
 
     override fun turn(delta: Int) = goTo(pagerState.targetPage + delta)
 
-    override fun backTo(verse: Verse) = goTo(layout.viewOf(verse.page))
+    override fun backTo(verse: Verse) {
+        goTo(layout.viewOf(verse.page))
+        destination = verse.page
+    }
+
+    fun settledPage(current: Int): Int {
+        val settled = layout.pagesIn(pagerState.settledPage)
+        val wanted = destination ?: current
+        destination = null
+        return if (wanted in settled) wanted else settled.first
+    }
 
     private fun goTo(view: Int) {
         scope.launch { pagerState.animateScrollToPage(view.coerceIn(0, pagerState.pageCount - 1)) }
@@ -98,7 +110,11 @@ private fun rememberListState(first: Int): LazyListState =
     rememberSaveable(saver = LazyListState.Saver.onlyIf { it.firstVisibleItemIndex == first }) { LazyListState(first) }
 
 @Composable
-internal fun rememberReaderScroller(state: ReaderUiState.Ready, layout: MushafLayout): ReaderScroller {
+internal fun rememberReaderScroller(
+    state: ReaderUiState.Ready,
+    layout: MushafLayout,
+    besidePanel: Boolean = false,
+): ReaderScroller {
     val scope = rememberCoroutineScope()
     val view = state.settings.view
     val landscape = layout == MushafLayout.Column
@@ -108,8 +124,10 @@ internal fun rememberReaderScroller(state: ReaderUiState.Ready, layout: MushafLa
                 val listState = rememberListState(state.page - 1)
                 remember(listState, scope) { ColumnScroller(listState, scope) }
             } else {
-                val page = state.selection?.verses?.first()?.page ?: state.page
-                val pagerState = remember { PagerState(layout.viewOf(page)) { layout.viewCount } }
+                val pagerState = remember {
+                    val page = state.selectedFacingPage.takeIf { besidePanel } ?: state.page
+                    PagerState(layout.viewOf(page)) { layout.viewCount }
+                }
                 remember(pagerState, scope) { PagerScroller(pagerState, layout, scope) }
             }
 
@@ -132,5 +150,9 @@ internal fun rememberReaderScroller(state: ReaderUiState.Ready, layout: MushafLa
         }
     }
 }
+
+private val ReaderUiState.Ready.selectedFacingPage: Int?
+    get() = selection?.takeUnless { it.extending }?.verses?.first()?.page
+        ?.takeIf { it in MushafLayout.Spread.pagesWith(page) }
 
 private const val SCREEN_PART = 0.9f

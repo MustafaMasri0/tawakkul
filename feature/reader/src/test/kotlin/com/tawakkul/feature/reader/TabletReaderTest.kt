@@ -1,6 +1,10 @@
 package com.tawakkul.feature.reader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.layout.WindowLayout
 import com.tawakkul.core.designsystem.layout.windowLayoutFor
+import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.model.ReadingView
+import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.ReaderRoute
@@ -38,6 +45,8 @@ import org.robolectric.annotation.GraphicsMode
 class TabletReaderTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private var shown: ReaderUiState.Ready? by mutableStateOf(null)
 
     @Test
     fun picksTheLayoutFromTheWindow() {
@@ -117,6 +126,60 @@ class TabletReaderTest {
         compose.onNodeWithContentDescription("Bookmark this page").assertIsOn().performClick()
 
         assertEquals(listOf(41), toggled)
+    }
+
+    @Test
+    fun scrollingViewsNameAndBookmarkOnePage() {
+        listOf(ReadingView.Flowing, ReadingView.VerseByVerse).forEach { view ->
+            shown = realReaderState(42, ReadingSettings(view = view)).copy(bookmarkedPages = setOf(VerseKey(2, 249)))
+            if (view == ReadingView.Flowing) compose.setContent { ReaderScreen(checkNotNull(shown), ReaderActions()) }
+            compose.waitForIdle()
+
+            compose.onNodeWithContentDescription("page 42, 7 pages left", substring = true).assertExists()
+            compose.onNodeWithContentDescription("Bookmark this page").assertIsOff()
+        }
+    }
+
+    @Test
+    fun scrollingViewsShowTheJuzOfTheTopVerse() {
+        val state = realReaderState(121).copy(juz = 7)
+
+        assertEquals(7..7, state.juzOn(121..121))
+    }
+
+    @Test
+    fun aVerseSelectedElsewhereDoesNotMoveTheReader() {
+        val opened = mutableListOf<Int>()
+        val state = realReaderState(46).copy(selection = realSelection(VerseKey(2, 255)).copy(extending = true))
+        show(state, ReaderActions(onPageShown = opened::add, onPageSettled = { opened += -it }))
+
+        assertEquals(listOf(46), opened)
+    }
+
+    @Test
+    fun goingBackSettlesOnThePageItNames() {
+        val settled = mutableListOf<Int>()
+        val there = realReaderState(300)
+        val left = realReaderState(42).pages.getValue(42)
+        val verse = Verse(VerseKey(2, 255), page = 42, juz = 3, hizbQuarter = 17, textUthmani = "")
+        show(
+            there.copy(backTo = verse, pages = there.pages + (42 to left)),
+            ReaderActions(onPageSettled = settled::add),
+        )
+
+        compose.onNodeWithText("Back to page 42").performClick()
+        compose.waitForIdle()
+
+        assertEquals(42, settled.last())
+    }
+
+    @Test
+    fun theWayBackNeverCoversTheText() {
+        val verse = Verse(VerseKey(2, 255), page = 42, juz = 3, hizbQuarter = 17, textUthmani = "")
+        show(realReaderState(300).copy(backTo = verse))
+
+        val chip = compose.onNodeWithText("Back to page 42").fetchSemanticsNode().boundsInRoot
+        assertTrue(verses().all { it.boundsInRoot.bottom <= chip.top })
     }
 
     @Test

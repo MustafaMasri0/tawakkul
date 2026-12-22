@@ -118,6 +118,22 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun showingTheFacingPageIsNotAPageTurn() = runTest {
+        positions.save(VerseKey(2, 1))
+        val viewModel = viewModel(ReaderRoute(verse = VerseKey(2, 7)))
+        collect(viewModel)
+
+        viewModel.onPageShown(6)
+
+        assertEquals(6, ready(viewModel).page)
+        assertEquals(VerseKey(2, 1), positions.saved.value)
+
+        viewModel.onPageSettled(7)
+
+        assertEquals(VerseKey(3, 2), positions.saved.value)
+    }
+
+    @Test
     fun aJumpWithoutHighlightOnlyOffersTheWayBack() = runTest {
         positions.saved.value = VerseKey(2, 1)
 

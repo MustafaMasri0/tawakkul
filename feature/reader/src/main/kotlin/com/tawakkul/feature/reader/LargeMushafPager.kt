@@ -1,5 +1,6 @@
 package com.tawakkul.feature.reader
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +38,7 @@ import com.tawakkul.core.quran.PageFit
 import com.tawakkul.core.quran.PageInset
 import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.pageFrame
+import kotlinx.coroutines.flow.collectIndexed
 
 @Composable
 internal fun LargeMushafPager(
@@ -53,7 +56,10 @@ internal fun LargeMushafPager(
     )
     val covered = with(LocalDensity.current) { chrome.covered.toDp() }
     val top = topUnderBars()
-    val bottom = bottomOverToolbar()
+    val bottom by animateDpAsState(
+        targetValue = bottomOverToolbar() + if (state.backTo == null) 0.dp else backChipSpace(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
     val margin = max(
         dimensionResource(R.dimen.reader_large_page_margin),
         WindowInsets.displayCutout.asPaddingValues().calculateTopPadding(),
@@ -85,7 +91,7 @@ internal fun LargeMushafPager(
                             fit = PageFit.FillHeight,
                             inset = PageInset(
                                 top = top,
-                                bottom = bottom,
+                                bottom = { bottom },
                                 pivot = layout.pivotOf(page),
                                 amount = { barsShown },
                                 widthShown = { widthShown },
@@ -105,10 +111,10 @@ private fun ReportShownPages(page: Int, scroller: PagerScroller, actions: Reader
     val current by rememberUpdatedState(page)
     val report by rememberUpdatedState(actions)
     LaunchedEffect(scroller) {
-        snapshotFlow { scroller.pagerState.settledPage }.collect { view ->
-            val shown = scroller.layout.pagesIn(view)
-            report.onPageSettled(if (current in shown) current else shown.first)
-            shown.forEach { report.onPageNeeded(it) }
+        snapshotFlow { scroller.pagerState.settledPage }.collectIndexed { index, view ->
+            val settled = scroller.settledPage(current)
+            if (index == 0) report.onPageShown(settled) else report.onPageSettled(settled)
+            scroller.layout.pagesIn(view).forEach { report.onPageNeeded(it) }
         }
     }
 }
@@ -123,6 +129,10 @@ private fun bottomOverToolbar(): Dp =
         dimensionResource(R.dimen.reader_toolbar_bottom) +
         dimensionResource(R.dimen.reader_toolbar_height) +
         dimensionResource(R.dimen.reader_toolbar_gap)
+
+@Composable
+private fun backChipSpace(): Dp =
+    LocalMinimumInteractiveComponentSize.current + dimensionResource(R.dimen.reader_chip_gap)
 
 @Composable
 private fun settledWidth(panelOpen: Boolean): Dp {

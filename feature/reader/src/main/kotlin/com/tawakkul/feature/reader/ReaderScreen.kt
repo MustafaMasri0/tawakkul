@@ -80,6 +80,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
             state = state,
             panel = panel,
             actions = ReaderActions(
+                onPageShown = viewModel::onPageShown,
                 onPageSettled = viewModel::onPageSettled,
                 onVerseSettled = viewModel::onVerseSettled,
                 onPageNeeded = viewModel::onPageNeeded,
@@ -115,6 +116,7 @@ internal data class ReadingActions(
 )
 
 internal data class ReaderActions(
+    val onPageShown: (Int) -> Unit = {},
     val onPageSettled: (Int) -> Unit = {},
     val onVerseSettled: (VerseKey) -> Unit = {},
     val onPageNeeded: (Int) -> Unit = {},
@@ -159,7 +161,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     val sidePanel = panel?.takeIf { windowLayout() == WindowLayout.SidePanel }
     val panelOpen = sidePanel?.isOpen == true
     val layout = mushafLayout(panelOpen)
-    val scroller = rememberReaderScroller(state, layout)
+    val scroller = rememberReaderScroller(state, layout, besidePanel = panelOpen)
     val snackbars = remember { SnackbarHostState() }
     val sharing = rememberVerseSharing(state.surahs, snackbars)
     val extending = state.selection?.extending == true
@@ -191,7 +193,11 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         Box(Modifier.fillMaxSize().besidePanel(panelOpen)) {
             ReaderBars(
                 state = state,
-                shownPages = layout.pagesWith(state.page),
+                shownPages = if (state.settings.view == ReadingView.Mushaf) {
+                    layout.pagesWith(state.page)
+                } else {
+                    state.page..state.page
+                },
                 visible = showBars,
                 hubOpen = panel?.showsHub == true,
                 actions = actions,

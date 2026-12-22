@@ -5,6 +5,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -34,14 +36,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -53,6 +60,7 @@ import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.navigation.PanelContent
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun PanelTheme(readingMode: ReadingMode?, content: @Composable () -> Unit) {
@@ -115,13 +123,15 @@ internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Comp
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
+    val scope = rememberCoroutineScope()
     val close by rememberUpdatedState(onClose)
+    var height by remember { mutableIntStateOf(0) }
     var shown by remember { mutableStateOf(panel) }
     SideEffect { if (panel != null) shown = panel }
     LaunchedEffect(panel != null) {
         if (panel != null) {
-            sheet.expand()
-            snapshotFlow { sheet.currentValue }.first { it == SheetValue.Hidden }
+            launch { sheet.expand() }.join()
+            snapshotFlow { sheet.currentValue == SheetValue.Hidden && sheet.requireOffset() >= height }.first { it }
             close()
         } else {
             sheet.hide()
@@ -130,10 +140,14 @@ internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Comp
     }
     BottomSheetScaffold(
         scaffoldState = rememberBottomSheetScaffoldState(sheet),
+        modifier = Modifier.onSizeChanged { height = it.height },
         sheetPeekHeight = 0.dp,
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetShadowElevation = 0.dp,
+        sheetDragHandle = null,
+        sheetSwipeEnabled = panel != null,
         sheetContent = {
+            SheetHandle(onDismiss = { scope.launch { sheet.hide() } }, Modifier.align(Alignment.CenterHorizontally))
             Box(
                 Modifier
                     .height(dimensionResource(DesignR.dimen.designsystem_panel_sheet_height))
@@ -141,4 +155,20 @@ internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Comp
             ) { shown?.content?.invoke() }
         },
     ) { reader() }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetHandle(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(DesignR.string.designsystem_close_panel)
+    Box(
+        modifier
+            .clickable(onClickLabel = label, onClick = onDismiss)
+            .semantics {
+                dismiss(label) {
+                    onDismiss()
+                    true
+                }
+            },
+    ) { BottomSheetDefaults.DragHandle() }
 }

@@ -21,7 +21,13 @@ fun pageFrame(maxWidth: Dp, height: Dp, margin: Dp): PageFrame {
 }
 
 @Immutable
-class PageInset(val top: Dp, val bottom: Dp, val pivot: Float, val amount: () -> Float, val widthShown: () -> Float)
+class PageInset(
+    val top: Dp,
+    val bottom: () -> Dp,
+    val pivot: Float,
+    val amount: () -> Float,
+    val widthShown: () -> Float,
+)
 
 internal data class PageScale(val scale: Float, val shift: Float) {
     fun towards(other: PageScale, amount: Float) = PageScale(
@@ -44,7 +50,7 @@ internal data class PageScale(val scale: Float, val shift: Float) {
 internal fun PageInset.scaleOf(geometry: PageGeometry, density: Density): PageScale {
     val largest = widthShown()
     val unbarred = PageScale.between(geometry, top = 0f, bottom = 0f, largest = largest)
-    val barred = with(density) { PageScale.between(geometry, top.toPx(), bottom.toPx(), largest) }
+    val barred = with(density) { PageScale.between(geometry, top.toPx(), bottom().toPx(), largest) }
     return unbarred.towards(barred, amount())
 }
 
