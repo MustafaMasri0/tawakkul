@@ -192,6 +192,22 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun offersTheTranslationBesideASurahName() = runTest(mainDispatcher.dispatcher) {
+        viewModel.onScopeChange(SearchScope.Arabic)
+        viewModel.onQueryChange("imran")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.noMatches)
+
+        translations.texts = mapOf("en" to listOf(SearchFixtures.verses.first() to "The family of ʿImrān"))
+        viewModel.onQueryChange("imrān")
+        advanceUntilIdle()
+
+        assertEquals(listOf(GoToRow.OpenSurah(ContentsFixtures.surahs[2])), viewModel.uiState.value.goTo)
+        assertTrue(viewModel.uiState.value.noMatches)
+        assertEquals(true, viewModel.uiState.value.results?.offersTranslation)
+    }
+
+    @Test
     fun followsTheUiLanguage() = runTest(mainDispatcher.dispatcher) {
         viewModel.onQueryChange("merciful")
         advanceUntilIdle()

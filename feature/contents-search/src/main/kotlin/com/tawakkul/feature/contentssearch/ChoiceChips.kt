@@ -1,7 +1,7 @@
 package com.tawakkul.feature.contentssearch
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -22,7 +22,7 @@ internal fun <T> ChoiceChips(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_chip_spacing)),
     ) {
@@ -31,7 +31,7 @@ internal fun <T> ChoiceChips(
             FilterChip(
                 selected = isSelected,
                 onClick = { onSelect(choice) },
-                label = { Text(stringResource(label(choice))) },
+                label = { Text(text = stringResource(label(choice)), maxLines = 1) },
                 leadingIcon = if (isSelected) {
                     {
                         Icon(

@@ -12,18 +12,20 @@ class OfflineTranslationSearchRepository @Inject constructor(
     private val quran: QuranSearchDao,
     private val installed: InstalledTranslations,
 ) : TranslationSearchRepository {
-    override suspend fun translationName(language: String): String = installed.dao(language).name()
+    override suspend fun translationName(language: String): String = installed.dao(language)?.name().orEmpty()
 
     override suspend fun countMatches(query: String, language: String): Int = SearchTrace.traced {
         val search = SearchQuery(TranslationSearchText.words(query))
-        if (search.isEmpty) 0 else installed.dao(language).countMatches(search.matchExpression)
+        if (search.isEmpty) 0 else installed.dao(language)?.countMatches(search.matchExpression) ?: 0
     }
 
     override suspend fun matches(query: String, language: String, offset: Int, limit: Int): List<VerseMatch> =
         SearchTrace.traced {
             val search = SearchQuery(TranslationSearchText.words(query))
             if (search.isEmpty) return@traced emptyList()
-            val entries = installed.dao(language).matchingEntries(search.matchExpression, offset, limit)
+            val entries = installed.dao(language)
+                ?.matchingEntries(search.matchExpression, offset, limit)
+                .orEmpty()
             val ids = entries.map { it.fromVerse }
             val verses = quran.versesByIds(ids).associateBy { it.id }
             val words = quran.verseWords(ids).groupBy { it.verseId }

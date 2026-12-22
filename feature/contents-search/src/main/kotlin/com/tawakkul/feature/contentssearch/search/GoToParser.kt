@@ -128,7 +128,8 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
         val PAGE_WORDS = setOf("page", "pg", "p", "صفحه", "الصفحه", "ص")
         val JUZ_WORDS = setOf("juz", "juz'", "jozz", "joz", "para", "جز", "الجز")
         val SURAH_WORDS = setOf("surah", "sura", "surat", "سوره", "السوره")
-        val LATIN_ARTICLES = setOf("al", "an", "ar", "as", "at", "ad", "adh", "ash", "az", "ath", "el")
+        val LATIN_ARTICLE = Regex("[aiu](l|n|r|sh?|th?|dh?|z)")
+        val LATIN_SURAH_WORD = Regex("chaptir|su+ra[ht]?|su+ratu(l|n|r|sh?|th?|dh?|z)?")
         const val VOWELS = "aeiouy"
         val LATIN_FOLDS = mapOf('e' to 'i', 'o' to 'u', 'q' to 'k')
 
@@ -148,7 +149,7 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
                 .filterNotNull()
                 .joinToString("")
             var tokens = letters.split(' ').filter(String::isNotEmpty)
-            if (typed && tokens.size > 1 && tokens.first() in SURAH_WORDS) tokens = tokens.drop(1)
+            if (typed && tokens.size > 1 && LATIN_SURAH_WORD.matches(tokens.first())) tokens = tokens.drop(1)
             val starts = if (typed) tokens.indices.take(1) else tokens.indices
             return starts.map { start -> tokens.drop(start) }
                 .flatMap { rest -> listOf(rest, rest.dropArticle()) }
@@ -168,7 +169,7 @@ internal class GoToParser(surahs: List<Surah>, private val pageCount: Int = Mush
             ).filter(String::isNotEmpty).toSet()
         }
 
-        private fun List<String>.dropArticle() = if (size > 1 && first() in LATIN_ARTICLES) drop(1) else this
+        private fun List<String>.dropArticle() = if (size > 1 && LATIN_ARTICLE.matches(first())) drop(1) else this
 
         fun skeleton(form: String): String = form.filterIndexed { index, char -> index == 0 || char !in VOWELS }
 

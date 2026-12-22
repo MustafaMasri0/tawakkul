@@ -35,7 +35,8 @@ data class SearchUiState(
         }
 
     val noMatches: Boolean
-        get() = results?.isEmpty == true && goTo.isEmpty() && missingVerse == null
+        get() = results?.isEmpty == true &&
+            (results.offersTranslation || (goTo.isEmpty() && missingVerse == null))
 }
 
 sealed interface GoToRow {

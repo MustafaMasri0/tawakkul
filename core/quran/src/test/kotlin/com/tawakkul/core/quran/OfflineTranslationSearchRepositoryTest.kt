@@ -10,6 +10,7 @@ import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -106,6 +107,19 @@ class OfflineTranslationSearchRepositoryTest {
     fun namesTheTranslation() = runTest {
         assertEquals("Saheeh International", repository.translationName("en"))
         assertEquals("التفسير الميسر", repository.translationName("ar"))
+    }
+
+    @Test
+    fun findsNothingUntilTheTranslationCanBeInstalled() = runTest {
+        val blocked = context.getDatabasePath("en-saheeh-v2.db.partial")
+        assertTrue(File(blocked, "in-the-way").mkdirs())
+        assertEquals("", repository.translationName("en"))
+        assertEquals(0, repository.countMatches("mercy", "en"))
+        assertEquals(emptyList<Any>(), repository.matches("mercy", "en", offset = 0, limit = 10))
+
+        assertTrue(blocked.deleteRecursively())
+        assertEquals("Saheeh International", repository.translationName("en"))
+        assertEquals(10, repository.matches("mercy", "en", offset = 0, limit = 10).size)
     }
 
     @Test

@@ -93,6 +93,15 @@ class GoToParserTest {
     )
 
     @Test
+    fun surahNamesWithTheArabicJoiningVowel() = expect(
+        "suratul baqarah" to listOf(GoToTarget.Surah(2)),
+        "Surat ul Baqarah" to listOf(GoToTarget.Surah(2)),
+        "suratun nisa" to listOf(GoToTarget.Surah(4), GoToTarget.Surah(114)),
+        "chapter baqarah" to listOf(GoToTarget.Surah(2)),
+        "suratul baqarah 255" to listOf(verse(2, 255)),
+    )
+
+    @Test
     fun wordsFromTheTranslationAreNotNames() = expect(
         "praise allah" to emptyList(),
         "trust in allah" to emptyList(),

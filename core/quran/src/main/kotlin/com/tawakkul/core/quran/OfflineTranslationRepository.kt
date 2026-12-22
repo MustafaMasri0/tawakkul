@@ -20,7 +20,7 @@ class OfflineTranslationRepository @Inject constructor(
     ): Map<VerseKey, VerseTranslation> {
         val firstId = checkNotNull(quran.verse(first.surah, first.ayah)).id
         val lastId = checkNotNull(quran.verse(last.surah, last.ayah)).id
-        val entries = installed.dao(language).entries(firstId, lastId)
+        val entries = installed.dao(language)?.entries(firstId, lastId).orEmpty()
         return quran.verses(firstId, lastId).mapNotNull { verse ->
             entries.firstOrNull { verse.id in it.fromVerse..it.toVerse }?.let { entry ->
                 VerseKey(verse.surah, verse.ayah) to VerseTranslation(entry.versesFrom(verse), plainText(entry.text))

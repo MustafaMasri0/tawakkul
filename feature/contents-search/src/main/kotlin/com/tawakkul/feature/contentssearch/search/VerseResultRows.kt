@@ -13,7 +13,9 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
@@ -109,8 +111,8 @@ private fun VerseMatch.reference(surah: Surah): String {
 @Composable
 private fun MatchedLine(translation: MatchedTranslation, modifier: Modifier = Modifier) {
     val tint = MaterialTheme.colorScheme.primary
-    val text = remember(translation, tint) {
-        val excerpt = translation.excerpt()
+    var excerpt by remember(translation) { mutableStateOf(translation.excerpt()) }
+    val text = remember(excerpt, tint) {
         buildAnnotatedString {
             append(excerpt.text)
             excerpt.matches.forEach { addStyle(SpanStyle(color = tint), it.first, it.last + 1) }
@@ -123,6 +125,12 @@ private fun MatchedLine(translation: MatchedTranslation, modifier: Modifier = Mo
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = EXCERPT_LINES,
         overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layout ->
+            val visibleEnd = layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)
+            if (!excerpt.showsMatch(visibleEnd) && excerpt.canStartCloser) {
+                excerpt = translation.excerpt(excerpt.closerStep())
+            }
+        },
     )
 }
 
