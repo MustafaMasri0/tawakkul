@@ -27,18 +27,24 @@ internal class OfflineBookmarkRepository @Inject constructor(private val dao: Bo
     }
 
     override suspend fun add(verse: VerseKey, kind: BookmarkKind, edition: MushafEdition) {
-        dao.insert(
-            BookmarkEntity(
-                edition = edition.id,
-                surah = verse.surah,
-                ayah = verse.ayah,
-                kind = kind.name,
-                createdAt = clock.millis(),
-            ),
-        )
+        saveIfPossible(TAG) {
+            dao.insert(
+                BookmarkEntity(
+                    edition = edition.id,
+                    surah = verse.surah,
+                    ayah = verse.ayah,
+                    kind = kind.name,
+                    createdAt = clock.millis(),
+                ),
+            )
+        }
     }
 
     override suspend fun remove(verse: VerseKey, kind: BookmarkKind, edition: MushafEdition) {
-        dao.delete(edition.id, verse.surah, verse.ayah, kind.name)
+        saveIfPossible(TAG) { dao.delete(edition.id, verse.surah, verse.ayah, kind.name) }
+    }
+
+    private companion object {
+        const val TAG = "Bookmarks"
     }
 }

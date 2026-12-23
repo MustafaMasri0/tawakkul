@@ -1,7 +1,5 @@
 package com.tawakkul.core.data
 
-import android.database.sqlite.SQLiteException
-import android.util.Log
 import com.tawakkul.core.database.dao.RecentSearchDao
 import com.tawakkul.core.database.model.RecentSearchEntity
 import javax.inject.Inject
@@ -14,16 +12,12 @@ internal class OfflineRecentSearchRepository @Inject constructor(private val dao
     override suspend fun add(query: String) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
-        try {
-            dao.add(RecentSearchEntity(trimmed), keep = KEPT)
-        } catch (error: SQLiteException) {
-            Log.w(TAG, "Recent search not saved", error)
-        }
+        saveIfPossible(TAG) { dao.add(RecentSearchEntity(trimmed), keep = KEPT) }
     }
 
-    override suspend fun remove(query: String) = dao.delete(query)
+    override suspend fun remove(query: String) = saveIfPossible(TAG) { dao.delete(query) }
 
-    override suspend fun clear() = dao.clear()
+    override suspend fun clear() = saveIfPossible(TAG) { dao.clear() }
 
     private companion object {
         const val KEPT = 10
