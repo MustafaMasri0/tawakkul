@@ -57,7 +57,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 
 - The app always opens on the reader, even right after a prayer; adhkar are offered beside it in the live pill.
 - No tab bar. The reader's floating toolbar holds Play, Bookmark and the live pill, a split button whose end opens the Tawakkul hub.
-- Back from a result opened in Search returns to the results, then to the reading position.
+- Back from a result opened in Search returns to the results, then to the reading position. Back from a place opened in Contents goes straight to the reading position.
 - An offer the person dismisses without answering may come back once, then counts as a no.
 - Prayer times show the iqama beside each adhan. Default offsets come from the country, and each prayer can be set to the person's own mosque.
 - Prayer and adhkar follow the standard behaviour of apps in that category. Quran benchmarks are Tarteel and Quran.com.

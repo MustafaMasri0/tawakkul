@@ -131,6 +131,14 @@ class TabletAppTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h1280dp-port-mdpi")
+    fun backFromASurahOpenedInTheSheetReturnsToTheReadingPosition() = returnsToTheReadingPositionFromContents()
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-mdpi")
+    fun backFromASurahOpenedOnAPhoneReturnsToTheReadingPosition() = returnsToTheReadingPositionFromContents()
+
+    @Test
     @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
     fun askingForSearchAgainKeepsTheQueryAndReturnsToTheField() {
         awaitNode(hasContentDescription(English.search))
@@ -200,6 +208,23 @@ class TabletAppTest {
         compose.onNode(result).performClick()
 
         awaitNode(hasContentDescription("Al-Kahf, pages 293–294", substring = true))
+    }
+
+    private fun returnsToTheReadingPositionFromContents() {
+        val baqarah = (hasText(English.baqarah) or hasContentDescription(English.baqarah)) and hasClickAction()
+        awaitNode(hasContentDescription(English.contents, substring = true))
+        compose.onNode(hasContentDescription(English.contents, substring = true)).performClick()
+        awaitNode(baqarah)
+        compose.onNode(baqarah).performClick()
+        awaitNode(hasText(English.backToStart))
+
+        compose.activityRule.scenario.onActivity {
+            it.onBackPressedDispatcher.onBackPressed()
+            assertFalse(it.isFinishing)
+        }
+
+        compose.waitUntil(TIMEOUT) { !isShown(hasText(English.backToStart)) }
+        awaitNode(hasContentDescription("Al-Fatihah, page 1", substring = true))
     }
 
     private fun openSearch() {

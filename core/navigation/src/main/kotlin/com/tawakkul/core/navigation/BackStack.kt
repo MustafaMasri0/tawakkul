@@ -28,10 +28,9 @@ private fun MutableList<NavKey>.moveReader(route: ReaderRoute, newId: () -> Stri
 private fun MutableList<NavKey>.jump(route: ReaderRoute, newId: () -> String) {
     val current = lastOrNull()
     clear()
-    if (current is SearchRoute) {
-        add(ReaderRoute(jump = newId()))
-        add(current)
-    }
+    val continuesReading = current is ContentsRoute && current.readingPosition == route.verse
+    if (!continuesReading) add(ReaderRoute(jump = newId()))
+    if (current is SearchRoute) add(current)
     add(route.copy(jump = newId()))
 }
 
