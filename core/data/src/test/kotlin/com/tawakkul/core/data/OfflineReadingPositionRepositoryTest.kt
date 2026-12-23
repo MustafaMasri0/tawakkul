@@ -1,8 +1,11 @@
 package com.tawakkul.core.data
 
+import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.UserDatabase
+import com.tawakkul.core.database.dao.ReadingPositionDao
+import com.tawakkul.core.database.model.ReadingPositionEntity
 import com.tawakkul.core.model.VerseKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -35,5 +38,17 @@ class OfflineReadingPositionRepositoryTest {
         repository.save(VerseKey(3, 10))
 
         assertEquals(VerseKey(3, 10), repository.position().first())
+    }
+
+    @Test
+    fun aFullPhoneKeepsTheLastPositionAndDoesNotFail() = runTest {
+        repository.save(VerseKey(2, 253))
+        val full = object : ReadingPositionDao by database.readingPositionDao() {
+            override suspend fun save(position: ReadingPositionEntity) = throw SQLiteFullException()
+        }
+
+        OfflineReadingPositionRepository(full).save(VerseKey(3, 10))
+
+        assertEquals(VerseKey(2, 253), repository.position().first())
     }
 }

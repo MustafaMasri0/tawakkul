@@ -12,17 +12,25 @@ internal class OfflineReadingSettingsRepository @Inject constructor(private val 
     ReadingSettingsRepository {
     override val settings: Flow<ReadingSettings> = dataSource.settings
 
-    override suspend fun setView(view: ReadingView) = dataSource.setView(view)
+    override suspend fun setView(view: ReadingView) = saveIfPossible(TAG) { dataSource.setView(view) }
 
-    override suspend fun setTextSize(size: Int) = dataSource.setTextSize(size)
+    override suspend fun setTextSize(size: Int) = saveIfPossible(TAG) { dataSource.setTextSize(size) }
 
-    override suspend fun setLineSpacing(spacing: LineSpacing) = dataSource.setLineSpacing(spacing)
+    override suspend fun setLineSpacing(spacing: LineSpacing) = saveIfPossible(TAG) {
+        dataSource.setLineSpacing(spacing)
+    }
 
-    override suspend fun setPageNumbers(shown: Boolean) = dataSource.setPageNumbers(shown)
+    override suspend fun setPageNumbers(shown: Boolean) = saveIfPossible(TAG) { dataSource.setPageNumbers(shown) }
 
-    override suspend fun setPageColour(colour: PageColour) = dataSource.setPageColour(colour)
+    override suspend fun setPageColour(colour: PageColour) = saveIfPossible(TAG) { dataSource.setPageColour(colour) }
 
-    override suspend fun setKeepScreenOn(enabled: Boolean) = dataSource.setKeepScreenOn(enabled)
+    override suspend fun setKeepScreenOn(enabled: Boolean) = saveIfPossible(TAG) { dataSource.setKeepScreenOn(enabled) }
 
-    override suspend fun setVolumeKeysTurnPages(enabled: Boolean) = dataSource.setVolumeKeysTurnPages(enabled)
+    override suspend fun setVolumeKeysTurnPages(enabled: Boolean) = saveIfPossible(TAG) {
+        dataSource.setVolumeKeysTurnPages(enabled)
+    }
+
+    private companion object {
+        const val TAG = "ReadingSettings"
+    }
 }

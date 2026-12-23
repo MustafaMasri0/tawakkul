@@ -70,4 +70,19 @@ class OfflineRecentSearchRepositoryTest {
 
         assertTrue(repository.searches.first().isEmpty())
     }
+
+    @Test
+    fun aFullPhoneRemovesNothingButDoesNotFail() = runTest {
+        repository.add("رحمة")
+        val full = object : RecentSearchDao by database.recentSearchDao() {
+            override suspend fun delete(query: String) = throw SQLiteFullException()
+
+            override suspend fun clear() = throw SQLiteFullException()
+        }
+
+        OfflineRecentSearchRepository(full).remove("رحمة")
+        OfflineRecentSearchRepository(full).clear()
+
+        assertEquals(listOf("رحمة"), repository.searches.first())
+    }
 }

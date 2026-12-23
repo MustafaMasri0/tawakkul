@@ -14,6 +14,12 @@ internal class OfflineReadingPositionRepository @Inject constructor(private val 
         dao.observe(edition.id).map { entity -> entity?.let { VerseKey(it.surah, it.ayah) } }
 
     override suspend fun save(verse: VerseKey, edition: MushafEdition) {
-        dao.save(ReadingPositionEntity(edition = edition.id, surah = verse.surah, ayah = verse.ayah))
+        saveIfPossible(TAG) {
+            dao.save(ReadingPositionEntity(edition = edition.id, surah = verse.surah, ayah = verse.ayah))
+        }
+    }
+
+    private companion object {
+        const val TAG = "ReadingPosition"
     }
 }
