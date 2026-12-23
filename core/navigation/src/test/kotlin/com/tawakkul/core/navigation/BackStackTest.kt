@@ -24,7 +24,40 @@ class BackStackTest {
         backStack.open(SearchRoute()) { "a" }
         backStack.open(SearchRoute()) { "b" }
 
-        assertEquals(listOf(ReaderRoute(), HubRoute, SearchRoute("a")), backStack)
+        assertEquals(listOf(ReaderRoute(), HubRoute, SearchRoute("a", asked = "b")), backStack)
+    }
+
+    @Test
+    fun reopeningAPanelFeatureReturnsToIt() {
+        val contents = ContentsRoute(VerseKey(2, 1), VerseKey(2, 1))
+        val moved = ContentsRoute(VerseKey(2, 255), VerseKey(2, 1))
+        val backStack = mutableListOf<NavKey>(ReaderRoute(), contents, SearchRoute("a"))
+
+        backStack.open(moved)
+
+        assertEquals(listOf(ReaderRoute(), moved), backStack)
+    }
+
+    @Test
+    fun aJumpBesideThePanelMovesTheSameReaderAndKeepsThePanel() {
+        val backStack = mutableListOf<NavKey>(ReaderRoute(jump = "a"), HubRoute, SearchRoute("b"))
+        var ids = 0
+
+        repeat(2) { backStack.open(ReaderRoute(VerseKey(2, 255)), besidePanel = true) { "${++ids}" } }
+
+        assertEquals(
+            listOf(ReaderRoute(VerseKey(2, 255), jump = "a", move = "2"), HubRoute, SearchRoute("b")),
+            backStack,
+        )
+    }
+
+    @Test
+    fun aJumpWithNoPanelOpenStartsAFreshReader() {
+        val backStack = mutableListOf<NavKey>(ReaderRoute(jump = "a"))
+
+        backStack.open(ReaderRoute(VerseKey(2, 255)), besidePanel = true) { "b" }
+
+        assertEquals(listOf(ReaderRoute(VerseKey(2, 255), jump = "b")), backStack)
     }
 
     @Test

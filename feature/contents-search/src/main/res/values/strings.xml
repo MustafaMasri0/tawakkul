@@ -7,7 +7,7 @@
     <string name="contentssearch_separator">" · "</string>
     <string name="contentssearch_meccan">Meccan</string>
     <string name="contentssearch_medinan">Medinan</string>
-    <string name="contentssearch_page_number">page %1$s</string>
+    <string name="contentssearch_page_number">page\u00A0%1$s</string>
     <plurals name="contentssearch_verses">
         <item quantity="one">%1$s verse</item>
         <item quantity="other">%1$s verses</item>

@@ -1,38 +1,37 @@
 package com.tawakkul.feature.contentssearch.contents
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.LocalPanelBar
+import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SearchRoute
+import com.tawakkul.core.navigation.panelEntry
 import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceRow
 import com.tawakkul.feature.contentssearch.recents.jump
 
 fun EntryProviderScope<NavKey>.contentsEntry(navigator: Navigator, onBack: () -> Unit) {
-    entry<ContentsRoute> { route ->
+    panelEntry<ContentsRoute>(contentKey = { "contents" }) { route ->
         val viewModel = hiltViewModel<ContentsViewModel, ContentsViewModel.Factory>(
             creationCallback = { factory -> factory.create(route) },
         )
+        LaunchedEffect(viewModel, route) { viewModel.onRouteChange(route) }
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         ContentsScreen(
             uiState = uiState,
@@ -45,7 +44,6 @@ fun EntryProviderScope<NavKey>.contentsEntry(navigator: Navigator, onBack: () ->
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContentsScreen(
     uiState: ContentsUiState,
@@ -58,19 +56,7 @@ internal fun ContentsScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.contentssearch_contents_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(DesignR.drawable.designsystem_ic_arrow_back),
-                            contentDescription = stringResource(DesignR.string.designsystem_back),
-                        )
-                    }
-                },
-            )
-        },
+        topBar = { ScreenTopBar(title = stringResource(R.string.contentssearch_contents_title), onBack = onBack) },
     ) { padding ->
         val reading = uiState.reading
         if (!uiState.loaded || reading == null) return@Scaffold
@@ -78,7 +64,7 @@ internal fun ContentsScreen(
         val sectionSpacing = dimensionResource(R.dimen.contentssearch_section_spacing)
         Column(Modifier.fillMaxSize().padding(padding)) {
             ContentsSearchBar(onClick = { onJump(SearchRoute()) }, modifier = Modifier.padding(horizontal = margin))
-            if (uiState.recentPlaces.isNotEmpty()) {
+            AnimatedVisibility(visible = uiState.recentPlaces.isNotEmpty()) {
                 RecentPlaceRow(
                     places = uiState.recentPlaces,
                     onOpen = { onJump(it.jump()) },
@@ -151,7 +137,7 @@ private fun TabContent(
             saved = uiState.saved,
             surahs = uiState.surahs,
             onOpen = { onJump(it.jump()) },
-            onBackToReading = onBack,
+            onBackToReading = LocalPanelBar.current?.onClose ?: onBack,
             modifier = modifier,
         )
     }

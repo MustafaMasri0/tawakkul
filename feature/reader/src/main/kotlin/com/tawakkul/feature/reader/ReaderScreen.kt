@@ -1,6 +1,5 @@
 package com.tawakkul.feature.reader
 
-import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -8,8 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,15 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -74,8 +64,13 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
         val language = LocalConfiguration.current.locales[0].language
         val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(route, language) }
         LaunchedEffect(viewModel, language) { viewModel.onLanguageChange(language) }
+        LaunchedEffect(viewModel, route) { viewModel.onRouteChange(route) }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val compact = windowLayout() == WindowLayout.Compact
+        val openOverActions = { feature: NavKey ->
+            navigator.navigate(feature)
+            if ((state as? ReaderUiState.Ready)?.selection?.extending != true) viewModel.onClearSelection()
+        }
         ReaderScreen(
             state = state,
             panel = panel,
@@ -86,6 +81,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 onPageNeeded = viewModel::onPageNeeded,
                 onVerseNeeded = viewModel::onVerseNeeded,
                 onBackShown = viewModel::onBackShown,
+                onJumpShown = viewModel::onJumpShown,
                 reading = ReadingActions(
                     onViewChange = viewModel::onViewChange,
                     onTextSizeChange = viewModel::onTextSizeChange,
@@ -98,8 +94,8 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 onSelectVerse = viewModel::onSelectVerse,
                 onExtendSelection = viewModel::onExtendSelection,
                 onClearSelection = viewModel::onClearSelection,
-                onOpenContents = { shown, position -> navigator.navigate(ContentsRoute(shown, position)) },
-                onOpenSearch = { navigator.navigate(SearchRoute()) },
+                onOpenContents = { shown, position -> openOverActions(ContentsRoute(shown, position)) },
+                onOpenSearch = { openOverActions(SearchRoute()) },
                 onOpenHub = { if (compact) navigator.navigate(HubRoute) else panel.toggleHub() },
                 onOpen = navigator::navigate,
             ),
@@ -122,6 +118,7 @@ internal data class ReaderActions(
     val onPageNeeded: (Int) -> Unit = {},
     val onVerseNeeded: (VerseKey) -> Unit = {},
     val onBackShown: () -> Unit = {},
+    val onJumpShown: () -> Unit = {},
     val reading: ReadingActions = ReadingActions(),
     val onTogglePageBookmark: (page: Int) -> Unit = {},
     val onToggleVerseBookmark: (VerseKey) -> Unit = {},
@@ -145,6 +142,9 @@ internal fun ReaderScreen(
     val readingMode = readingModeFor(ready?.settings?.pageColour ?: PageColour.Automatic)
     if (panel != null) {
         SideEffect { panel.readingMode = readingMode }
+        LaunchedEffect(panel, ready?.shown, ready?.readingPosition) {
+            if (ready != null) panel.follow(ready.shown, ready.readingPosition)
+        }
     }
     TawakkulTheme(readingMode = readingMode) {
         Box(modifier.fillMaxSize()) {
@@ -166,20 +166,24 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     val sharing = rememberVerseSharing(state.surahs, snackbars)
     val extending = state.selection?.extending == true
     val showBars = barsVisible || extending
-    val interaction = pageInteraction(state, actions, sharing, extending) { barsVisible = !barsVisible }
-    ReaderWindowEffects(
-        barsVisible = showBars,
-        darkPage = darkPage,
-        keepScreenOn = state.settings.keepScreenOn,
-    )
+    val focus = remember { FocusRequester() }
+    val toggleBars = {
+        focus.requestFocus()
+        barsVisible = !barsVisible
+    }
+    val interaction = pageInteraction(state, actions, sharing, extending, toggleBars)
+    KeepReaderFocused(focus, panel)
+    ShowJump(state.jump, scroller, focus, actions.onJumpShown)
+    ReaderWindowEffects(barsVisible = showBars, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
     BackHandler(enabled = extending, onBack = actions.onClearSelection)
     Box(
         Modifier
             .fillMaxSize()
             .readerInput(
+                focus = focus,
                 volumeKeysTurnPages = state.settings.volumeKeysTurnPages,
                 onTurn = scroller::turn,
-                onToggleBars = { barsVisible = !barsVisible },
+                onToggleBars = toggleBars,
                 onOpenSearch = actions.onOpenSearch,
             ),
     ) {
@@ -200,11 +204,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
                 sharing = sharing,
                 onOpenSettings = { sheetOpen = true },
                 onTogglePageBookmark = { actions.onTogglePageBookmark(state.pageToBookmark(scroller.shownPages)) },
-                onBack = { verse ->
-                    actions.onBackShown()
-                    scroller.backTo(verse)
-                    if (state.settings.view != ReadingView.Mushaf) actions.onVerseSettled(verse.key)
-                },
+                onBack = { verse -> scroller.goBack(verse, state.settings.view, actions) },
             )
             SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }
@@ -234,6 +234,12 @@ private fun SelectedVerse(
         DisposableEffect(Unit) { onDispose { reportHeight(0) } }
         VerseActionsSheet(selection, bookmarked, verseActions, onHeight = onSheetHeight)
     }
+}
+
+private fun ReaderScroller.goBack(verse: Verse, view: ReadingView, actions: ReaderActions) {
+    actions.onBackShown()
+    backTo(verse)
+    if (view != ReadingView.Mushaf) actions.onVerseSettled(verse.key)
 }
 
 private fun ReaderUiState.Ready.pageToBookmark(shown: IntRange?): Int {
@@ -351,49 +357,6 @@ private fun BoxScope.ReaderBars(
             )
         }
     }
-}
-
-@Composable
-private fun Modifier.readerInput(
-    volumeKeysTurnPages: Boolean,
-    onTurn: (Int) -> Unit,
-    onToggleBars: () -> Unit,
-    onOpenSearch: () -> Unit,
-): Modifier {
-    val focus = remember { FocusRequester() }
-    val toggleLabel = stringResource(R.string.reader_toggle_bars)
-    val toggle by rememberUpdatedState(onToggleBars)
-    LaunchedEffect(focus) { focus.requestFocus() }
-    return focusRequester(focus)
-        .focusable()
-        .onPreviewKeyEvent { event -> readerKey(event.nativeKeyEvent, volumeKeysTurnPages, onTurn, onOpenSearch) }
-        .pointerInput(Unit) { detectTapGestures { toggle() } }
-        .semantics {
-            customActions = listOf(
-                CustomAccessibilityAction(toggleLabel) {
-                    toggle()
-                    true
-                },
-            )
-        }
-}
-
-private fun readerKey(
-    event: KeyEvent,
-    volumeKeysTurnPages: Boolean,
-    turnPage: (Int) -> Unit,
-    openSearch: () -> Unit,
-): Boolean {
-    val down = event.action == KeyEvent.ACTION_DOWN
-    val pageDelta = when (event.keyCode) {
-        KeyEvent.KEYCODE_VOLUME_DOWN -> 1
-        KeyEvent.KEYCODE_VOLUME_UP -> -1
-        else -> null
-    }?.takeIf { volumeKeysTurnPages }
-    val search = event.keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed
-    if (down && pageDelta != null) turnPage(pageDelta)
-    if (down && search && event.repeatCount == 0) openSearch()
-    return pageDelta != null || search
 }
 
 @Composable

@@ -29,15 +29,18 @@ fun ScreenTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modi
             }
         },
         actions = {
-            if (panel != null) {
-                IconButton(onClick = panel.onClose) {
-                    Icon(
-                        painter = painterResource(R.drawable.designsystem_ic_close),
-                        contentDescription = stringResource(R.string.designsystem_close_panel),
-                    )
-                }
-            }
+            if (panel != null) ClosePanelButton(panel)
         },
         modifier = modifier,
     )
+}
+
+@Composable
+fun ClosePanelButton(panel: PanelBar, modifier: Modifier = Modifier) {
+    IconButton(onClick = panel.onClose, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.designsystem_ic_close),
+            contentDescription = stringResource(R.string.designsystem_close_panel),
+        )
+    }
 }

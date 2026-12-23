@@ -19,16 +19,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel(assistedFactory = ContentsViewModel.Factory::class)
 class ContentsViewModel @AssistedInject constructor(
-    @Assisted private val route: ContentsRoute,
+    @Assisted route: ContentsRoute,
     private val repository: QuranRepository,
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
@@ -37,27 +36,25 @@ class ContentsViewModel @AssistedInject constructor(
     private val state = MutableStateFlow(ContentsUiState(pageCount = edition.pageCount))
     val uiState: StateFlow<ContentsUiState> = state.asStateFlow()
 
+    private val routes = MutableStateFlow(route)
     private val pickedPage = MutableStateFlow<Int?>(null)
 
     init {
         viewModelScope.launch {
             val surahs = repository.surahs()
             val juzs = repository.juzs()
-            val reading = readingPlace(surahs)
-            val places = recentPlaces.cards(repository, edition, flowOf(route.readingPosition))
-                .map { cards -> cards.filterNot { it.page == reading.page } }
-            val firstPlaces = places.first()
-            state.update {
-                it.copy(
-                    surahs = surahs,
-                    juzs = juzs,
-                    reading = reading,
-                    recentPlaces = firstPlaces,
-                    pickedPage = reading.page,
-                )
+            val places = recentPlaces.cards(repository, edition, routes.map { it.readingPosition })
+            combine(routes.map { readingPlace(it, surahs) }, places, ::Pair).collect { (reading, cards) ->
+                if (state.value.reading == null) pickPage(reading.page)
+                state.update {
+                    it.copy(
+                        surahs = surahs,
+                        juzs = juzs,
+                        reading = reading,
+                        recentPlaces = cards.filterNot { card -> card.page == reading.page },
+                    )
+                }
             }
-            pickedPage.value = reading.page
-            places.collect { shown -> state.update { it.copy(recentPlaces = shown) } }
         }
         viewModelScope.launch {
             bookmarks.bookmarks(edition).collectLatest { saved ->
@@ -77,6 +74,10 @@ class ContentsViewModel @AssistedInject constructor(
         }
     }
 
+    fun onRouteChange(route: ContentsRoute) {
+        routes.value = route
+    }
+
     fun selectTab(tab: ContentsTab) = state.update { it.copy(tab = tab) }
 
     fun toggleJuz(juz: Int) = state.update {
@@ -89,7 +90,7 @@ class ContentsViewModel @AssistedInject constructor(
         pickedPage.value = picked
     }
 
-    private suspend fun readingPlace(surahs: List<Surah>): ReadingPlace {
+    private suspend fun readingPlace(route: ContentsRoute, surahs: List<Surah>): ReadingPlace {
         val shown = repository.verse(route.shown, edition)
             ?: repository.verse(route.readingPosition, edition)
             ?: checkNotNull(repository.verse(VerseKey(1, 1), edition))

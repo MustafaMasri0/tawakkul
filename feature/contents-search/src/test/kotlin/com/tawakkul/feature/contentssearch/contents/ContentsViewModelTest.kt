@@ -120,6 +120,22 @@ class ContentsViewModelTest {
     }
 
     @Test
+    fun followsTheReaderWithoutLosingItsOwnPlace() {
+        recentPlaces.saved.value = listOf(RecentPlace(VerseKey(2, 255), Instant.EPOCH))
+        val viewModel = viewModel(VerseKey(2, 255))
+        viewModel.selectTab(ContentsTab.Page)
+        viewModel.pickPage(49)
+
+        viewModel.onRouteChange(ContentsRoute(shown = VerseKey(1, 1), readingPosition = VerseKey(2, 255)))
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.reading?.surah)
+        assertEquals(listOf(true), state.recentPlaces.map(RecentPlaceCard::isReadingPosition))
+        assertEquals(ContentsTab.Page, state.tab)
+        assertEquals(49, state.pickedPage)
+    }
+
+    @Test
     fun loadsWithItsRecentPlacesAlreadyThere() = runTest {
         val saved = MutableSharedFlow<List<RecentPlace>>(replay = 1)
         val slow = object : RecentPlaceRepository by recentPlaces {

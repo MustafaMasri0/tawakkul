@@ -50,7 +50,7 @@ import kotlinx.coroutines.sync.withLock
 @Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
-    @Assisted private val route: ReaderRoute,
+    @Assisted route: ReaderRoute,
     @Assisted language: String,
     private val savedState: SavedStateHandle,
     private val quran: QuranRepository,
@@ -66,6 +66,10 @@ class ReaderViewModel @AssistedInject constructor(
     private var surahs: List<Surah> = emptyList()
     private var settleJob: Job? = null
     private var viewJob: Job? = null
+    private var jumpJob: Job? = null
+    private var highlightJob: Job? = null
+    private var move = route.move
+    private var jumping = false
     private val bookmarkLock = Mutex()
 
     private val selector = VerseSelector(viewModelScope, quran, loaded)
@@ -83,7 +87,13 @@ class ReaderViewModel @AssistedInject constructor(
         if (reading == null || content == null) {
             ReaderUiState.Loading
         } else {
-            val place = if (chrome.settings.view == ReadingView.Mushaf) reading.pageStart else reading.top
+            val place = if (chrome.settings.view == ReadingView.Mushaf &&
+                !reading.onJump
+            ) {
+                reading.pageStart
+            } else {
+                reading.top
+            }
             ReaderUiState.Ready(
                 page = reading.page,
                 pages = pages,
@@ -94,6 +104,7 @@ class ReaderViewModel @AssistedInject constructor(
                 readingPosition = reading.position,
                 highlight = reading.highlight,
                 backTo = reading.backTo,
+                jump = reading.jump,
                 settings = chrome.settings,
                 liveState = chrome.liveState,
                 bookmarkedPages = chrome.bookmarks.versesOf(BookmarkKind.Page),
@@ -130,11 +141,50 @@ class ReaderViewModel @AssistedInject constructor(
             )
             persist()
             if (saved != null && jump != null && jump.page != saved.page) recentPlaces.add(saved.key)
-            if (route.highlight && jump != null) {
-                delay(HIGHLIGHT_MILLIS)
-                reading.update { it?.copy(highlight = null) }
+            if (route.highlight && jump != null) fadeHighlight()
+        }
+    }
+
+    fun onRouteChange(route: ReaderRoute) {
+        val target = route.verse
+        if (route.move == move || target == null) return
+        move = route.move
+        jumping = true
+        jumpJob?.cancel()
+        jumpJob = viewModelScope.launch {
+            reading.filterNotNull().first()
+            settleJob?.join()
+            val verse = quran.verse(target)
+            if (verse == null) {
+                jumping = false
+                return@launch
+            }
+            val pageStart = quran.placeOf(loaded.around(verse.page).page.verses.first(), verse.page)
+            val top = quran.placeOf(verse.key, verse.page)
+            val left = quran.verse(checkNotNull(reading.value).position)
+            reading.update {
+                it?.copy(
+                    page = verse.page,
+                    pageStart = pageStart,
+                    top = top,
+                    jumpPage = verse.page,
+                    backTo = left?.takeIf { place -> place.page != verse.page },
+                    highlight = verse.key.takeIf { route.highlight },
+                    jump = PendingJump(verse, route.move),
+                )
+            }
+            loaded.keepAround(verse.page)
+            selector.clear()
+            if (route.highlight) fadeHighlight()
+            if (left != null && left.page != verse.page && positions.position().first() != null) {
+                recentPlaces.add(left.key)
             }
         }
+    }
+
+    fun onJumpShown() {
+        jumping = false
+        reading.update { it?.copy(jump = null) }
     }
 
     fun onPageShown(page: Int) {
@@ -228,7 +278,16 @@ class ReaderViewModel @AssistedInject constructor(
 
     private fun settle(move: suspend () -> Unit) {
         settleJob?.cancel()
+        if (jumping) return
         settleJob = viewModelScope.launch { move() }
+    }
+
+    private fun fadeHighlight() {
+        highlightJob?.cancel()
+        highlightJob = viewModelScope.launch {
+            delay(HIGHLIGHT_MILLIS)
+            reading.update { it?.copy(highlight = null) }
+        }
     }
 
     private fun moveTo(page: Int, pageStart: Place, top: Place, position: (VerseKey) -> VerseKey) {
@@ -277,7 +336,10 @@ class ReaderViewModel @AssistedInject constructor(
         val jumpPage: Int?,
         val backTo: Verse?,
         val highlight: VerseKey?,
-    )
+        val jump: PendingJump? = null,
+    ) {
+        val onJump: Boolean get() = jumpPage == page
+    }
 
     @AssistedFactory
     interface Factory {

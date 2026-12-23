@@ -82,7 +82,7 @@ internal class VerseScroller(val listState: LazyListState, val verses: VerseInde
 
     override fun turn(delta: Int) = screens.turn(delta)
 
-    override fun backTo(verse: Verse) = listState.requestScrollToItem(verses.indexOf(verse.key))
+    override fun jumpTo(verse: Verse) = listState.requestScrollToItem(verses.indexOf(verse.key))
 
     fun onStyle(next: QuranTextStyle) {
         val changed = style != null && style != next
