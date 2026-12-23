@@ -1,9 +1,14 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '0 2 * * 6'
+  workflow_dispatch:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '.scratch/**'
+      - 'docs/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
