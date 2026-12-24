@@ -41,6 +41,18 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - A Muyassar entry that explains several verses shows once, under the first of them; every verse in the group is labelled with the range. The surah introduction in a surah's first entry is left out.
 - Page colour offers Automatic beside Light, Sepia and Night.
 
+### Listening
+
+- Play starts at the first verse that begins on the page and stops at the end of the surah. On phones it stays on the page; the live pill opens the player.
+- The player's verse slider is a smooth progress bar with elapsed and remaining time and the current verse above it. Releasing it starts the nearest verse; previous and next move by verse.
+- Turning the page by hand stops the following, not the sound, and shows a "Back to the recitation" chip. The reading position moves only while the page follows on screen.
+- With the bars showing during a recitation, tapping a word moves the recitation there and tapping an empty area hides the bars. With them hidden, any tap brings them back.
+- Listening on mobile data asks once: "You're on mobile data." with Listen and Wait for Wi-Fi. Downloads wait for Wi-Fi unless the person says otherwise.
+- Only downloads the person asks for are kept, so the board's line reads "Download a surah to listen offline."
+- Other sounds pause the recitation; it never plays quietly under them. After the adhan or unplugged headphones it waits for the person.
+- Reciter circles stay blank until the images are provided. Al-Afasy is the default.
+- The app is free, with no ads or purchases.
+
 ### Tablets and foldables
 
 - The window decides, not the device: landscape from 840dp wide gets the two-page spread and side panel, other windows from 600dp wide and 480dp tall get one large page and a bottom sheet, and the rest get the phone layout.

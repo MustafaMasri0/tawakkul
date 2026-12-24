@@ -40,6 +40,18 @@ _Avoid_: Navigate, go to, deep link
 A **reading position** the person had when a **jump** took them elsewhere. The last five are kept so they can return.
 _Avoid_: History, recent page, last read
 
+**Reciter**:
+A person whose reading of the Quran can be played, such as Mishari al-Afasy.
+_Avoid_: Qari, sheikh, artist
+
+**Recitation**:
+One complete recording by a **reciter** in one style: Murattal, Mujawwad or Teaching. A reciter can have several.
+_Avoid_: Track, audio, reading
+
+**Follow**:
+Turning the **page** with the **recitation** so the verse being recited stays on screen. It stops when the person turns the page and starts again from the "Back to the recitation" chip.
+_Avoid_: Auto-scroll, sync, tracking
+
 ## Daily rhythm
 
 **Moment**:
