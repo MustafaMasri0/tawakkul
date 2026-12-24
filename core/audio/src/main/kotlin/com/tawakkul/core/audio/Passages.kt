@@ -26,13 +26,13 @@ internal class Passages @Inject constructor(
         return RecitedPassage(recitation, listOfNotNull(basmala.takeIf { from.opensWithBasmala() }) + verses)
     }
 
-    suspend fun mediaItems(passage: RecitedPassage): List<MediaItem> {
+    suspend fun mediaItems(passage: RecitedPassage): Map<RecitedPart, MediaItem> {
         val localized = ContextCompat.getContextForLanguage(context)
         val locale = localized.resources.configuration.locales[0]
         val number = passage.parts.first().verse.surah
         val name = surahName(quran.surahs().first { it.number == number }, locale)
         val reciter = localized.getString(passage.recitation.reciter)
-        return passage.parts.map { part ->
+        return passage.parts.associateWith { part ->
             val title = localized.getString(R.string.audio_verse_title, name, formatNumber(part.verse.ayah, locale))
             MediaItem.Builder()
                 .setMediaId(if (part.basmala) "basmala" else part.verse.toString())

@@ -1,5 +1,6 @@
 package com.tawakkul.core.data
 
+import com.tawakkul.core.model.VersePause
 import kotlinx.coroutines.flow.Flow
 
 interface ListeningSettingsRepository {
@@ -9,9 +10,17 @@ interface ListeningSettingsRepository {
 
     val downloadsOnMobileData: Flow<Boolean>
 
+    val playbackSpeed: Flow<Float>
+
+    val versePause: Flow<VersePause>
+
     suspend fun allowMobileData()
 
     suspend fun setReciter(reciter: String)
 
     suspend fun setDownloadsOnMobileData(allowed: Boolean)
+
+    suspend fun setPlaybackSpeed(speed: Float)
+
+    suspend fun setVersePause(pause: VersePause)
 }

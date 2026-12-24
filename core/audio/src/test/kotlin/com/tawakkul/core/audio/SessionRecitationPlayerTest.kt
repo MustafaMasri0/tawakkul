@@ -43,7 +43,7 @@ import org.robolectric.shadows.ShadowSystemClock
 @Config(sdk = [35])
 class SessionRecitationPlayerTest {
     private val device = FakePlayer()
-    private val connection = FakeConnection(device)
+    private val connection = FakeConnection(VersePlayer(device))
     private val network = FakeNetworkMonitor()
     private val settings = FakeListeningSettingsRepository()
     private val downloads = FakeRecitationDownloads()
@@ -618,6 +618,8 @@ class SessionRecitationPlayerTest {
             network,
             ReciterChoice(settings),
             downloads,
+            ListeningControls(settings, backgroundScope),
+            SleepTimer(backgroundScope),
             backgroundScope,
         )
         test()

@@ -261,7 +261,7 @@ class ReaderListeningTest {
     }
 
     private class WaitingPlayer(player: RecitationPlayer) : RecitationPlayer by player {
-        override fun play(from: VerseKey, to: VerseKey?) = Unit
+        override fun play(from: VerseKey, to: VerseKey?, again: Boolean) = Unit
     }
 
     private fun TestScope.reading(position: VerseKey, playsAtOnce: Boolean = true): ReaderViewModel {

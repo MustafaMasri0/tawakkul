@@ -15,9 +15,11 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 @OptIn(UnstableApi::class)
 internal fun ExoPlayer.Builder.forRecitation(context: Context, audio: DataSource.Factory): ExoPlayer.Builder =
     setMediaSourceFactory(
-        DefaultMediaSourceFactory(context)
-            .setDataSourceFactory(audio)
-            .setLoadErrorHandlingPolicy(KeepTryingPolicy()),
+        RecitationSources(
+            DefaultMediaSourceFactory(context)
+                .setDataSourceFactory(audio)
+                .setLoadErrorHandlingPolicy(KeepTryingPolicy()),
+        ),
     )
         .setAudioAttributes(
             AudioAttributes.Builder()

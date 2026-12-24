@@ -1,9 +1,15 @@
 package com.tawakkul.feature.player
 
+import com.tawakkul.core.audio.ListeningControls
+import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.ReciterChoice
+import com.tawakkul.core.audio.Repeats
+import com.tawakkul.core.audio.Sleep
+import com.tawakkul.core.audio.SleepChoice
+import com.tawakkul.core.audio.SleepTimer
 import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.MushafEdition
@@ -11,11 +17,13 @@ import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VersePause
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeRecitationDownloads
 import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -43,6 +51,9 @@ class PlayerViewModelTest {
         recitation = { settings.reciter.value?.let(Recitation::valueOf) ?: Recitation.Alafasy },
     )
     private val follow = RecitationFollow()
+    private val scope = CoroutineScope(mainDispatcher.dispatcher)
+    private val controls = ListeningControls(settings, scope)
+    private val sleepTimer = SleepTimer(scope)
     private val viewModel by lazy {
         val verses = (1..7).map { ayah ->
             Verse(VerseKey(1, ayah), page = 1, juz = 1, hizbQuarter = 1, textUthmani = "")
@@ -59,6 +70,8 @@ class PlayerViewModelTest {
             downloads,
             sizes = { List(114) { SURAH_SIZE } },
             ReciterChoice(settings),
+            controls,
+            sleepTimer,
         )
     }
 
@@ -137,6 +150,24 @@ class PlayerViewModelTest {
         viewModel.onTogglePlay()
         assertEquals(VerseKey(1, 2), player.playback.value?.verse)
         assertEquals(VerseKey(1, 4), player.playback.value?.passage?.parts?.last()?.verse)
+    }
+
+    @Test
+    fun showsTheChosenOptions() = runTest(mainDispatcher.dispatcher) {
+        player.play(VerseKey(1, 2))
+        collect()
+
+        viewModel.listening.onRepeatVerse(3)
+        viewModel.listening.onRepeatRange(Repeats.ENDLESS)
+        viewModel.listening.onPauseChange(VersePause.FiveSeconds)
+        viewModel.listening.onSpeedChange(1.5f)
+        viewModel.listening.onSleepChange(SleepChoice.EndOfRange)
+        viewModel.listening.onRangeChange(2..5)
+
+        assertEquals(ListeningOptions(3, Repeats.ENDLESS, VersePause.FiveSeconds, 1.5f), ready.options)
+        assertEquals(Sleep(SleepChoice.EndOfRange), ready.sleep)
+        assertEquals(2..5, ready.range)
+        assertFalse(ready.endsWithSurah)
     }
 
     @Test

@@ -21,6 +21,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.test.utils.FakeRenderer
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VersePause
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -111,6 +113,8 @@ class RecitationExoPlayerTest {
         focus.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
         runUntil { !player.isPlaying }
         assertEquals(1f, player.volume)
+        assertTrue(player.playWhenReady)
+        assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS, player.playbackSuppressionReason)
 
         focus.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
         runUntil { player.isPlaying }
@@ -125,6 +129,43 @@ class RecitationExoPlayerTest {
         runUntil { !player.isPlaying }
 
         assertFalse(player.playWhenReady)
+    }
+
+    @Test
+    fun recitesSilencesAndRepeatsInOrder() {
+        val queue = RecitationQueue(player)
+        val parts = (1..2).map { RecitedPart(VerseKey(112, it), 1_000L) }
+        val items = parts.associateWith { MediaItem.fromUri("https://example.com/${it.verse.ayah}.wav") }
+        val passage = RecitedPassage(Recitation.Alafasy, parts)
+        var plan = RecitationPlan(passage, ListeningOptions(verseTimes = 2))
+        val heard = mutableListOf<RecitedStep>()
+        player.addListener(
+            object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    val step = queue.step?.takeIf { it != heard.lastOrNull() } ?: return
+                    heard += step
+                    queue.settle(plan, items, step)
+                }
+            },
+        )
+        queue.load(plan, items, RecitedStep(0))
+        player.prepare()
+        player.play()
+        runUntil { player.isPlaying }
+        plan = plan.copy(options = ListeningOptions(verseTimes = 2, pause = VersePause.TwoSeconds))
+        queue.settle(plan, items, checkNotNull(queue.step))
+        plan = plan.copy(options = ListeningOptions(verseTimes = 2, pause = VersePause.FiveSeconds))
+        queue.settle(plan, items, checkNotNull(queue.step))
+        runUntil { queue.step?.kind == StepKind.Pause }
+        assertEquals(5_000L, player.duration)
+
+        runUntil { player.playbackState == Player.STATE_ENDED }
+
+        assertNull(player.playerError)
+        assertEquals(
+            listOf("1.1", "1.1~", "1.2", "1.2~", "2.1", "2.1~", "2.2"),
+            heard.map { "${it.index + 1}.${it.verseRound}" + if (it.kind == StepKind.Pause) "~" else "" },
+        )
     }
 
     private fun start(verses: Int = 1) {

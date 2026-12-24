@@ -4,16 +4,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationProgress
+import com.tawakkul.core.audio.Repeats
 import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.audio.download.OfflineOffer
 import com.tawakkul.core.audio.download.SurahDownload
@@ -54,6 +58,63 @@ class PlayerScreenTest {
         onDownloadNow = { done += "download now" },
         onOpenDownloads = { done += "open downloads" },
     )
+
+    private val listening = ListeningActions(
+        onRepeatVerse = { done += "verse $it" },
+        onRepeatRange = { done += "range $it" },
+        onRangeChange = { done += "verses $it" },
+        onPauseChange = { done += "pause $it" },
+        onSpeedChange = { done += "speed $it" },
+        onSleepChange = { done += "sleep $it" },
+    )
+
+    @Test
+    fun everyListeningOptionCanBeChosen() {
+        show(state().copy(options = ListeningOptions(verseTimes = Repeats.MAX, rangeTimes = Repeats.ENDLESS)))
+        compose.onNodeWithText("Verse ×10").performClick()
+
+        compose.onNodeWithContentDescription("More: Each verse").performClick()
+        compose.onNodeWithContentDescription("Less: Whole range").performClick()
+        compose.onNodeWithContentDescription("More: Whole range").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("More: From verse").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Less: To verse").performScrollTo().performClick()
+        compose.onNodeWithText("As long as the verse").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Speed").performSemanticsAction(SemanticsActions.SetProgress) { it(1.5f) }
+        compose.onNodeWithText("45 min").performScrollTo().performClick()
+        compose.onNodeWithText("End of the range").performScrollTo().performClick()
+
+        assertEquals(
+            listOf(
+                "verse ${Repeats.ENDLESS}",
+                "range ${Repeats.MAX}",
+                "verses 2..4",
+                "verses 2..3",
+                "pause VerseLength",
+                "speed 1.5",
+                "sleep FortyFiveMinutes",
+                "sleep EndOfRange",
+            ),
+            done,
+        )
+    }
+
+    @Test
+    fun theSleepChipOpensItsSection() {
+        show(state())
+
+        compose.onNodeWithText("Sleep timer").performClick()
+
+        compose.onNodeWithText("End of the range").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFinishedPassageKeepsItsRange() {
+        show(state().copy(finished = true))
+
+        compose.onNodeWithContentDescription("Verses 1 to 4").performClick()
+
+        compose.onNodeWithContentDescription("Less: To verse").assertIsNotEnabled()
+    }
 
     @Test
     fun everyControlIsLabelled() {
@@ -148,7 +209,7 @@ class PlayerScreenTest {
         assertEquals("2:00:09", formatTime(7_209_000))
     }
 
-    private fun show(state: PlayerUiState) = compose.setContent { PlayerScreen(state, actions) }
+    private fun show(state: PlayerUiState) = compose.setContent { PlayerScreen(state, actions, listening) }
 
     private fun state() = PlayerUiState.Ready(
         playback = FakeRecitationPlayer.playbackOf(VerseKey(2, 1), last = 4),

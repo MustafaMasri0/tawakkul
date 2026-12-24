@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
+@Suppress("TooManyFunctions")
 class FakeRecitationPlayer(
     private val surahLength: Int = 7,
     playback: Playback? = null,
@@ -28,8 +29,15 @@ class FakeRecitationPlayer(
     override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
         playbackOf(from, to.ayah, recitation = recitation()).passage
 
-    override fun play(from: VerseKey, to: VerseKey?) {
+    override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
         playback.value = playbackOf(from, to?.ayah ?: surahLength)
+    }
+
+    override fun changeRange(ayahs: IntRange) {
+        val playing = playback.value ?: return
+        val changed = playbackOf(VerseKey(playing.verse.surah, ayahs.first), ayahs.last)
+        val index = if (playing.verse.ayah in ayahs) playing.verse.ayah - ayahs.first else 0
+        playback.value = changed.copy(index = index)
     }
 
     override fun pause() = setStatus(PlaybackStatus.Paused)

@@ -49,6 +49,10 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - With the bars showing during a recitation, tapping a word moves the recitation there and tapping an empty area hides the bars. With them hidden, any tap brings them back.
 - Listening on mobile data asks once: "You're on mobile data." with Listen and Wait for Wi-Fi. Downloads wait for Wi-Fi unless the person says otherwise.
 - Only downloads the person asks for are kept, so the board's line reads "Download a surah to listen offline."
+- The player's chips open one sheet for repeat, range, pause, speed and sleep timer. The range is always inside one surah, and choosing one around the current verse keeps reciting.
+- A pause between verses lasts the same at any speed. The verse stays highlighted, and the progress bar waits.
+- When the sleep timer ends, the current verse finishes and the recitation pauses at the next one, so Play continues from there. The last timer choice stops at the end of the surah, or of the range if it ends sooner.
+- Speed and pause are remembered. Starting something new clears the rest; playing the same passage again keeps the repeats.
 - Other sounds pause the recitation; it never plays quietly under them. After the adhan or unplugged headphones it waits for the person.
 - Reciter circles stay blank until the images are provided. Al-Afasy is the default.
 - A new reciter starts the current verse again and stays the reciter everywhere. A sample is the first four verses of al-Fatihah; it pauses the recitation and gives it back.

@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.QuickCloseSheet
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.ReadingSettings
@@ -70,7 +71,7 @@ internal fun ReadingSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    ReaderBottomSheet(sheet, onDismiss, modifier) {
+    QuickCloseSheet(sheet, onDismiss, modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

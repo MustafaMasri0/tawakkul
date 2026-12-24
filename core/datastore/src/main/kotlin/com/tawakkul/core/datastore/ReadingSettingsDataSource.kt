@@ -72,5 +72,5 @@ class ReadingSettingsDataSource @Inject constructor(private val dataStore: DataS
     }
 }
 
-private inline fun <reified T : Enum<T>> String?.toEntry(default: T): T =
+internal inline fun <reified T : Enum<T>> String?.toEntry(default: T): T =
     enumValues<T>().firstOrNull { it.name == this } ?: default
