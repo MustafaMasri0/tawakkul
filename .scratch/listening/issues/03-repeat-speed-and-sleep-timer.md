@@ -1,6 +1,6 @@
 # Repeat, range, pause, speed and sleep timer
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 3, stories 40–45)
 Blocked by: 01
 

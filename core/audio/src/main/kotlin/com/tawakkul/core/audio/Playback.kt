@@ -2,12 +2,24 @@ package com.tawakkul.core.audio
 
 import com.tawakkul.core.model.VerseKey
 
-data class Playback(val passage: RecitedPassage, val index: Int, val status: PlaybackStatus) {
+data class Playback(
+    val passage: RecitedPassage,
+    val index: Int,
+    val status: PlaybackStatus,
+    val verseRepeat: Repetition = Repetition(),
+    val rangeRepeat: Repetition = Repetition(),
+) {
     val part: RecitedPart get() = passage.parts[index]
 
     val verse: VerseKey get() = part.verse
 
-    val hasNext: Boolean get() = index < passage.parts.lastIndex
+    val hasNext: Boolean get() = index < passage.parts.lastIndex || (rangeRepeat.comesAgain && passage.verseCount > 1)
+}
+
+data class Repetition(val round: Int = 1, val times: Int = 1) {
+    val isRepeating: Boolean get() = times > 1
+
+    val comesAgain: Boolean get() = round < times
 }
 
 enum class PlaybackStatus {
@@ -24,6 +36,12 @@ data class RecitedPassage(val recitation: Recitation, val parts: List<RecitedPar
     private val starts: List<Long> = parts.runningFold(0L) { start, part -> start + part.duration }
 
     val duration: Long get() = starts.last()
+
+    val first: VerseKey get() = parts.first().verse
+
+    val last: VerseKey get() = parts.last().verse
+
+    internal val verseCount: Int get() = last.ayah - first.ayah + 1
 
     fun startOf(index: Int): Long = starts[index]
 

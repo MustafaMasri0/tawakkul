@@ -1,4 +1,4 @@
-package com.tawakkul.feature.reader
+package com.tawakkul.core.designsystem.component
 
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReaderBottomSheet(
+fun QuickCloseSheet(
     sheet: SheetState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,

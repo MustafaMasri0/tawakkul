@@ -21,8 +21,15 @@ class FakeRecitationPlayer(private val surahLength: Int = 7, playback: Playback?
         RecitationProgress(it.passage.startOf(it.index) + VERSE_MILLIS / 2, it.passage.duration)
     }
 
-    override fun play(from: VerseKey, to: VerseKey?) {
+    override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
         playback.value = playbackOf(from, to?.ayah ?: surahLength)
+    }
+
+    override fun changeRange(ayahs: IntRange) {
+        val playing = playback.value ?: return
+        val changed = playbackOf(VerseKey(playing.verse.surah, ayahs.first), ayahs.last)
+        val index = if (playing.verse.ayah in ayahs) playing.verse.ayah - ayahs.first else 0
+        playback.value = changed.copy(index = index)
     }
 
     override fun pause() = setStatus(PlaybackStatus.Paused)

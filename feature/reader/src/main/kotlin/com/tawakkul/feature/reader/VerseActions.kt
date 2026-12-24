@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.QuickCloseSheet
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.quran.surahName
@@ -55,7 +56,7 @@ internal fun VerseActionsSheet(
     onHeight: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ReaderBottomSheet(
+    QuickCloseSheet(
         sheet = rememberBottomSheetState(initialValue = SheetValue.Hidden),
         onDismiss = actions.onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

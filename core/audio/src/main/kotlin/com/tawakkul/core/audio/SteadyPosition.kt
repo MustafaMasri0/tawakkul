@@ -5,10 +5,10 @@ import kotlin.math.abs
 internal class SteadyPosition {
     private var shown: Double? = null
     private var readAt = 0L
-    private var moving = false
+    private var pace = 0f
 
-    fun read(reported: Long, now: Long, playing: Boolean): Long {
-        val step = if (moving) (now - readAt).toDouble() else 0.0
+    fun read(reported: Long, now: Long, playing: Boolean, speed: Float = 1f): Long {
+        val step = (now - readAt).toDouble() * pace
         val expected = shown?.plus(step)
         val drift = expected?.let { reported - it }
         val position = when {
@@ -18,7 +18,7 @@ internal class SteadyPosition {
         }
         shown = position
         readAt = now
-        moving = playing
+        pace = if (playing) speed else 0f
         return position.toLong()
     }
 
