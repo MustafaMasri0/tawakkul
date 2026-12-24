@@ -34,8 +34,10 @@ class OfflineHelp @Inject constructor(
         return when {
             chosen in downloaded -> null
 
-            downloaded.isNotEmpty() ->
-                OfflineOffer.Listen(downloaded.firstOrNull { it.reciter == chosen.reciter } ?: downloaded.first())
+            downloaded.isNotEmpty() -> OfflineOffer.Listen(
+                recitation = downloaded.firstOrNull { it.reciter == chosen.reciter } ?: downloaded.first(),
+                insteadOf = SurahRecitation(chosen, surah),
+            )
 
             else -> OfflineOffer.Download(chosen, playback.verse, requested = saved[chosen, surah] != null)
         }
@@ -43,7 +45,7 @@ class OfflineHelp @Inject constructor(
 }
 
 sealed interface OfflineOffer {
-    data class Listen(val recitation: Recitation) : OfflineOffer
+    data class Listen(val recitation: Recitation, val insteadOf: SurahRecitation) : OfflineOffer
 
     data class Download(val recitation: Recitation, val verse: VerseKey, val requested: Boolean) : OfflineOffer
 }

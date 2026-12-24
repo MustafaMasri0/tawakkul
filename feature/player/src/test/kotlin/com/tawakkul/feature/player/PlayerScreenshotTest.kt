@@ -19,6 +19,7 @@ import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.audio.download.OfflineOffer
 import com.tawakkul.core.audio.download.SurahDownload
+import com.tawakkul.core.audio.download.SurahRecitation
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.ReadingMode
@@ -110,7 +111,8 @@ class PlayerScreenshotTest {
     fun offlineOfferArabic() = captureOffer("ar")
 
     private fun captureOffer(language: String) = capture("offline_offer", language, ReadingMode.Light) {
-        OfflineSnackbar(OfflineOffer.Listen(Recitation.Minshawi), onAccept = {})
+        val offer = OfflineOffer.Listen(Recitation.Minshawi, SurahRecitation(Recitation.Alafasy, 2))
+        OfflineSnackbar(offer, onAccept = {})
     }
 
     private fun captureOptions(language: String, mode: ReadingMode) = capture("options", language, mode) {
