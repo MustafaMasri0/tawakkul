@@ -41,6 +41,8 @@ internal class SystemNetworkMonitor @Inject constructor(@ApplicationContext priv
 private fun NetworkCapabilities?.toConnection() = when {
     this == null -> Connection.Offline
 
+    hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) -> Connection.Unlimited
+
     hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ->
         Connection.MobileData
 

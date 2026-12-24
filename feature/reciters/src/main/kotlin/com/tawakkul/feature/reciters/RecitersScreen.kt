@@ -35,6 +35,7 @@ import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ChoiceChips
 import com.tawakkul.core.designsystem.component.ScreenTopBar
+import com.tawakkul.core.model.TranslationSearchText
 
 @Composable
 internal fun RecitersScreen(
@@ -68,8 +69,11 @@ internal fun RecitersScreen(
 @Composable
 private fun List<ReciterRow>.named(query: String): List<ReciterRow> {
     val named = associateWith { stringResource(it.recitation.reciter) }
-    return filter { named.getValue(it).contains(query.trim(), ignoreCase = true) }
+    val sought = query.searchable()
+    return filter { sought in named.getValue(it).searchable() }
 }
+
+private fun String.searchable() = TranslationSearchText.words(this).joinToString(" ")
 
 @Composable
 private fun SearchToggle(open: Boolean, onToggle: (Boolean) -> Unit) {

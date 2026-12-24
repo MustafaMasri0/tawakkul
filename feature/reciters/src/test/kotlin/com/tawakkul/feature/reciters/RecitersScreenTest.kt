@@ -1,11 +1,14 @@
 package com.tawakkul.feature.reciters
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.audio.download.SurahDownload
@@ -52,6 +55,18 @@ class RecitersScreenTest {
         compose.onNodeWithText("Mishary Rashid Alafasy").assertDoesNotExist()
         compose.onNodeWithContentDescription("Close the search").performClick()
         compose.onNodeWithText("Mishary Rashid Alafasy").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "ar")
+    fun findsAnArabicNameTypedWithoutTheHamza() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        showReciters()
+
+        compose.onNodeWithContentDescription(context.getString(R.string.reciters_search)).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("ابو بكر")
+
+        compose.onNodeWithText("أبو بكر الشاطري").assertExists()
     }
 
     @Test

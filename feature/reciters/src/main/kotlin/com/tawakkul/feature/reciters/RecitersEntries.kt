@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.audio.Recitation
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.navigation.DownloadsRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.RecitersRoute
@@ -38,12 +39,19 @@ fun EntryProviderScope<NavKey>.recitersEntry(navigator: Navigator, onBack: () ->
             it.create(Recitation.valueOf(route.recitation))
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askForNotifications = rememberNotificationRequest()
         SurahDownloadsScreen(
             state = state,
             actions = SurahDownloadsActions(
                 onBack = onBack,
-                onDownload = viewModel::onDownload,
-                onDownloadAll = viewModel::onDownloadAll,
+                onDownload = {
+                    askForNotifications()
+                    viewModel.onDownload(it)
+                },
+                onDownloadAll = {
+                    askForNotifications()
+                    viewModel.onDownloadAll()
+                },
                 onDownloadNow = viewModel::onDownloadNow,
                 onRetry = viewModel::onRetry,
                 onRemove = viewModel::onRemove,

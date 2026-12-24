@@ -187,6 +187,29 @@ class StoredRecitationDownloadsTest {
     }
 
     @Test
+    fun saysThereIsNoSpaceWhenNothingCanBeWritten() = runTest(UnconfinedTestDispatcher()) {
+        File(context.filesDir, "recitations").createNewFile()
+        val downloads = downloads()
+
+        downloads.downloadNow(RECITER, listOf(SURAH))
+
+        assertEquals(DownloadStatus.NoSpace, downloads.surah()?.status)
+        assertEquals(emptyList<Boolean>(), schedules)
+    }
+
+    @Test
+    fun aRunWithNothingToDoIsNotScheduledAgain() = runTest(UnconfinedTestDispatcher()) {
+        network.connection.value = Connection.MobileData
+        val downloads = downloads()
+        downloads.download(RECITER, listOf(SURAH))
+        schedules.clear()
+
+        assertFalse(downloads.run())
+
+        assertEquals(emptyList<Boolean>(), schedules)
+    }
+
+    @Test
     fun cancellingHalfwayDeletesTheFiles() = runTest(UnconfinedTestDispatcher()) {
         val downloads = downloads()
         host.onAsked = { if (it == "112003") downloads.remove(RECITER, listOf(SURAH)) }

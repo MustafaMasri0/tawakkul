@@ -47,6 +47,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R.drawable as Drawables
 import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PlayerRoute
@@ -58,6 +59,7 @@ fun EntryProviderScope<NavKey>.playerEntry(navigator: Navigator, onBack: () -> U
     entry<PlayerRoute> {
         val viewModel = hiltViewModel<PlayerViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askForNotifications = rememberNotificationRequest()
         PlayerScreen(
             state = state,
             actions = PlayerActions(
@@ -71,7 +73,10 @@ fun EntryProviderScope<NavKey>.playerEntry(navigator: Navigator, onBack: () -> U
                 onPrevious = viewModel::onPrevious,
                 onSeek = viewModel::onSeek,
                 onChangeReciter = { navigator.navigate(RecitersRoute) },
-                onDownload = viewModel::onDownload,
+                onDownload = {
+                    askForNotifications()
+                    viewModel.onDownload()
+                },
                 onDownloadNow = viewModel::onDownloadNow,
                 onOpenDownloads = {
                     (state as? PlayerUiState.Ready)?.playback?.passage?.recitation?.let {

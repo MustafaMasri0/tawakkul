@@ -1,6 +1,7 @@
 package com.tawakkul.core.audio
 
 import android.os.SystemClock
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.tawakkul.core.audio.di.AudioScope
 import com.tawakkul.core.audio.download.Downloads
@@ -47,6 +48,7 @@ internal class SessionRecitationPlayer @Inject constructor(
     private var player: Player? = null
     private var starting: Job? = null
     private var returning: Job? = null
+    private var resting = false
 
     override val playback: StateFlow<Playback?> = current
         .flatMapLatest { if (it?.status == PlaybackStatus.Buffering) buffering(it) else flowOf(it) }
@@ -81,7 +83,8 @@ internal class SessionRecitationPlayer @Inject constructor(
 
         override fun onEvents(player: Player, events: Player.Events) {
             val passage = current.value?.passage ?: return
-            if (player.hasEnded()) {
+            if (player.playbackState != Player.STATE_IDLE) resting = false
+            if (player.hasEnded() && !resting) {
                 finish()
             } else {
                 current.value = Playback(passage, player.currentMediaItemIndex, player.status())
@@ -114,10 +117,9 @@ internal class SessionRecitationPlayer @Inject constructor(
         starting = scope.launch {
             val passage = passages.passage(from, to, reciters.recitation.first())
             if (!mayPlay(passage)) return@launch
-            val items = passages.mediaItems(passage)
             current.value = Playback(passage, 0, PlaybackStatus.Buffering)
             connected().run {
-                setMediaItems(items)
+                setMediaItems(latestItems(passage))
                 prepare()
                 play()
             }
@@ -158,6 +160,13 @@ internal class SessionRecitationPlayer @Inject constructor(
         if (mayPlay(passage)) player?.keepPlaying()
     }
 
+    private suspend fun latestItems(passage: RecitedPassage): List<MediaItem> {
+        val latest = current.value?.passage ?: passage
+        val items = passages.mediaItems(latest)
+        val changed = current.value?.passage?.let { it != latest } == true
+        return if (changed) latestItems(latest) else items
+    }
+
     private suspend fun mayPlay(passage: RecitedPassage) = downloads.downloads.first().has(passage) || gate.pass()
 
     private suspend fun changeTo(recitation: Recitation) {
@@ -166,9 +175,12 @@ internal class SessionRecitationPlayer @Inject constructor(
         val items = passages.mediaItems(passage)
         val playing = current.value?.takeIf { it.passage === before } ?: return
         current.value = playing.copy(passage = passage)
+        val rests = !playing.status.isActive && gate.blocked.first() && !downloads.downloads.first().has(passage)
         player?.run {
+            resting = rests
+            if (rests) stop()
             setMediaItems(items, playing.index, 0L)
-            prepare()
+            if (!rests) prepare()
         }
     }
 

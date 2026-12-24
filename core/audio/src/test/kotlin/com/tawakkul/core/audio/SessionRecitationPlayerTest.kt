@@ -16,6 +16,8 @@ import com.tawakkul.core.testing.FakeRecitationDownloads
 import java.time.Duration
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -475,6 +477,47 @@ class SessionRecitationPlayerTest {
     }
 
     @Test
+    fun aNewReciterWhilePausedLoadsNothingOnMobileData() = listening {
+        play(VerseKey(2, 255))
+        player.pause()
+        idle()
+        network.connection.value = Connection.MobileData
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+        assertEquals(Player.STATE_IDLE, device.playbackState)
+        assertFalse(gate.asking.first())
+
+        player.resume()
+        idle()
+        assertTrue(gate.asking.first())
+        gate.listen()
+        idle()
+
+        assertTrue(playback.status.isActive)
+        assertEquals(Player.STATE_BUFFERING, device.playbackState)
+    }
+
+    @Test
+    fun aReciterChosenWhileThePlayerConnectsIsTheOneHeard() = listening {
+        val connecting = CompletableDeferred<Unit>()
+        connection.ready = connecting
+        player.play(VerseKey(2, 255))
+        idle()
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+        connecting.complete(Unit)
+        idle()
+
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+        assertTrue(device.items.all { "/Husary_128kbps/" in it.localConfiguration?.uri.toString() })
+    }
+
+    @Test
     fun aDownloadedSurahNeverAsksAboutMobileData() = listening {
         downloads.save(Recitation.Alafasy, 2)
         network.connection.value = Connection.MobileData
@@ -582,8 +625,12 @@ class SessionRecitationPlayerTest {
 
     private class FakeConnection(private val player: Player) : PlayerConnection {
         var released = false
+        var ready: Deferred<Unit> = CompletableDeferred(Unit)
 
-        override suspend fun connect(onLost: () -> Unit): Player = player
+        override suspend fun connect(onLost: () -> Unit): Player {
+            ready.await()
+            return player
+        }
 
         override fun release() {
             released = true

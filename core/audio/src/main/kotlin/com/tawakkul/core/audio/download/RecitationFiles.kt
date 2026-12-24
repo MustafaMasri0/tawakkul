@@ -10,6 +10,7 @@ import com.tawakkul.core.audio.opensWithBasmala
 import com.tawakkul.core.model.VerseKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 
@@ -30,11 +31,11 @@ internal class RecitationFiles @Inject constructor(@ApplicationContext private v
     }
 
     fun request(surah: SurahRecitation) {
-        surah.folder().mkdirs()
+        surah.openFolder()
     }
 
     fun allowOnAnyNetwork(surah: SurahRecitation) {
-        File(surah.folder().apply { mkdirs() }, ANY_NETWORK).createNewFile()
+        File(surah.openFolder(), ANY_NETWORK).createNewFile()
     }
 
     fun stored(surah: SurahRecitation, verseCount: Int): StoredSurah {
@@ -50,7 +51,7 @@ internal class RecitationFiles @Inject constructor(@ApplicationContext private v
 
     fun missing(surah: SurahRecitation, verseCount: Int): List<VerseFile> {
         val recitation = surah.recitation
-        surah.folder().mkdirs()
+        surah.openFolder()
         val basmala = VerseFile(recitation.addressOf(Basmala), recitation.basmala(), basmala = true)
         val verses = (1..verseCount).map { ayah ->
             VerseFile(recitation.addressOf(VerseKey(surah.surah, ayah)), surah.verse(ayah))
@@ -81,6 +82,10 @@ internal class RecitationFiles @Inject constructor(@ApplicationContext private v
     private fun Recitation.basmala() = File(folder(), "basmala.$AUDIO")
 
     private fun SurahRecitation.folder() = File(recitation.folder(), surah.padded())
+
+    private fun SurahRecitation.openFolder() = folder().also {
+        if (!it.mkdirs() && !it.isDirectory) throw IOException("no room for $it")
+    }
 
     private fun SurahRecitation.verse(ayah: Int) = File(folder(), "${ayah.padded()}.$AUDIO")
 

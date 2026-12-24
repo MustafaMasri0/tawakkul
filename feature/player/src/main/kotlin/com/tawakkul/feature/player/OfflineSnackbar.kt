@@ -18,11 +18,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tawakkul.core.audio.download.OfflineOffer
 import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 
 @Composable
 fun OfflineSnackbar(modifier: Modifier = Modifier, viewModel: OfflineHelpViewModel = hiltViewModel()) {
     val offer by viewModel.offer.collectAsStateWithLifecycle()
-    OfflineSnackbar(offer, viewModel::onAccept, modifier)
+    val askForNotifications = rememberNotificationRequest()
+    OfflineSnackbar(
+        offer = offer,
+        onAccept = {
+            if (it is OfflineOffer.Download) askForNotifications()
+            viewModel.onAccept(it)
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable

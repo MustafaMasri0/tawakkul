@@ -50,6 +50,7 @@ internal class StoredRecitationDownloads @Inject constructor(
     private val work = MutableStateFlow(Work())
     private val changes = Mutex()
     private val running = Mutex()
+    private var scheduledForWifi: Boolean? = null
 
     override val downloads: Flow<Downloads> = combine(
         requests.filterNotNull(),
@@ -76,15 +77,11 @@ internal class StoredRecitationDownloads @Inject constructor(
     }
 
     override fun download(recitation: Recitation, surahs: Collection<Int>) = change {
-        val added = surahs.map { SurahRecitation(recitation, it) } - it.keys
-        withContext(io) { added.forEach(files::request) }
-        add(added)
+        add(surahs.map { SurahRecitation(recitation, it) } - it.keys, files::request)
     }
 
     override fun downloadNow(recitation: Recitation, surahs: Collection<Int>) = change {
-        val allowed = surahs.map { SurahRecitation(recitation, it) }
-        withContext(io) { allowed.forEach(files::allowOnAnyNetwork) }
-        add(allowed)
+        add(surahs.map { SurahRecitation(recitation, it) }, files::allowOnAnyNetwork)
     }
 
     override fun remove(recitation: Recitation, surahs: Collection<Int>) = change {
@@ -98,24 +95,41 @@ internal class StoredRecitationDownloads @Inject constructor(
     suspend fun run(): Boolean = running.withLock {
         requests.filterNotNull().first()
         work.update { Work(running = true) }
+        var started = false
         try {
-            while (true) saveWhileAllowed(next() ?: break)
+            while (true) {
+                saveWhileAllowed(next() ?: break)
+                started = true
+            }
         } finally {
             work.update { it.copy(active = null, running = false) }
         }
-        val succeeded = work.value.failed.isEmpty()
+        val repeatsItself = !started && pending().isNotEmpty() && scheduledForWifi == needsWifi()
+        val succeeded = work.value.failed.isEmpty() && !repeatsItself
         if (succeeded) schedule()
         succeeded
     }
 
     private fun change(edit: suspend (Map<SurahRecitation, Request>) -> Unit) {
-        scope.launch { changes.withLock { edit(requests.filterNotNull().first()) } }
+        scope.launch {
+            changes.withLock {
+                edit(requests.filterNotNull().first())
+            }
+        }
     }
 
-    private suspend fun add(surahs: List<SurahRecitation>) {
+    private suspend fun add(surahs: List<SurahRecitation>, note: (SurahRecitation) -> Unit) {
+        val noted = withContext(io) {
+            try {
+                surahs.forEach(note)
+                true
+            } catch (_: IOException) {
+                false
+            }
+        }
         val added = surahs.associateWith { read(it) }
         requests.update { it.orEmpty() + added }
-        retry()
+        if (noted) retry() else work.update { it.copy(full = true) }
     }
 
     private suspend fun retry() {
@@ -124,13 +138,17 @@ internal class StoredRecitationDownloads @Inject constructor(
     }
 
     private suspend fun schedule() {
-        val pending = requests.value.orEmpty().values.filterNot { it.saved }
-        if (pending.isEmpty() || work.value.running || work.value.full) return
-        val anyNetwork = pending.any { it.now } ||
-            settings.downloadsOnMobileData.first() ||
-            network.connection.first() == Connection.Unlimited
-        scheduler.schedule(needsWifi = !anyNetwork)
+        if (pending().isEmpty() || work.value.running || work.value.full) return
+        val needsWifi = needsWifi()
+        scheduledForWifi = needsWifi
+        scheduler.schedule(needsWifi)
     }
+
+    private fun pending() = requests.value.orEmpty().values.filterNot { it.saved }
+
+    private suspend fun needsWifi() = pending().none { it.now } &&
+        !settings.downloadsOnMobileData.first() &&
+        network.connection.first() != Connection.Unlimited
 
     private suspend fun read(surah: SurahRecitation): Request {
         val size = sizes.of(surah.recitation)[surah.surah - 1]
