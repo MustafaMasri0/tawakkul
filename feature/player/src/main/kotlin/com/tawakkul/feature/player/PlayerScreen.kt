@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,7 @@ fun EntryProviderScope<NavKey>.playerEntry(onBack: () -> Unit, onReadAlong: () -
                 onPrevious = viewModel::onPrevious,
                 onSeek = viewModel::onSeek,
             ),
+            listening = viewModel.listening,
         )
     }
 }
@@ -77,11 +79,18 @@ internal data class PlayerActions(
     val onNext: () -> Unit = {},
     val onPrevious: () -> Unit = {},
     val onSeek: (Long) -> Unit = {},
+    val onOpenListening: (ListeningSection) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, modifier: Modifier = Modifier) {
+internal fun PlayerScreen(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    listening: ListeningActions,
+    modifier: Modifier = Modifier,
+) {
+    var section by rememberSaveable { mutableStateOf<ListeningSection?>(null) }
     val close by rememberUpdatedState(actions.onBack)
     LaunchedEffect(state) { if (state == PlayerUiState.NothingPlaying) close() }
     Scaffold(
@@ -100,7 +109,11 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, modifier
             )
         },
     ) { padding ->
-        if (state is PlayerUiState.Ready) Player(state, actions, padding)
+        if (state is PlayerUiState.Ready) Player(state, actions.copy(onOpenListening = { section = it }), padding)
+    }
+    val opened = section
+    if (state is PlayerUiState.Ready && opened != null) {
+        ListeningSheet(state, opened, listening, onDismiss = { section = null })
     }
 }
 
@@ -154,6 +167,7 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
         modifier = modifier,
     ) {
         Titles(state, verse)
+        Rounds(state.playback)
         RecitationBar(
             progress = state.progress,
             seekingTo = seekingTo,
@@ -164,6 +178,7 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
             },
         )
         Controls(state, actions)
+        ListeningChips(state, actions.onOpenListening)
     }
 }
 

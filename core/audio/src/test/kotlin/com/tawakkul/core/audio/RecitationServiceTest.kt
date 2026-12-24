@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -59,7 +60,7 @@ class RecitationServiceTest {
 
         service.destroy()
 
-        assertTrue((session.player as ExoPlayer).isReleased)
+        assertTrue(((session.player as ForwardingPlayer).wrappedPlayer as ExoPlayer).isReleased)
     }
 
     private fun session(): MediaSession? = service.get().onGetSession(

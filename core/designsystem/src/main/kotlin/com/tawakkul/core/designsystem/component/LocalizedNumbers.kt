@@ -11,10 +11,15 @@ private val ArabicDigits: Locale = Locale.forLanguageTag("ar-u-nu-arab")
 val Locale.isArabic: Boolean get() = language == ArabicDigits.language
 
 fun formatNumber(value: Int, locale: Locale): String {
-    val format = NumberFormat.getIntegerInstance(if (locale.isArabic) ArabicDigits else locale)
+    val format = NumberFormat.getIntegerInstance(locale.withArabicDigits())
     format.isGroupingUsed = false
     return format.format(value)
 }
+
+fun formatDecimal(value: Float, locale: Locale): String =
+    NumberFormat.getNumberInstance(locale.withArabicDigits()).format(value)
+
+private fun Locale.withArabicDigits() = if (isArabic) ArabicDigits else this
 
 fun formatArabicNumber(value: Int): String = formatNumber(value, ArabicDigits)
 
@@ -25,6 +30,10 @@ fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].isArabic
 @Composable
 @ReadOnlyComposable
 fun localizedNumber(value: Int): String = formatNumber(value, LocalConfiguration.current.locales[0])
+
+@Composable
+@ReadOnlyComposable
+fun localizedDecimal(value: Float): String = formatDecimal(value, LocalConfiguration.current.locales[0])
 
 @Composable
 @ReadOnlyComposable

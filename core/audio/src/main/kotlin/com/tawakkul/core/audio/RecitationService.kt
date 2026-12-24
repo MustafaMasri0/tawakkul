@@ -26,7 +26,7 @@ class RecitationService : MediaSessionService() {
                 .apply { setSmallIcon(DesignR.drawable.designsystem_ic_graphic_eq) },
         )
         val player = ExoPlayer.Builder(this).forRecitation(this, DefaultHttpDataSource.Factory()).build()
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, VersePlayer(player))
             .setCallback(VerseByVerse(packageName))
             .apply { openRecitation()?.let(::setSessionActivity) }
             .build()

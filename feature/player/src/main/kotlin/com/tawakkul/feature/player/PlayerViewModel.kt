@@ -2,11 +2,13 @@ package com.tawakkul.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.audio.ListeningControls
 import com.tawakkul.core.audio.Playback
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.RecitationProgress
+import com.tawakkul.core.audio.SleepTimer
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.quran.MushafPageContent
 import com.tawakkul.core.quran.mushafPage
@@ -15,6 +17,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -24,21 +27,36 @@ class PlayerViewModel @Inject constructor(
     private val quran: QuranRepository,
     private val player: RecitationPlayer,
     private val follow: RecitationFollow,
+    controls: ListeningControls,
+    sleepTimer: SleepTimer,
 ) : ViewModel() {
     private var page: MushafPageContent? = null
     private var last: Playback? = null
 
-    val uiState: StateFlow<PlayerUiState> = player.playback
-        .map { playback ->
-            last = playback ?: last?.atStart()
-            last?.let { ready(it) } ?: PlayerUiState.NothingPlaying
+    private val shown: Flow<PlayerUiState.Ready?> = player.playback.map { playback ->
+        last = playback ?: last?.atStart()
+        last?.let { ready(it) }
+    }
+
+    val uiState: StateFlow<PlayerUiState> =
+        combine(shown, controls.options, sleepTimer.sleep) { shown, options, sleep ->
+            shown?.copy(options = options, sleep = sleep) ?: PlayerUiState.NothingPlaying
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState.Loading)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState.Loading)
+
+    internal val listening = ListeningActions(
+        onRepeatVerse = controls::repeatVerse,
+        onRepeatRange = controls::repeatRange,
+        onRangeChange = player::changeRange,
+        onPauseChange = controls::pauseBetweenVerses,
+        onSpeedChange = controls::playAt,
+        onSleepChange = sleepTimer::choose,
+    )
 
     fun onTogglePlay() {
         val shown = (uiState.value as? PlayerUiState.Ready)?.playback ?: return
         when {
-            player.playback.value == null -> shown.passage.parts.run { player.play(first().verse, last().verse) }
+            player.playback.value == null -> shown.passage.run { player.play(first, last, again = true) }
             shown.status.isActive -> player.pause()
             else -> player.resume()
         }
@@ -60,10 +78,11 @@ class PlayerViewModel @Inject constructor(
             surah = quran.surahs().first { it.number == playback.verse.surah },
             content = content,
             progress = if (player.playback.value == null) playback.unplayed() else player.progress,
+            finished = player.playback.value == null,
         )
     }
 
-    private fun Playback.atStart() = copy(index = 0, status = PlaybackStatus.Paused)
+    private fun Playback.atStart() = Playback(passage, index = 0, status = PlaybackStatus.Paused)
 
     private fun Playback.unplayed(): Flow<RecitationProgress> = flowOf(RecitationProgress(0L, passage.duration))
 

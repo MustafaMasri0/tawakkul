@@ -9,13 +9,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.RecitationProgress
+import com.tawakkul.core.audio.Repetition
+import com.tawakkul.core.audio.Sleep
+import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VersePause
 import com.tawakkul.core.quran.mushafPage
 import com.tawakkul.core.testing.FakeRecitationPlayer
 import kotlinx.coroutines.flow.flowOf
@@ -58,17 +63,52 @@ class PlayerScreenshotTest {
     fun tabletEnglish() = capture("tablet", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
 
     @Test
+    fun repeatingEnglish() = capture("repeating", "en", ReadingMode.Light, repeating())
+
+    @Test
+    fun repeatingArabicNight() = capture("repeating", "ar", ReadingMode.Night, repeating())
+
+    @Test
+    @Config(qualifiers = "w390dp-h1040dp-xxhdpi")
+    fun optionsEnglish() = captureOptions("en", ReadingMode.Light)
+
+    @Test
+    @Config(qualifiers = "w390dp-h1040dp-xxhdpi")
+    fun optionsEnglishNight() = captureOptions("en", ReadingMode.Night)
+
+    @Test
+    @Config(qualifiers = "w390dp-h1040dp-xxhdpi")
+    fun optionsArabic() = captureOptions("ar", ReadingMode.Light)
+
+    @Test
+    @Config(qualifiers = "w390dp-h1040dp-xxhdpi")
+    fun optionsArabicNight() = captureOptions("ar", ReadingMode.Night)
+
+    @Test
     fun mobileDataEnglish() = captureDialog("en")
 
     @Test
     fun mobileDataArabic() = captureDialog("ar")
+
+    private fun captureOptions(language: String, mode: ReadingMode) = capture("options", language, mode) {
+        ListeningSheet(repeating(), ListeningSection.Repeat, ListeningActions(), onDismiss = {})
+    }
+
+    private fun repeating(): PlayerUiState.Ready {
+        val ready = state(VerseKey(2, 255), page = 42)
+        return ready.copy(
+            playback = ready.playback.copy(verseRepeat = Repetition(2, 3), rangeRepeat = Repetition(1, 5)),
+            options = ListeningOptions(verseTimes = 3, rangeTimes = 5, pause = VersePause.FiveSeconds, speed = 0.75f),
+            sleep = Sleep(SleepChoice.ThirtyMinutes, minutesLeft = 24),
+        )
+    }
 
     private fun captureDialog(language: String) = capture("mobile_data", language, ReadingMode.Light) {
         MobileDataDialog(onListen = {}, onWaitForWifi = {})
     }
 
     private fun capture(name: String, language: String, mode: ReadingMode, state: PlayerUiState) =
-        capture(name, language, mode) { PlayerScreen(state, PlayerActions()) }
+        capture(name, language, mode) { PlayerScreen(state, PlayerActions(), ListeningActions()) }
 
     private fun capture(name: String, language: String, mode: ReadingMode, content: @Composable () -> Unit) {
         RuntimeEnvironment.setQualifiers(if (language == "ar") "+ar-ldrtl" else "+en")
