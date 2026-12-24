@@ -17,7 +17,6 @@ enum class Recitation(@StringRes val reciter: Int, val style: RecitationStyle, i
     AbdulBasitMujawwad(R.string.audio_reciter_abdul_basit, RecitationStyle.Mujawwad, "Abdul_Basit_Mujawwad_128kbps"),
     AbdulBasit(R.string.audio_reciter_abdul_basit, RecitationStyle.Murattal, "Abdul_Basit_Murattal_192kbps"),
     Minshawi(R.string.audio_reciter_minshawi, RecitationStyle.Murattal, "Minshawy_Murattal_128kbps"),
-    Ghamdi(R.string.audio_reciter_ghamdi, RecitationStyle.Murattal, "Ghamadi_40kbps"),
     Muaiqly(R.string.audio_reciter_muaiqly, RecitationStyle.Murattal, "Maher_AlMuaiqly_64kbps"),
     Shuraim(R.string.audio_reciter_shuraim, RecitationStyle.Murattal, "Saood_ash-Shuraym_128kbps"),
     Shatri(R.string.audio_reciter_shatri, RecitationStyle.Murattal, "Abu_Bakr_Ash-Shaatree_128kbps"),

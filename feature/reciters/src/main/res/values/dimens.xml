@@ -2,7 +2,6 @@
 <resources>
     <dimen name="reciters_margin">16dp</dimen>
     <dimen name="reciters_gap">8dp</dimen>
-    <dimen name="reciters_bar_gap">12dp</dimen>
     <dimen name="reciters_circle">40dp</dimen>
     <dimen name="reciters_progress_stroke">3dp</dimen>
 </resources>

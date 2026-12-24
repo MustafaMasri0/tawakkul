@@ -1,7 +1,7 @@
 package com.tawakkul.core.audio.download
 
-import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -20,7 +20,7 @@ internal class VerseFetcher @Inject constructor(@RemoteAudio private val audio: 
         val source = audio.createDataSource()
         val part = File("${verse.file.path}.part")
         try {
-            val length = source.open(DataSpec(Uri.parse(verse.address)))
+            val length = source.open(DataSpec(verse.address.toUri()))
             val copied = part.outputStream().use { source.copyTo(it) }
             if (copied == 0L || (length != C.LENGTH_UNSET.toLong() && copied != length)) {
                 throw IOException("${verse.address} is cut off")

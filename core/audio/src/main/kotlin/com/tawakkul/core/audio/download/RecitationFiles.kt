@@ -1,5 +1,6 @@
 package com.tawakkul.core.audio.download
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import com.tawakkul.core.audio.Basmala
@@ -20,6 +21,7 @@ internal data class StoredSurah(val bytes: Long, val missing: Int, val now: Bool
 internal class RecitationFiles @Inject constructor(@ApplicationContext private val context: Context) {
     private val root get() = File(context.filesDir, "recitations")
 
+    @get:SuppressLint("UsableSpace")
     val freeSpace: Long get() = context.filesDir.usableSpace
 
     fun requested(): List<SurahRecitation> = Recitation.entries.flatMap { recitation ->

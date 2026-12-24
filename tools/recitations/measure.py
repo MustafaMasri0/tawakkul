@@ -20,7 +20,6 @@ FOLDERS = [
     "Husary_Muallim_128kbps",
     "Minshawy_Murattal_128kbps",
     "Abu_Bakr_Ash-Shaatree_128kbps",
-    "Ghamadi_40kbps",
     "Saood_ash-Shuraym_128kbps",
     "Hani_Rifai_192kbps",
     "Maher_AlMuaiqly_64kbps",
