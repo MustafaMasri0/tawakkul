@@ -14,6 +14,7 @@ import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.progressAt
+import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 

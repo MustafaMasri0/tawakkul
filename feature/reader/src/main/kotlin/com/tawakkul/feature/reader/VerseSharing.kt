@@ -106,6 +106,7 @@ internal fun pageInteraction(
     extending: Boolean,
     onToggleBars: () -> Unit,
 ): PageInteraction {
+    val play = stringResource(R.string.reader_action_play_from_here)
     val bookmark = stringResource(R.string.reader_action_bookmark)
     val removeBookmark = stringResource(R.string.reader_remove_bookmark)
     val copy = stringResource(R.string.reader_action_copy)
@@ -116,8 +117,9 @@ internal fun pageInteraction(
     val toggleBars by rememberUpdatedState(onToggleBars)
     val verseText = { verse: VerseKey -> pages.values.firstNotNullOfOrNull { it.verseTexts[verse] }.orEmpty() }
     val translation = { verse: VerseKey -> translations.values.firstNotNullOfOrNull { it[verse] } }
-    val verseActions = remember(actions, sharing, bookmarked, bookmark, removeBookmark, copy, share) {
+    val verseActions = remember(actions, sharing, bookmarked, play, bookmark, removeBookmark, copy, share) {
         listOf(
+            VerseAccessibilityAction(label = { play }, onAction = { actions.listening.onPlayVerses(it, null) }),
             VerseAccessibilityAction(
                 label = { if (it in bookmarked) removeBookmark else bookmark },
                 onAction = actions.onToggleVerseBookmark,
@@ -139,6 +141,10 @@ internal fun pageInteraction(
 }
 
 internal fun verseActions(selection: VerseSelection, actions: ReaderActions, sharing: VerseSharing) = VerseActions(
+    onPlay = {
+        actions.listening.play(selection)
+        actions.onClearSelection()
+    },
     onToggleBookmark = { selection.single?.let { actions.onToggleVerseBookmark(it.key) } },
     onCopy = {
         sharing.copy(selection)

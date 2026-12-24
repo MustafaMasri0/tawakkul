@@ -8,6 +8,7 @@ import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation
 import com.tawakkul.core.quran.MushafPageContent
+import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

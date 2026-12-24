@@ -115,6 +115,7 @@ internal fun ReaderPage(
             bottom = bottom,
             fit = fit,
             highlights = state.highlights,
+            highlightedBasmala = state.highlightedBasmala,
             interaction = interaction,
             inset = inset,
             covered = covered,

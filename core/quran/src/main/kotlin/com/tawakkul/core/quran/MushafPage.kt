@@ -64,6 +64,7 @@ fun MushafPage(
     modifier: Modifier = Modifier,
     fit: PageFit = PageFit.FillHeight,
     highlights: Set<VerseKey> = emptySet(),
+    highlightedBasmala: Int? = null,
     interaction: PageInteraction? = null,
     inset: PageInset? = null,
     covered: Dp = 0.dp,
@@ -103,7 +104,7 @@ fun MushafPage(
             modifier = pageModifier.resized(inset, scale) { lift }.pageGestures(layout, interaction),
         ) {
             Canvas(Modifier.matchParentSize()) {
-                if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
+                drawHighlight(layout, highlights, highlightedBasmala, colors.verseFocus)
                 drawGlyphs(layout, colors.ink)
             }
             PageDecorations(content, layout, colors)

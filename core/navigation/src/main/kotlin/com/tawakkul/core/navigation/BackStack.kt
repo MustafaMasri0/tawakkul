@@ -15,6 +15,11 @@ fun MutableList<NavKey>.open(
     }
 }
 
+fun MutableList<NavKey>.returnToReader() {
+    while (isNotEmpty() && last() !is ReaderRoute) removeAt(lastIndex)
+    if (isEmpty()) add(ReaderRoute())
+}
+
 private val List<NavKey>.panelStart: Int get() = size - takeLastWhile { it is PanelRoute }.size
 
 private fun MutableList<NavKey>.moveReader(route: ReaderRoute, newId: () -> String): Boolean {

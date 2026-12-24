@@ -3,6 +3,8 @@ package com.tawakkul.feature.reader
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.audio.RecitationFollow
+import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.data.BookmarkRepository
 import com.tawakkul.core.data.LiveStateRepository
 import com.tawakkul.core.data.QuranRepository
@@ -60,6 +62,8 @@ class ReaderViewModel @AssistedInject constructor(
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
     liveStates: LiveStateRepository,
+    player: RecitationPlayer,
+    follow: RecitationFollow,
 ) : ViewModel() {
     private val reading = MutableStateFlow<Reading?>(null)
     private val loaded = LoadedPages(quran, translations, settings, language)
@@ -73,9 +77,18 @@ class ReaderViewModel @AssistedInject constructor(
     private val bookmarkLock = Mutex()
 
     private val selector = VerseSelector(viewModelScope, quran, loaded)
+    private val companion = RecitationCompanion(quran, player, follow)
+    private var companionJob: Job? = null
 
     private val chrome =
-        combine(settings.settings, liveStates.liveState, bookmarks.bookmarks(), selector.selection, ::Chrome)
+        combine(
+            settings.settings,
+            liveStates.liveState,
+            bookmarks.bookmarks(),
+            selector.selection,
+            companion.recitation,
+            ::Chrome,
+        )
 
     val uiState: StateFlow<ReaderUiState> = combine(reading, loaded.pages, loaded.translations, chrome) {
             reading,
@@ -107,6 +120,7 @@ class ReaderViewModel @AssistedInject constructor(
                 jump = reading.jump,
                 settings = chrome.settings,
                 liveState = chrome.liveState,
+                recitation = chrome.recitation,
                 bookmarkedPages = chrome.bookmarks.versesOf(BookmarkKind.Page),
                 bookmarkedVerses = chrome.bookmarks.versesOf(BookmarkKind.Verse),
                 selection = chrome.selection,
@@ -117,6 +131,8 @@ class ReaderViewModel @AssistedInject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ReaderUiState.Loading)
 
     init {
+        if (route.verse != null && savedState.get<String>(TOP_VERSE) == null) companion.stopFollowing()
+        companion.followed.onEach(::followTo).launchIn(viewModelScope)
         viewModelScope.launch {
             surahs = quran.surahs()
             val saved = positions.position().first()?.let { quran.verse(it) }
@@ -150,6 +166,7 @@ class ReaderViewModel @AssistedInject constructor(
         if (route.move == move || target == null) return
         move = route.move
         jumping = true
+        companion.stopFollowing()
         jumpJob?.cancel()
         jumpJob = viewModelScope.launch {
             reading.filterNotNull().first()
@@ -200,6 +217,7 @@ class ReaderViewModel @AssistedInject constructor(
     fun onPageSettled(page: Int) {
         settleJob?.cancel()
         if (reading.value?.page == page) return
+        companion.stopFollowing()
         settle {
             val verses = loaded.around(page).page.verses
             val start = quran.placeOf(verses.first(), page)
@@ -209,6 +227,7 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onVerseSettled(verse: VerseKey) {
         settleJob?.cancel()
+        companion.stopFollowing()
         if (reading.value?.top?.verse == verse) return
         settle {
             val page = quran.verse(verse)?.page ?: return@settle
@@ -240,6 +259,28 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onToggleVerseBookmark(verse: VerseKey) {
         viewModelScope.launch { bookmarkLock.withLock { bookmarks.toggle(verse, BookmarkKind.Verse) } }
+    }
+
+    fun onPlay(page: Int, top: VerseKey?) {
+        viewModelScope.launch { companion.play(top ?: quran.pageVerses(page).first().key) }
+    }
+
+    fun onPlayVerses(from: VerseKey, to: VerseKey?) = companion.play(from, to)
+
+    fun onPause() = companion.pause()
+
+    fun onResume() = companion.resume()
+
+    fun onBackToRecitation() = companion.follow()
+
+    fun onShown(pages: IntRange) {
+        companionJob?.cancel()
+        companionJob = viewModelScope.launch { companion.onShown(pages) }
+    }
+
+    fun onHidden() {
+        companionJob?.cancel()
+        companion.onHidden()
     }
 
     fun onSelectVerse(verse: VerseKey) = selector.select(verse)
@@ -274,6 +315,14 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onLanguageChange(language: String) {
         viewModelScope.launch { loaded.changeLanguage(language) }
+    }
+
+    private suspend fun followTo(verse: Verse) {
+        reading.filterNotNull().first()
+        if (jumping) return
+        settleJob?.cancel()
+        val first = loaded.around(verse.page).page.verses.first()
+        moveTo(verse.page, quran.placeOf(first, verse.page), quran.placeOf(verse.key, verse.page)) { verse.key }
     }
 
     private fun settle(move: suspend () -> Unit) {
@@ -326,6 +375,7 @@ class ReaderViewModel @AssistedInject constructor(
         val liveState: LiveState?,
         val bookmarks: List<Bookmark>,
         val selection: VerseSelection?,
+        val recitation: ReaderRecitation?,
     )
 
     private data class Reading(

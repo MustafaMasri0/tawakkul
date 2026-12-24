@@ -62,4 +62,11 @@
     <string name="reader_bookmark_verse">Bookmark %1$s</string>
     <string name="reader_more_for_verse">More for %1$s</string>
     <string name="reader_shared_translation">Explained together: verses %1$s</string>
+    <string name="reader_play">Play</string>
+    <string name="reader_pause">Pause</string>
+    <string name="reader_action_play_from_here">Play from here</string>
+    <string name="reader_play_verse">Play from %1$s</string>
+    <string name="reader_back_to_recitation">Back to the recitation</string>
+    <string name="reader_open_player">%1$s. Open the player</string>
+    <string name="reader_waiting_for_internet">Waiting for internet</string>
 </resources>

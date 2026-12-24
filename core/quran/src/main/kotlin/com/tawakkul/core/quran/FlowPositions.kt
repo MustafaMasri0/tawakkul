@@ -15,6 +15,9 @@ class FlowPositions internal constructor(private val page: Int, private val layo
         return geometry.lineTop((heading ?: glyphs[first]).row)
     }
 
+    fun bottomOf(verse: VerseKey): Float? =
+        glyphs.lastOrNull { it.verse == verse }?.let { geometry.lineTop(it.row + 1) }
+
     fun topOf(glyph: Int): Float? = glyphs.getOrNull(glyph)?.let { geometry.lineTop(it.row) }
 
     fun glyphAt(y: Float): Int {

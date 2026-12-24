@@ -9,12 +9,12 @@ android {
 }
 
 dependencies {
+    api(projects.core.data)
     api(projects.core.model)
     implementation(projects.core.designsystem)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
 
-    testImplementation(projects.core.data)
     testImplementation(projects.core.database)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

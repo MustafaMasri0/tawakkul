@@ -1,12 +1,11 @@
-package com.tawakkul.feature.reader
+package com.tawakkul.core.quran
 
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.quran.MushafPageContent
 
-internal suspend fun QuranRepository.mushafPage(
+suspend fun QuranRepository.mushafPage(
     number: Int,
     edition: MushafEdition = MushafEdition.MadaniV1,
 ): MushafPageContent {

@@ -1,0 +1,161 @@
+package com.tawakkul.core.audio
+
+import androidx.media3.common.Player
+import com.tawakkul.core.audio.di.AudioScope
+import com.tawakkul.core.model.VerseKey
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@Singleton
+internal class SessionRecitationPlayer @Inject constructor(
+    private val connection: PlayerConnection,
+    private val passages: Passages,
+    private val gate: MobileDataGate,
+    private val network: NetworkMonitor,
+    @AudioScope private val scope: CoroutineScope,
+) : RecitationPlayer {
+    private val current = MutableStateFlow<Playback?>(null)
+    private val jumps = MutableStateFlow(0)
+    private var player: Player? = null
+    private var starting: Job? = null
+
+    override val playback: StateFlow<Playback?> = current
+        .flatMapLatest { if (it?.status == PlaybackStatus.Buffering) buffering(it) else flowOf(it) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val progress: Flow<RecitationProgress> = combine(current, jumps) { playback, _ -> playback }
+        .transformLatest { playback ->
+            if (playback == null) return@transformLatest
+            emit(playback.progress())
+            while (playback.status == PlaybackStatus.Playing) {
+                delay(TICK_MILLIS)
+                emit(playback.progress())
+            }
+        }
+
+    private val events = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            val passage = current.value?.passage ?: return
+            if (player.hasEnded()) {
+                finish()
+            } else {
+                current.value = Playback(passage, player.currentMediaItemIndex, player.status())
+                if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) jumps.update { it + 1 }
+            }
+        }
+    }
+
+    init {
+        scope.launch {
+            combine(gate.blocked, current) { blocked, playback -> blocked && playback?.status?.isActive == true }
+                .distinctUntilChanged()
+                .filter { it }
+                .collect {
+                    player?.pause()
+                    if (gate.pass()) player?.keepPlaying()
+                }
+        }
+    }
+
+    override fun play(from: VerseKey, to: VerseKey?) {
+        starting?.cancel()
+        starting = scope.launch {
+            if (!gate.pass()) return@launch
+            val passage = passages.passage(from, to)
+            val items = passages.mediaItems(passage)
+            current.value = Playback(passage, 0, PlaybackStatus.Buffering)
+            connected().run {
+                setMediaItems(items)
+                prepare()
+                play()
+            }
+        }
+    }
+
+    override fun pause() {
+        starting?.cancel()
+        player?.pause() ?: finish()
+    }
+
+    override fun resume() {
+        starting?.cancel()
+        starting = scope.launch { if (gate.pass()) player?.keepPlaying() }
+    }
+
+    override fun next() {
+        player?.seekToNextMediaItem()
+    }
+
+    override fun previous() {
+        player?.seekToPrevious()
+    }
+
+    override fun seekTo(position: Long) {
+        val index = current.value?.passage?.nearestTo(position) ?: return
+        player?.seekTo(index, 0L)
+    }
+
+    private suspend fun connected(): Player = player ?: connection.connect(onLost = ::finish).also {
+        player = it
+        it.addListener(events)
+    }
+
+    private fun finish() {
+        current.value = null
+        player?.removeListener(events)
+        player?.clearMediaItems()
+        player = null
+        connection.release()
+    }
+
+    private fun buffering(playback: Playback): Flow<Playback> = network.connection.transformLatest { connection ->
+        if (connection != Connection.Offline) {
+            emit(playback)
+            delay(PATIENCE_MILLIS)
+        }
+        emit(playback.copy(status = PlaybackStatus.Waiting))
+    }
+
+    private fun Playback.progress() = RecitationProgress(
+        elapsed = passage.elapsed(index, player?.currentPosition ?: 0L),
+        duration = passage.duration,
+    )
+
+    private companion object {
+        const val TICK_MILLIS = 50L
+        const val PATIENCE_MILLIS = 5_000L
+    }
+}
+
+private fun Player.keepPlaying() {
+    if (playbackState == Player.STATE_IDLE) prepare()
+    play()
+}
+
+private fun Player.hasEnded() =
+    playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE && playerError == null
+
+private fun Player.status() = when {
+    !playWhenReady || playbackState == Player.STATE_IDLE -> PlaybackStatus.Paused
+    playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> PlaybackStatus.Paused
+    playbackState == Player.STATE_BUFFERING -> PlaybackStatus.Buffering
+    else -> PlaybackStatus.Playing
+}

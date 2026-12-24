@@ -1,0 +1,343 @@
+package com.tawakkul.core.audio
+
+import android.content.Context
+import android.os.Looper
+import androidx.media3.common.Player
+import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.model.Revelation
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
+import com.tawakkul.core.testing.FakeNetworkMonitor
+import com.tawakkul.core.testing.FakeQuranRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SessionRecitationPlayerTest {
+    private val device = FakePlayer()
+    private val connection = FakeConnection(device)
+    private val network = FakeNetworkMonitor()
+    private val settings = FakeListeningSettingsRepository()
+    private lateinit var gate: MobileDataGate
+    private lateinit var player: SessionRecitationPlayer
+
+    @Test
+    fun playsFromAVerseToTheEndOfTheSurah() = listening {
+        player.play(VerseKey(2, 280))
+        idle()
+
+        assertEquals(List(7) { "2:${280 + it}" }, device.items.map { it.mediaId })
+        assertTrue(device.items.first().localConfiguration?.uri.toString().endsWith("/Alafasy_128kbps/002280.mp3"))
+        assertEquals("Al-Baqarah 280", device.items.first().mediaMetadata.title)
+        assertEquals("Mishary Rashid Alafasy", device.items.first().mediaMetadata.artist)
+        assertEquals(VerseKey(2, 280), playback.verse)
+        assertTrue(playback.status.isActive)
+    }
+
+    @Test
+    fun playsOnlyTheSelectedVerses() = listening {
+        player.play(VerseKey(2, 255), VerseKey(2, 257))
+        idle()
+
+        assertEquals(listOf("2:255", "2:256", "2:257"), device.items.map { it.mediaId })
+    }
+
+    @Test
+    fun opensASurahWithTheBasmala() = listening {
+        player.play(VerseKey(112, 1))
+        idle()
+
+        assertEquals(listOf("basmala", "112:1", "112:2", "112:3", "112:4"), device.items.map { it.mediaId })
+        assertTrue(device.items.first().localConfiguration?.uri.toString().endsWith("/001001.mp3"))
+        assertTrue(playback.part.basmala)
+        assertEquals(VerseKey(112, 1), playback.verse)
+    }
+
+    @Test
+    fun addsNoBasmalaToAlFatihahAtTawbahOrTheMiddleOfASurah() = listening {
+        listOf(VerseKey(1, 1), VerseKey(9, 1), VerseKey(112, 2)).forEach { verse ->
+            player.play(verse)
+            idle()
+
+            assertEquals(verse.toString(), device.items.first().mediaId)
+        }
+    }
+
+    @Test
+    fun followsTheVerseBeingRecited() = listening {
+        play(VerseKey(2, 255))
+
+        device.reach(2)
+        idle()
+
+        assertEquals(VerseKey(2, 257), playback.verse)
+    }
+
+    @Test
+    fun countsTimeAcrossVerses() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+
+        device.reach(1, position = 500)
+        idle()
+
+        val passage = playback.passage
+        val progress = player.progress.first()
+        assertEquals(passage.parts[0].duration + 500, progress.elapsed)
+        assertEquals(passage.parts.sumOf { it.duration }, progress.duration)
+    }
+
+    @Test
+    fun startsTheNearestVerseWhenTheBarIsReleased() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+        val second = playback.passage.startOf(1)
+
+        player.seekTo(second + 300)
+        idle()
+
+        assertEquals(VerseKey(112, 3), playback.verse)
+        assertEquals(0L, device.currentPosition)
+    }
+
+    @Test
+    fun movesByVerse() = listening {
+        play(VerseKey(2, 255))
+        device.reach(1, position = 60_000)
+
+        player.previous()
+        idle()
+        assertEquals(VerseKey(2, 255), playback.verse)
+
+        player.next()
+        idle()
+        assertEquals(VerseKey(2, 256), playback.verse)
+    }
+
+    @Test
+    fun pausesAndResumes() = listening {
+        play(VerseKey(2, 255))
+
+        player.pause()
+        idle()
+        assertEquals(PlaybackStatus.Paused, playback.status)
+
+        player.resume()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+    }
+
+    @Test
+    fun showsAPauseThatCameFromElsewhere() = listening {
+        play(VerseKey(2, 255))
+
+        device.pauseByItself()
+        idle()
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
+    @Test
+    fun endsAfterTheLastVerse() = listening {
+        play(VerseKey(2, 255))
+
+        device.end()
+        idle()
+
+        assertNull(player.playback.value)
+        assertTrue(connection.released)
+    }
+
+    @Test
+    fun endsWhenTheNotificationIsDismissed() = listening {
+        play(VerseKey(2, 255))
+        player.pause()
+
+        device.stop()
+        idle()
+
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun aMissingFilePausesAndResumingTriesAgain() = listening {
+        play(VerseKey(2, 255))
+
+        device.fail()
+        idle()
+        assertEquals(PlaybackStatus.Paused, playback.status)
+
+        player.resume()
+        idle()
+        assertEquals(Player.STATE_BUFFERING, device.playbackState)
+        assertTrue(playback.status.isActive)
+    }
+
+    @Test
+    fun waitsForInternetAndReturnsByItself() = listening {
+        play(VerseKey(2, 255))
+
+        network.connection.value = Connection.Offline
+        assertEquals(PlaybackStatus.Playing, playback.status)
+        device.buffer()
+        idle()
+        assertEquals(PlaybackStatus.Waiting, playback.status)
+
+        network.connection.value = Connection.Unlimited
+        device.load()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+    }
+
+    @Test
+    fun aLongSilenceOnASlowConnectionCountsAsWaiting() = listening {
+        play(VerseKey(2, 255))
+        device.buffer()
+        idle()
+        assertEquals(PlaybackStatus.Buffering, playback.status)
+
+        testScheduler.advanceTimeBy(5_001)
+
+        assertEquals(PlaybackStatus.Waiting, playback.status)
+    }
+
+    @Test
+    fun asksBeforeTheFirstListeningOnMobileData() = listening {
+        network.connection.value = Connection.MobileData
+
+        player.play(VerseKey(2, 255))
+        idle()
+        assertTrue(gate.asking.first())
+        assertNull(player.playback.value)
+
+        gate.listen()
+        idle()
+        assertFalse(gate.asking.first())
+        assertTrue(playback.status.isActive)
+        assertTrue(settings.mobileDataAllowed.value)
+    }
+
+    @Test
+    fun waitingForWifiStartsNothingAndAsksAgainNextTime() = listening {
+        network.connection.value = Connection.MobileData
+        player.play(VerseKey(2, 255))
+        idle()
+
+        gate.waitForWifi()
+        idle()
+        assertFalse(gate.asking.first())
+        assertNull(player.playback.value)
+
+        player.play(VerseKey(2, 255))
+        idle()
+        assertTrue(gate.asking.first())
+    }
+
+    @Test
+    fun losingWifiPausesUntilThePersonAnswers() = listening {
+        play(VerseKey(2, 255))
+
+        network.connection.value = Connection.MobileData
+        idle()
+        assertEquals(PlaybackStatus.Paused, playback.status)
+        assertTrue(gate.asking.first())
+
+        gate.listen()
+        idle()
+        assertTrue(playback.status.isActive)
+    }
+
+    @Test
+    fun losingWifiTwiceAsksTwice() = listening {
+        play(VerseKey(2, 255))
+        network.connection.value = Connection.MobileData
+        idle()
+        gate.waitForWifi()
+        idle()
+        assertEquals(PlaybackStatus.Paused, playback.status)
+
+        player.resume()
+        idle()
+        assertTrue(gate.asking.first())
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
+    @Test
+    fun wifiReturningAnswersTheQuestion() = listening {
+        play(VerseKey(2, 255))
+        network.connection.value = Connection.MobileData
+        idle()
+
+        network.connection.value = Connection.Unlimited
+        idle()
+
+        assertFalse(gate.asking.first())
+        assertEquals(PlaybackStatus.Playing, playback.status)
+        assertFalse(settings.mobileDataAllowed.value)
+    }
+
+    @Test
+    fun aNotificationPlayOnMobileDataAsksToo() = listening {
+        play(VerseKey(2, 255))
+        network.connection.value = Connection.MobileData
+        idle()
+        gate.waitForWifi()
+        idle()
+
+        device.play()
+        idle()
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+        assertTrue(gate.asking.first())
+    }
+
+    private val playback: Playback get() = checkNotNull(player.playback.value)
+
+    private fun play(from: VerseKey, to: VerseKey? = null) {
+        player.play(from, to)
+        idle()
+        device.reach(0)
+        idle()
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun listening(test: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        gate = MobileDataGate(network, settings, backgroundScope)
+        val passages = Passages(
+            context,
+            FakeQuranRepository(
+                surahs = listOf(1 to "Al-Fatihah", 2 to "Al-Baqarah", 9 to "At-Tawbah", 112 to "Al-Ikhlas")
+                    .map { (number, name) -> Surah(number, name, name, name, 1, Revelation.Meccan, 1) },
+            ),
+            VerseDurations(context, UnconfinedTestDispatcher(testScheduler)),
+        )
+        player = SessionRecitationPlayer(connection, passages, gate, network, backgroundScope)
+        test()
+    }
+
+    private class FakeConnection(private val player: Player) : PlayerConnection {
+        var released = false
+
+        override suspend fun connect(onLost: () -> Unit): Player = player
+
+        override fun release() {
+            released = true
+        }
+    }
+}
