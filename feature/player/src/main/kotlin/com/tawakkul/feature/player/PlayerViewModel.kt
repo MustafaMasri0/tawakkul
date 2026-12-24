@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
+@Suppress("TooManyFunctions")
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val quran: QuranRepository,

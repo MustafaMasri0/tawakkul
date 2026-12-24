@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.tawakkul.core.audio.download.DownloadStatus
-import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.localizedSize
 
 @Composable
@@ -66,17 +65,19 @@ private fun PendingProgress(state: SurahDownloadsUiState.Ready, waiting: Downloa
     val requested = state.surahs.filter { it.download != null }
     val bytes = requested.sumOf { it.download?.savedBytes ?: 0L }
     val size = requested.sumOf { it.size }
-    LinearProgressIndicator(
-        progress = { (bytes.toFloat() / size).coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth().padding(top = dimensionResource(R.dimen.reciters_gap)),
-    )
-    Text(
-        text = waiting?.let { stringResource(it.message()) }
-            ?: stringResource(R.string.reciters_progress, localizedSize(bytes), localizedSize(size)),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = if (waiting == null) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reciters_gap))) {
+        LinearProgressIndicator(
+            progress = { (bytes.toFloat() / size).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().padding(top = dimensionResource(R.dimen.reciters_gap)),
+        )
+        Text(
+            text = waiting?.let { stringResource(it.message()) }
+                ?: stringResource(R.string.reciters_progress, localizedSize(bytes), localizedSize(size)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = if (waiting == null) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
 
 @Composable

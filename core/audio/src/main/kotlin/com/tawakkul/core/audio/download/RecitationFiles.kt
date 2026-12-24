@@ -16,6 +16,7 @@ internal data class VerseFile(val address: String, val file: File, val basmala: 
 
 internal data class StoredSurah(val bytes: Long, val missing: Int, val now: Boolean)
 
+@Suppress("TooManyFunctions")
 internal class RecitationFiles @Inject constructor(@ApplicationContext private val context: Context) {
     private val root get() = File(context.filesDir, "recitations")
 

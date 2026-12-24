@@ -67,6 +67,5 @@ class OfflineHelpTest {
         player.setStatus(PlaybackStatus.Waiting)
     }
 
-    private fun offer(requested: Boolean) =
-        OfflineOffer.Download(Recitation.Alafasy, VerseKey(2, 5), requested)
+    private fun offer(requested: Boolean) = OfflineOffer.Download(Recitation.Alafasy, VerseKey(2, 5), requested)
 }

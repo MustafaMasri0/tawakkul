@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions")
 @Singleton
 internal class StoredRecitationDownloads @Inject constructor(
     private val files: RecitationFiles,

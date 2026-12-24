@@ -1,6 +1,7 @@
 package com.tawakkul.feature.reciters
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -88,23 +89,25 @@ private fun MobileDataSwitch(allowed: Boolean, onChange: (Boolean) -> Unit) {
 private fun DownloadsHeader(bytes: Long) {
     val margin = dimensionResource(R.dimen.reciters_margin)
     val used = stringResource(R.string.reciters_space_used, localizedSize(bytes))
-    Text(
-        text = stringResource(R.string.reciters_downloads_section),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = margin, end = margin, top = margin)
-            .semantics { heading() },
-    )
-    Text(
-        text = used,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(horizontal = margin)
-            .padding(bottom = dimensionResource(R.dimen.reciters_gap)),
-    )
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.reciters_downloads_section),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = margin, end = margin, top = margin)
+                .semantics { heading() },
+        )
+        Text(
+            text = used,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = margin)
+                .padding(bottom = dimensionResource(R.dimen.reciters_gap)),
+        )
+    }
 }
 
 @Composable

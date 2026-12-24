@@ -1,6 +1,6 @@
 # Reciters and downloads
 
-Status: ready-for-agent
+Status: in-progress
 Spec: ../spec.md (slice 2, stories 31–39; ADR 0011)
 Blocked by: 01
 

@@ -218,18 +218,18 @@ class StoredRecitationDownloadsTest {
     private fun TestScope.downloads(
         io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     ): StoredRecitationDownloads = StoredRecitationDownloads(
-            files = RecitationFiles(context),
-            sizes = { List(114) { surahSize } },
-            fetcher = VerseFetcher(host),
-            scheduler = { schedules += it },
-            quran = FakeQuranRepository(
-                surahs = listOf(SURAH, OTHER_SURAH).map { Surah(it, "", "", "", VERSES, Revelation.Meccan, 1) },
-            ),
-            network = network,
-            settings = settings,
-            scope = backgroundScope,
-            io = io,
-        )
+        files = RecitationFiles(context),
+        sizes = { List(114) { surahSize } },
+        fetcher = VerseFetcher(host),
+        scheduler = { schedules += it },
+        quran = FakeQuranRepository(
+            surahs = listOf(SURAH, OTHER_SURAH).map { Surah(it, "", "", "", VERSES, Revelation.Meccan, 1) },
+        ),
+        network = network,
+        settings = settings,
+        scope = backgroundScope,
+        io = io,
+    )
 
     private companion object {
         val RECITER = Recitation.Alafasy

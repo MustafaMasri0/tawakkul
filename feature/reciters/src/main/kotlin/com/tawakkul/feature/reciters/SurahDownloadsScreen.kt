@@ -34,17 +34,6 @@ import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.designsystem.component.localizedSize
 import com.tawakkul.core.quran.surahName
 
-internal data class SurahDownloadsActions(
-    val onBack: () -> Unit = {},
-    val onDownload: (surah: Int) -> Unit = {},
-    val onDownloadAll: () -> Unit = {},
-    val onDownloadNow: () -> Unit = {},
-    val onRetry: () -> Unit = {},
-    val onRemove: (surah: Int) -> Unit = {},
-    val onCancelAll: () -> Unit = {},
-    val onDeleteAll: () -> Unit = {},
-)
-
 @Composable
 internal fun SurahDownloadsScreen(
     state: SurahDownloadsUiState,
@@ -141,14 +130,15 @@ private fun SurahDownloadItem(
 }
 
 @Composable
-private fun surahFacts(download: SurahDownload, size: String): String {
+private fun surahFacts(download: SurahDownload, size: String): String = if (download.status == DownloadStatus.Failed) {
+    stringResource(R.string.reciters_failed)
+} else {
     val status = when (download.status) {
         DownloadStatus.Saved -> R.string.reciters_downloaded
         DownloadStatus.Downloading -> R.string.reciters_downloading
-        DownloadStatus.Failed -> return stringResource(R.string.reciters_failed)
-        else -> return stringResource(R.string.reciters_facts, stringResource(R.string.reciters_queued), size)
+        else -> R.string.reciters_queued
     }
-    return stringResource(R.string.reciters_facts, stringResource(status), size)
+    stringResource(R.string.reciters_facts, stringResource(status), size)
 }
 
 @Composable

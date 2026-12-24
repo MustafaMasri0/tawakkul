@@ -1,5 +1,6 @@
 package com.tawakkul.core.audio
 
+import android.os.SystemClock
 import androidx.media3.common.Player
 import com.tawakkul.core.audio.di.AudioScope
 import com.tawakkul.core.audio.download.Downloads
@@ -17,9 +18,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions")
 @Singleton
 internal class SessionRecitationPlayer @Inject constructor(
     private val connection: PlayerConnection,
@@ -48,25 +52,42 @@ internal class SessionRecitationPlayer @Inject constructor(
         .flatMapLatest { if (it?.status == PlaybackStatus.Buffering) buffering(it) else flowOf(it) }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    override val progress: Flow<RecitationProgress> = combine(current, jumps) { playback, _ -> playback }
-        .transformLatest { playback ->
-            if (playback == null) return@transformLatest
-            emit(playback.progress())
-            while (playback.status == PlaybackStatus.Playing) {
-                delay(TICK_MILLIS)
-                emit(playback.progress())
-            }
-        }
+    override val progress: Flow<RecitationProgress> = flow {
+        val position = SteadyPosition()
+        var lastJump = jumps.value
+        emitAll(
+            combine(current, jumps, ::Pair).transformLatest { (playback, jump) ->
+                if (playback == null) {
+                    position.reset()
+                    return@transformLatest
+                }
+                if (jump != lastJump) position.reset()
+                lastJump = jump
+                emit(playback.progress(position))
+                while (playback.status == PlaybackStatus.Playing) {
+                    delay(playback.passage.tick())
+                    emit(playback.progress(position))
+                }
+            },
+        )
+    }
 
     private val events = object : Player.Listener {
+        private var jumped = false
+
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (reason in Jumps) jumped = true
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             val passage = current.value?.passage ?: return
             if (player.hasEnded()) {
                 finish()
             } else {
                 current.value = Playback(passage, player.currentMediaItemIndex, player.status())
-                if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) jumps.update { it + 1 }
+                if (jumped) jumps.update { it + 1 }
             }
+            jumped = false
         }
     }
 
@@ -177,18 +198,29 @@ internal class SessionRecitationPlayer @Inject constructor(
         emit(playback.copy(status = PlaybackStatus.Waiting))
     }
 
-    private fun Playback.progress() = RecitationProgress(
-        elapsed = passage.elapsed(index, player?.currentPosition ?: 0L),
+    private fun Playback.progress(position: SteadyPosition) = RecitationProgress(
+        elapsed = position.read(
+            reported = passage.elapsed(player.indexIn(this), player?.currentPosition ?: 0L),
+            now = SystemClock.elapsedRealtime(),
+            playing = status == PlaybackStatus.Playing,
+        ).coerceAtMost(passage.duration),
         duration = passage.duration,
     )
 
     private companion object {
-        const val TICK_MILLIS = 50L
         const val PATIENCE_MILLIS = 5_000L
+        val Jumps = setOf(
+            Player.DISCONTINUITY_REASON_SEEK,
+            Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT,
+            Player.DISCONTINUITY_REASON_REMOVE,
+        )
     }
 }
 
 private fun Downloads.has(passage: RecitedPassage) = isSaved(passage.recitation, passage.parts.first().verse.surah)
+
+private fun Player?.indexIn(playback: Playback) =
+    (this?.currentMediaItemIndex ?: playback.index).coerceIn(playback.passage.parts.indices)
 
 private fun Player.keepPlaying() {
     if (playbackState == Player.STATE_IDLE) prepare()
@@ -204,3 +236,9 @@ private fun Player.status() = when {
     playbackState == Player.STATE_BUFFERING -> PlaybackStatus.Buffering
     else -> PlaybackStatus.Playing
 }
+
+private fun RecitedPassage.tick() = (duration / STEPS).coerceIn(FRAME_MILLIS, TICK_MILLIS)
+
+private const val STEPS = 2_000L
+private const val FRAME_MILLIS = 16L
+private const val TICK_MILLIS = 50L

@@ -51,6 +51,9 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Only downloads the person asks for are kept, so the board's line reads "Download a surah to listen offline."
 - Other sounds pause the recitation; it never plays quietly under them. After the adhan or unplugged headphones it waits for the person.
 - Reciter circles stay blank until the images are provided. Al-Afasy is the default.
+- A new reciter starts the current verse again and stays the reciter everywhere. A sample is the first four verses of al-Fatihah; it pauses the recitation and gives it back.
+- Every download shows its size first. The player downloads the current surah; Settings › Reciters and downloads holds surahs, the whole Quran, the space used and deleting.
+- Offline, a snackbar offers a downloaded reciter for that surah, or else to download the surah. The reciter never changes by itself.
 - The app is free, with no ads or purchases.
 
 ### Tablets and foldables

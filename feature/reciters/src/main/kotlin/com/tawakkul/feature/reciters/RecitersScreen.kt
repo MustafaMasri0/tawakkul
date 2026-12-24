@@ -170,6 +170,7 @@ private fun SampleButton(row: ReciterRow, onToggle: () -> Unit) {
         enabled = row.canSample || row.sampling,
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = Color.Transparent,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContainerColor = Color.Transparent,
         ),
         modifier = Modifier.semantics { contentDescription = label },
