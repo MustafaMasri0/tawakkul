@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_reciter_alafasy">مشاري بن راشد العفاسي</string>
+    <string name="audio_reciter_husary">محمود خليل الحصري</string>
+    <string name="audio_reciter_abdul_basit">عبد الباسط عبد الصمد</string>
+    <string name="audio_reciter_minshawi">محمد صديق المنشاوي</string>
+    <string name="audio_reciter_ghamdi">سعد الغامدي</string>
+    <string name="audio_reciter_muaiqly">ماهر المعيقلي</string>
+    <string name="audio_reciter_shuraim">سعود الشريم</string>
+    <string name="audio_reciter_shatri">أبو بكر الشاطري</string>
+    <string name="audio_reciter_rifai">هاني الرفاعي</string>
+    <string name="audio_style_mujawwad">مجوّد</string>
+    <string name="audio_style_teaching">معلّم</string>
     <string name="audio_style_murattal">مرتّل</string>
     <string name="audio_verse_title">%1$s %2$s</string>
     <string name="audio_channel">التلاوة</string>
+    <string name="audio_downloads_channel">التنزيلات</string>
+    <string name="audio_downloading">جارٍ تنزيل %1$s</string>
 </resources>

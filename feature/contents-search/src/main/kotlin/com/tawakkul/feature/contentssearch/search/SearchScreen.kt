@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.ChoiceChips
 import com.tawakkul.core.designsystem.component.ClosePanelButton
 import com.tawakkul.core.designsystem.component.LocalPanelBar
 import com.tawakkul.core.designsystem.component.localizedNumber
@@ -74,7 +75,6 @@ import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.navigation.panelEntry
 import com.tawakkul.core.quran.surahName
-import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceCard
 import com.tawakkul.feature.contentssearch.recents.jump

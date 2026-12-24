@@ -9,10 +9,13 @@
     <string name="settings_credit_translations_title">الترجمة والتفسير</string>
     <string name="settings_credit_translations_detail">ترجمة صحيح إنترناشونال، والتفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف.</string>
     <string name="settings_credit_recitations_title">التلاوات</string>
-    <string name="settings_credit_recitations_detail">بصوت القارئ مشاري بن راشد العفاسي. الملفات الصوتية من موقع quranicaudio.com التابع لمؤسسة القرآن (Quran Foundation).</string>
+    <string name="settings_credit_recitations_detail">بأصوات القرّاء: %1$s. الملفات الصوتية من موقع quranicaudio.com التابع لمؤسسة القرآن (Quran Foundation).</string>
     <string name="settings_reading_title">القراءة</string>
     <string name="settings_keep_screen_on">إبقاء الشاشة مضاءة</string>
     <string name="settings_keep_screen_on_detail">تبقى الشاشة مضاءة ما دام المصحف مفتوحًا.</string>
     <string name="settings_volume_keys">تقليب الصفحات بأزرار الصوت</string>
     <string name="settings_volume_keys_detail">خفض الصوت ينتقل إلى الصفحة التالية، ورفعه إلى السابقة.</string>
+    <string name="settings_listening_title">الاستماع</string>
+    <string name="settings_reciters">القرّاء والتنزيلات</string>
+    <string name="settings_reciter_downloads">%1$s · %2$s من %3$s سورة</string>
 </resources>

@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_reciter_alafasy">Mishary Rashid Alafasy</string>
+    <string name="audio_reciter_husary">Mahmoud Khalil Al-Husary</string>
+    <string name="audio_reciter_abdul_basit">Abdul Basit Abdul Samad</string>
+    <string name="audio_reciter_minshawi">Muhammad Siddiq Al-Minshawi</string>
+    <string name="audio_reciter_ghamdi">Saad Al-Ghamdi</string>
+    <string name="audio_reciter_muaiqly">Maher Al-Muaiqly</string>
+    <string name="audio_reciter_shuraim">Saud Al-Shuraim</string>
+    <string name="audio_reciter_shatri">Abu Bakr Al-Shatri</string>
+    <string name="audio_reciter_rifai">Hani Ar-Rifai</string>
     <string name="audio_style_murattal">Murattal</string>
+    <string name="audio_style_mujawwad">Mujawwad</string>
+    <string name="audio_style_teaching">Teaching</string>
     <string name="audio_verse_title">%1$s %2$s</string>
     <string name="audio_channel">Recitation</string>
+    <string name="audio_downloads_channel">Downloads</string>
+    <string name="audio_downloading">Downloading %1$s</string>
 </resources>

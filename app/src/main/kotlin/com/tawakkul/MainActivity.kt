@@ -5,10 +5,14 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationService
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.feature.player.MobileDataQuestion
+import com.tawakkul.feature.player.OfflineSnackbar
 import com.tawakkul.navigation.TawakkulNavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -29,7 +33,10 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) openRecitation(intent)
         setContent {
             TawakkulTheme {
-                TawakkulNavDisplay(recitationRequests)
+                Box {
+                    TawakkulNavDisplay(recitationRequests)
+                    OfflineSnackbar(Modifier.align(Alignment.BottomCenter))
+                }
                 MobileDataQuestion()
             }
         }

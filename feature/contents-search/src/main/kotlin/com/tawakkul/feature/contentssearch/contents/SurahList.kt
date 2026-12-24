@@ -18,6 +18,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.tawakkul.core.designsystem.component.NumberCookie
 import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.Revelation

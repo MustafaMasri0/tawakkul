@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 import argparse
+import statistics
 import struct
 import sys
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "core/audio/src/main/assets/durations"
+ASSETS = REPO / "core/audio/src/main/assets"
 HOST = "https://mirrors.quranicaudio.com/everyayah"
-FOLDERS = ["Alafasy_128kbps"]
+FOLDERS = [
+    "Alafasy_128kbps",
+    "Abdul_Basit_Murattal_192kbps",
+    "Abdul_Basit_Mujawwad_128kbps",
+    "Husary_128kbps",
+    "Husary_Muallim_128kbps",
+    "Minshawy_Murattal_128kbps",
+    "Abu_Bakr_Ash-Shaatree_128kbps",
+    "Ghamadi_40kbps",
+    "Saood_ash-Shuraym_128kbps",
+    "Hani_Rifai_192kbps",
+    "Maher_AlMuaiqly_64kbps",
+]
 VERSES = [
     7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118,
     64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18,
@@ -17,9 +32,20 @@ VERSES = [
     31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3,
     9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
 ]
-BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
-SAMPLE_RATES = [44100, 48000, 32000]
-SAMPLES_PER_FRAME = 1152
+MPEG_1 = (
+    [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+    [44100, 48000, 32000],
+    1152,
+)
+MPEG_2 = (
+    [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+    [22050, 24000, 16000],
+    576,
+)
+MPEG_2_5 = (MPEG_2[0], [11025, 12000, 8000], 576)
+LAYER_3 = {0xFA: MPEG_1, 0xF2: MPEG_2, 0xE2: MPEG_2_5}
+ATTEMPTS = 5
+SHORTEST = 0.3
 
 
 def after_id3(data):
@@ -40,64 +66,119 @@ def encoder_padding(frame):
 
 def milliseconds(data):
     at = after_id3(data)
-    frames = padding = rate = 0
+    samples = padding = rate = 0
     first = True
     while at + 4 <= len(data):
         bitrate, sampling = data[at + 2] >> 4, data[at + 2] >> 2 & 3
-        if data[at] != 0xFF or data[at + 1] & 0xFE != 0xFA or bitrate in (0, 15) or sampling == 3:
+        layer = LAYER_3.get(data[at + 1] & 0xFE) if data[at] == 0xFF else None
+        if not layer or bitrate in (0, 15) or sampling == 3:
             at += 1
             continue
-        rate = SAMPLE_RATES[sampling]
-        size = 144000 * BITRATES[bitrate] // rate + (data[at + 2] >> 1 & 1)
+        bitrates, rates, frame = layer
+        rate = rates[sampling]
+        size = frame * 125 * bitrates[bitrate] // rate + (data[at + 2] >> 1 & 1)
         found = encoder_padding(data[at:at + min(size, 200)]) if first else None
         if found is None:
-            frames += 1
+            samples += frame
         else:
             padding = found
         first = False
         at += size
-    if not frames:
+    if not samples:
         raise ValueError("no MP3 frames")
-    return round((frames * SAMPLES_PER_FRAME - padding) * 1000 / rate)
+    return round((samples - padding) * 1000 / rate)
+
+
+def download(address):
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(address, timeout=60) as response:
+                data = response.read()
+                if len(data) == int(response.headers["Content-Length"]):
+                    return data
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise ValueError("missing") from error
+        except OSError:
+            pass
+        time.sleep(2**attempt)
+    raise ValueError("could not be downloaded")
 
 
 def measure(folder, surah, ayah, cache):
     name = f"{surah:03}{ayah:03}.mp3"
     kept = cache / folder / name if cache else None
     if kept and kept.exists():
-        return milliseconds(kept.read_bytes())
-    with urllib.request.urlopen(f"{HOST}/{folder}/{name}", timeout=60) as response:
-        data = response.read()
-        if len(data) != int(response.headers["Content-Length"]):
-            raise ValueError(f"{name} is cut off")
-    if kept:
-        kept.parent.mkdir(parents=True, exist_ok=True)
-        kept.write_bytes(data)
-    return milliseconds(data)
+        data = kept.read_bytes()
+    else:
+        data = download(f"{HOST}/{folder}/{name}")
+        if kept:
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(data)
+    return milliseconds(data), len(data)
 
 
-def table(folder, cache):
-    verses = [(surah, ayah) for surah, count in enumerate(VERSES, 1) for ayah in range(1, count + 1)]
+def attempt(folder, verse, cache):
+    try:
+        return measure(folder, *verse, cache)
+    except ValueError as error:
+        return f"{folder} {verse[0]}:{verse[1]} {error}"
+
+
+def measure_all(folder, cache):
     with ThreadPoolExecutor(16) as pool:
-        lengths = iter(list(pool.map(lambda verse: measure(folder, *verse, cache), verses)))
-    return "".join(" ".join(str(next(lengths)) for _ in range(count)) + "\n" for count in VERSES)
+        return list(pool.map(lambda verse: attempt(folder, verse, cache), verses()))
+
+
+def verses():
+    return [(surah, ayah) for surah, count in enumerate(VERSES, 1) for ayah in range(1, count + 1)]
+
+
+def too_short(folder, lengths, usual):
+    pace = statistics.median(length / other for length, other in zip(lengths, usual))
+    return [
+        f"{folder} {surah}:{ayah} is only {length} ms long"
+        for (surah, ayah), length, other in zip(verses(), lengths, usual)
+        if length < SHORTEST * pace * other
+    ]
+
+
+def lengths_table(values):
+    values = iter(values)
+    return "".join(" ".join(str(next(values)) for _ in range(count)) + "\n" for count in VERSES)
+
+
+def sizes_table(values):
+    values = iter(values)
+    return "".join(f"{sum(next(values) for _ in range(count))}\n" for count in VERSES)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Measure every verse file of the recitations the app ships.")
-    parser.add_argument("--check", action="store_true", help="compare with the shipped lengths instead of writing")
+    parser.add_argument("--check", action="store_true", help="compare with the shipped tables instead of writing")
     parser.add_argument("--cache", type=Path, help="folder to keep the audio in between runs")
     options = parser.parse_args()
-    changed = []
+    problems = []
+    usual = None
     for folder in FOLDERS:
-        out = OUT / f"{folder}.txt"
-        measured = table(folder, options.cache)
-        if not options.check:
-            out.write_text(measured)
-        elif out.read_text() != measured:
-            changed.append(folder)
-    if changed:
-        sys.exit(f"Audio has changed: {', '.join(changed)}")
+        measured = measure_all(folder, options.cache)
+        broken = [verse for verse in measured if isinstance(verse, str)]
+        if not broken:
+            lengths, sizes = zip(*measured)
+            usual = usual or lengths
+            broken = too_short(folder, lengths, usual)
+        problems += broken
+        if broken:
+            continue
+        for kind, table in (("durations", lengths_table(lengths)), ("sizes", sizes_table(sizes))):
+            out = ASSETS / kind / f"{folder}.txt"
+            if not options.check:
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(table)
+            elif not out.exists() or out.read_text() != table:
+                problems.append(f"{folder} {kind} have changed")
+    if problems:
+        sys.exit("\n".join(problems))
 
 
 if __name__ == "__main__":

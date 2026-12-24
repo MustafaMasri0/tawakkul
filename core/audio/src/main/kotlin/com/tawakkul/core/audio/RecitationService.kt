@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -25,7 +24,7 @@ class RecitationService : MediaSessionService() {
                 .build()
                 .apply { setSmallIcon(DesignR.drawable.designsystem_ic_graphic_eq) },
         )
-        val player = ExoPlayer.Builder(this).forRecitation(this, DefaultHttpDataSource.Factory()).build()
+        val player = ExoPlayer.Builder(this).forRecitation(this, savedOrRemoteAudio(this)).build()
         session = MediaSession.Builder(this, player)
             .setCallback(VerseByVerse(packageName))
             .apply { openRecitation()?.let(::setSessionActivity) }

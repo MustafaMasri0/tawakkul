@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.core.audio)
     implementation(projects.core.data)
 }

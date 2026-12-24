@@ -4,9 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.audio.Playback
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.RecitationProgress
+import com.tawakkul.core.audio.ReciterChoice
+import com.tawakkul.core.audio.download.Downloads
+import com.tawakkul.core.audio.download.RecitationDownloads
+import com.tawakkul.core.audio.download.RecitationSizes
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.quran.MushafPageContent
 import com.tawakkul.core.quran.mushafPage
@@ -15,8 +20,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
@@ -24,16 +29,18 @@ class PlayerViewModel @Inject constructor(
     private val quran: QuranRepository,
     private val player: RecitationPlayer,
     private val follow: RecitationFollow,
+    private val downloads: RecitationDownloads,
+    private val sizes: RecitationSizes,
+    reciters: ReciterChoice,
 ) : ViewModel() {
     private var page: MushafPageContent? = null
     private var last: Playback? = null
 
-    val uiState: StateFlow<PlayerUiState> = player.playback
-        .map { playback ->
-            last = playback ?: last?.atStart()
-            last?.let { ready(it) } ?: PlayerUiState.NothingPlaying
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState.Loading)
+    val uiState: StateFlow<PlayerUiState> =
+        combine(player.playback, downloads.downloads, reciters.recitation) { playback, saved, recitation ->
+            last = playback ?: last?.atStart()?.recitedBy(recitation)
+            last?.let { ready(it, saved) } ?: PlayerUiState.NothingPlaying
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState.Loading)
 
     fun onTogglePlay() {
         val shown = (uiState.value as? PlayerUiState.Ready)?.playback ?: return
@@ -52,18 +59,37 @@ class PlayerViewModel @Inject constructor(
 
     fun onReadAlong() = follow.start()
 
-    private suspend fun ready(playback: Playback): PlayerUiState.Ready? {
+    fun onDownload() = shownSurah { recitation, surah -> downloads.download(recitation, listOf(surah)) }
+
+    fun onDownloadNow() = shownSurah { recitation, surah -> downloads.downloadNow(recitation, listOf(surah)) }
+
+    private fun shownSurah(action: (Recitation, surah: Int) -> Unit) {
+        val shown = (uiState.value as? PlayerUiState.Ready)?.playback ?: return
+        action(shown.passage.recitation, shown.verse.surah)
+    }
+
+    private suspend fun ready(playback: Playback, saved: Downloads): PlayerUiState.Ready? {
         val number = quran.verse(playback.verse)?.page ?: return null
         val content = page?.takeIf { it.number == number } ?: quran.mushafPage(number).also { page = it }
+        val recitation = playback.passage.recitation
+        val surah = playback.verse.surah
         return PlayerUiState.Ready(
             playback = playback,
-            surah = quran.surahs().first { it.number == playback.verse.surah },
+            surah = quran.surahs().first { it.number == surah },
             content = content,
             progress = if (player.playback.value == null) playback.unplayed() else player.progress,
+            downloadSize = sizes.of(recitation)[surah - 1],
+            download = saved[recitation, surah],
         )
     }
 
     private fun Playback.atStart() = copy(index = 0, status = PlaybackStatus.Paused)
+
+    private suspend fun Playback.recitedBy(recitation: Recitation) = if (passage.recitation == recitation) {
+        this
+    } else {
+        copy(passage = player.passage(passage.parts.first().verse, passage.parts.last().verse))
+    }
 
     private fun Playback.unplayed(): Flow<RecitationProgress> = flowOf(RecitationProgress(0L, passage.duration))
 

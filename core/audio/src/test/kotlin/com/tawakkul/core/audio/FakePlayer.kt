@@ -58,7 +58,7 @@ internal class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     override fun handleSetMediaItems(items: List<MediaItem>, index: Int, position: Long) = done {
         this.items = items
-        this.index = 0
+        this.index = if (index == C.INDEX_UNSET) 0 else index
         this.position = 0L
     }
 

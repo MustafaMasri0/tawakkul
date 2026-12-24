@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reciters_title">Reciter</string>
+    <string name="reciters_all">All</string>
+    <string name="reciters_murattal">Murattal</string>
+    <string name="reciters_mujawwad">Mujawwad</string>
+    <string name="reciters_teaching">Teaching</string>
+    <string name="reciters_downloaded">Downloaded</string>
+    <string name="reciters_facts">%1$s · %2$s</string>
+    <string name="reciters_search">Search reciters</string>
+    <string name="reciters_close_search">Close the search</string>
+    <string name="reciters_none_found">No reciter found.</string>
+    <string name="reciters_none_downloaded">Nothing downloaded yet.</string>
+    <string name="reciters_play_sample">Play a sample of %1$s, %2$s</string>
+    <string name="reciters_stop_sample">Stop the sample</string>
+    <string name="reciters_note">Tap play to hear a sample. Download a surah to listen offline.</string>
+    <string name="reciters_downloads_title">Reciters and downloads</string>
+    <string name="reciters_downloads_section">Downloads</string>
+    <string name="reciters_mobile_data">Download on mobile data</string>
+    <string name="reciters_mobile_data_detail">When off, downloads wait for Wi-Fi.</string>
+    <string name="reciters_space_used">%1$s used on this phone</string>
+    <string name="reciters_count">%1$s of %2$s surahs</string>
+    <string name="reciters_whole_quran">Whole Quran</string>
+    <string name="reciters_download_all">Download all</string>
+    <string name="reciters_download_rest">Download the rest</string>
+    <string name="reciters_download_now">Download now</string>
+    <string name="reciters_try_again">Try again</string>
+    <string name="reciters_cancel">Cancel</string>
+    <string name="reciters_delete">Delete</string>
+    <string name="reciters_delete_all">Delete all</string>
+    <string name="reciters_download_surah">Download %1$s, %2$s</string>
+    <string name="reciters_cancel_surah">Cancel downloading %1$s</string>
+    <string name="reciters_delete_surah">Delete %1$s</string>
+    <string name="reciters_downloading">Downloading</string>
+    <string name="reciters_queued">Waiting to download</string>
+    <string name="reciters_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <string name="reciters_waiting_for_internet">Waiting for internet</string>
+    <string name="reciters_no_space">Not enough space on this phone</string>
+    <string name="reciters_failed">Couldn\'t download. It tries again by itself.</string>
+    <string name="reciters_progress">%1$s of %2$s</string>
+    <string name="reciters_delete_surah_question">Delete the download of %1$s?</string>
+    <string name="reciters_delete_all_question">Delete all downloads of %1$s?</string>
+    <string name="reciters_delete_detail">This frees %1$s. You can still listen online.</string>
+</resources>

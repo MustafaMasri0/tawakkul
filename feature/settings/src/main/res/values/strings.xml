@@ -9,10 +9,13 @@
     <string name="settings_credit_translations_title">Translation and tafsir</string>
     <string name="settings_credit_translations_detail">Saheeh International translation. Al-Tafsir Al-Muyassar by the King Fahd Glorious Qur\'an Printing Complex.</string>
     <string name="settings_credit_recitations_title">Recitations</string>
-    <string name="settings_credit_recitations_detail">Recited by Mishary Rashid Alafasy. Audio from quranicaudio.com by Quran Foundation.</string>
+    <string name="settings_credit_recitations_detail">Recited by %1$s. Audio from quranicaudio.com by Quran Foundation.</string>
     <string name="settings_reading_title">Reading</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_detail">The screen stays awake while the Quran is open.</string>
     <string name="settings_volume_keys">Turn pages with volume buttons</string>
     <string name="settings_volume_keys_detail">Volume down turns to the next page, volume up to the previous one.</string>
+    <string name="settings_listening_title">Listening</string>
+    <string name="settings_reciters">Reciters and downloads</string>
+    <string name="settings_reciter_downloads">%1$s · %2$s of %3$s surahs</string>
 </resources>

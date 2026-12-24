@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reciters_title">القارئ</string>
+    <string name="reciters_all">الكل</string>
+    <string name="reciters_murattal">مرتّل</string>
+    <string name="reciters_mujawwad">مجوّد</string>
+    <string name="reciters_teaching">معلّم</string>
+    <string name="reciters_downloaded">منزّل</string>
+    <string name="reciters_facts">%1$s · %2$s</string>
+    <string name="reciters_search">البحث عن قارئ</string>
+    <string name="reciters_close_search">إغلاق البحث</string>
+    <string name="reciters_none_found">لا يوجد قارئ بهذا الاسم.</string>
+    <string name="reciters_none_downloaded">لا توجد تنزيلات بعد.</string>
+    <string name="reciters_play_sample">تشغيل مقطع من تلاوة %1$s، %2$s</string>
+    <string name="reciters_stop_sample">إيقاف المقطع</string>
+    <string name="reciters_note">زر التشغيل يُسمعك مقطعًا من التلاوة. وبتنزيل السورة يمكن الاستماع إليها دون إنترنت.</string>
+    <string name="reciters_downloads_title">القرّاء والتنزيلات</string>
+    <string name="reciters_downloads_section">التنزيلات</string>
+    <string name="reciters_mobile_data">التنزيل عبر بيانات الجوال</string>
+    <string name="reciters_mobile_data_detail">عند إيقافه تنتظر التنزيلات شبكة Wi-Fi.</string>
+    <string name="reciters_space_used">المساحة المستخدمة على هذا الهاتف: %1$s</string>
+    <string name="reciters_count">%1$s من %2$s سورة</string>
+    <string name="reciters_whole_quran">القرآن كاملًا</string>
+    <string name="reciters_download_all">تنزيل الكل</string>
+    <string name="reciters_download_rest">تنزيل الباقي</string>
+    <string name="reciters_download_now">التنزيل الآن</string>
+    <string name="reciters_try_again">إعادة المحاولة</string>
+    <string name="reciters_cancel">إلغاء</string>
+    <string name="reciters_delete">حذف</string>
+    <string name="reciters_delete_all">حذف الكل</string>
+    <string name="reciters_download_surah">تنزيل %1$s، %2$s</string>
+    <string name="reciters_cancel_surah">إلغاء تنزيل %1$s</string>
+    <string name="reciters_delete_surah">حذف %1$s</string>
+    <string name="reciters_downloading">جارٍ التنزيل</string>
+    <string name="reciters_queued">في انتظار التنزيل</string>
+    <string name="reciters_waiting_for_wifi">في انتظار Wi-Fi</string>
+    <string name="reciters_waiting_for_internet">في انتظار الاتصال بالإنترنت</string>
+    <string name="reciters_no_space">لا توجد مساحة كافية على هذا الهاتف</string>
+    <string name="reciters_failed">تعذّر التنزيل، وستُعاد المحاولة تلقائيًا.</string>
+    <string name="reciters_progress">%1$s من %2$s</string>
+    <string name="reciters_delete_surah_question">حذف تنزيل %1$s؟</string>
+    <string name="reciters_delete_all_question">حذف كل تنزيلات %1$s؟</string>
+    <string name="reciters_delete_detail">سيوفّر هذا %1$s، ويبقى الاستماع عبر الإنترنت متاحًا.</string>
+</resources>

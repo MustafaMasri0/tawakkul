@@ -12,6 +12,7 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeNetworkMonitor
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeRecitationDownloads
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +37,7 @@ class SessionRecitationPlayerTest {
     private val connection = FakeConnection(device)
     private val network = FakeNetworkMonitor()
     private val settings = FakeListeningSettingsRepository()
+    private val downloads = FakeRecitationDownloads()
     private lateinit var gate: MobileDataGate
     private lateinit var player: SessionRecitationPlayer
 
@@ -351,6 +353,84 @@ class SessionRecitationPlayerTest {
         assertTrue(gate.asking.first())
     }
 
+    @Test
+    fun aNewReciterStartsTheCurrentVerseAgain() = listening {
+        play(VerseKey(2, 255), VerseKey(2, 257))
+        device.reach(1, position = 2_000)
+        idle()
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+        assertEquals(VerseKey(2, 256), playback.verse)
+        assertEquals(0L, device.currentPosition)
+        assertEquals(listOf("2:255", "2:256", "2:257"), device.items.map { it.mediaId })
+        assertTrue(device.items.all { "/Husary_128kbps/" in it.localConfiguration?.uri.toString() })
+        assertTrue(playback.status.isActive)
+    }
+
+    @Test
+    fun aNewReciterLeavesAPausedRecitationPaused() = listening {
+        play(VerseKey(2, 255))
+        player.pause()
+        idle()
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+    }
+
+    @Test
+    fun aDownloadedSurahNeverAsksAboutMobileData() = listening {
+        downloads.save(Recitation.Alafasy, 2)
+        network.connection.value = Connection.MobileData
+
+        play(VerseKey(2, 255))
+
+        assertFalse(gate.asking.first())
+        assertEquals(PlaybackStatus.Playing, playback.status)
+    }
+
+    @Test
+    fun aDownloadedSurahPlaysOnWhenWifiIsLost() = listening {
+        downloads.save(Recitation.Alafasy, 2)
+        play(VerseKey(2, 255))
+
+        network.connection.value = Connection.MobileData
+        idle()
+
+        assertFalse(gate.asking.first())
+        assertEquals(PlaybackStatus.Playing, playback.status)
+    }
+
+    @Test
+    fun aDownloadedSurahDoesNotWaitForInternet() = listening {
+        downloads.save(Recitation.Alafasy, 2)
+        network.connection.value = Connection.Offline
+        play(VerseKey(2, 255))
+
+        device.buffer()
+        idle()
+
+        assertEquals(PlaybackStatus.Buffering, playback.status)
+    }
+
+    @Test
+    fun aNewReciterNotDownloadedAsksOnMobileData() = listening {
+        downloads.save(Recitation.Alafasy, 2)
+        network.connection.value = Connection.MobileData
+        play(VerseKey(2, 255))
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        assertTrue(gate.asking.first())
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
     private val playback: Playback get() = checkNotNull(player.playback.value)
 
     private fun play(from: VerseKey, to: VerseKey? = null) {
@@ -379,7 +459,15 @@ class SessionRecitationPlayerTest {
             ),
             VerseDurations(context, UnconfinedTestDispatcher(testScheduler)),
         )
-        player = SessionRecitationPlayer(connection, passages, gate, network, backgroundScope)
+        player = SessionRecitationPlayer(
+            connection,
+            passages,
+            gate,
+            network,
+            ReciterChoice(settings),
+            downloads,
+            backgroundScope,
+        )
         test()
     }
 

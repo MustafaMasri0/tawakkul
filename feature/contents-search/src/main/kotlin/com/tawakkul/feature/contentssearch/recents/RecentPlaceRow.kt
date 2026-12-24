@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedDigits
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.quran.surahName
@@ -69,7 +70,10 @@ private fun PlaceCard(place: RecentPlaceCard, now: Long, onClick: () -> Unit, mo
                 )
             },
             trailingContent = {
-                Icon(painter = painterResource(R.drawable.contentssearch_ic_chevron_right), contentDescription = null)
+                Icon(
+                    painter = painterResource(DesignR.drawable.designsystem_ic_chevron_right),
+                    contentDescription = null,
+                )
             },
             supportingContent = {
                 Text(
