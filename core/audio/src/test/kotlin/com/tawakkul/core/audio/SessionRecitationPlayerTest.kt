@@ -13,12 +13,16 @@ import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeNetworkMonitor
 import com.tawakkul.core.testing.FakeQuranRepository
 import java.time.Duration
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -136,6 +140,28 @@ class SessionRecitationPlayerTest {
 
         assertEquals(shown.sorted(), shown)
         assertTrue(shown.last() > boundary)
+    }
+
+    @Test
+    fun aTickDuringTheVerseChangeDoesNotStepBack() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+        val boundary = playback.passage.startOf(1)
+        device.reach(0, boundary - 100)
+        idle()
+        val shown = shownProgress(StandardTestDispatcher(testScheduler))
+        runCurrent()
+        repeat(12) {
+            tick()
+            runCurrent()
+        }
+
+        tick()
+        device.reach(1, 0)
+        idle()
+        runCurrent()
+
+        assertTrue(shown.last() > boundary)
+        assertEquals(shown.sorted(), shown)
     }
 
     @Test
@@ -425,9 +451,15 @@ class SessionRecitationPlayerTest {
         idle()
     }
 
-    private fun TestScope.shownProgress(): List<Long> = mutableListOf<Long>().also { shown ->
-        backgroundScope.launch { player.progress.collect { shown += it.elapsed } }
+    private fun TestScope.tick() {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TICK_MILLIS))
+        testScheduler.advanceTimeBy(TICK_MILLIS)
     }
+
+    private fun TestScope.shownProgress(context: CoroutineContext = EmptyCoroutineContext): List<Long> =
+        mutableListOf<Long>().also { shown ->
+            backgroundScope.launch(context) { player.progress.collect { shown += it.elapsed } }
+        }
 
     private fun TestScope.pass(millis: Long) {
         idle()
@@ -470,3 +502,5 @@ class SessionRecitationPlayerTest {
         }
     }
 }
+
+private const val TICK_MILLIS = 16L

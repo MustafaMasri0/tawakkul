@@ -164,7 +164,7 @@ internal class SessionRecitationPlayer @Inject constructor(
 
     private fun Playback.progress(position: SteadyPosition) = RecitationProgress(
         elapsed = position.read(
-            reported = passage.elapsed(index, player?.currentPosition ?: 0L),
+            reported = passage.elapsed(player.indexIn(this), player?.currentPosition ?: 0L),
             now = SystemClock.elapsedRealtime(),
             playing = status == PlaybackStatus.Playing,
         ).coerceAtMost(passage.duration),
@@ -180,6 +180,9 @@ internal class SessionRecitationPlayer @Inject constructor(
         )
     }
 }
+
+private fun Player?.indexIn(playback: Playback) =
+    (this?.currentMediaItemIndex ?: playback.index).coerceIn(playback.passage.parts.indices)
 
 private fun Player.keepPlaying() {
     if (playbackState == Player.STATE_IDLE) prepare()
