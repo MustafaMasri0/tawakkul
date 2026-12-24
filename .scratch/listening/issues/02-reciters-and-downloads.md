@@ -1,6 +1,6 @@
 # Reciters and downloads
 
-Status: in-progress
+Status: done
 Spec: ../spec.md (slice 2, stories 31–39; ADR 0011)
 Blocked by: 01
 
