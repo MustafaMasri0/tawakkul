@@ -36,6 +36,7 @@ internal class SessionRecitationPlayer @Inject constructor(
     private val jumps = MutableStateFlow(0)
     private var player: Player? = null
     private var starting: Job? = null
+    private var returning: Job? = null
 
     override val playback: StateFlow<Playback?> = current
         .flatMapLatest { if (it?.status == PlaybackStatus.Buffering) buffering(it) else flowOf(it) }
@@ -70,7 +71,7 @@ internal class SessionRecitationPlayer @Inject constructor(
                 .filter { it }
                 .collect {
                     player?.pause()
-                    if (gate.pass()) player?.keepPlaying()
+                    returnWhenAllowed()
                 }
         }
     }
@@ -92,6 +93,7 @@ internal class SessionRecitationPlayer @Inject constructor(
 
     override fun pause() {
         starting?.cancel()
+        returning?.cancel()
         player?.pause() ?: finish()
     }
 
@@ -113,12 +115,18 @@ internal class SessionRecitationPlayer @Inject constructor(
         player?.seekTo(index, 0L)
     }
 
+    private fun returnWhenAllowed() {
+        if (returning?.isActive == true) return
+        returning = scope.launch { if (gate.pass()) player?.keepPlaying() }
+    }
+
     private suspend fun connected(): Player = player ?: connection.connect(onLost = ::finish).also {
         player = it
         it.addListener(events)
     }
 
     private fun finish() {
+        returning?.cancel()
         current.value = null
         player?.removeListener(events)
         player?.clearMediaItems()

@@ -216,8 +216,8 @@ class ReaderViewModel @AssistedInject constructor(
 
     fun onPageSettled(page: Int) {
         settleJob?.cancel()
-        if (reading.value?.page == page) return
         companion.stopFollowing()
+        if (reading.value?.page == page) return
         settle {
             val verses = loaded.around(page).page.verses
             val start = quran.placeOf(verses.first(), page)

@@ -73,7 +73,7 @@ internal class RecitationCompanion(
         starting = scope.launch {
             player.play(from, to)
             player.playback.first { it != null && it.passage !== before }
-            follow.start()
+            if (onScreen.value) follow.start() else followedBefore = from
         }
     }
 

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 @Singleton
 class MobileDataGate @Inject constructor(
     network: NetworkMonitor,
+    private val headphones: HeadphoneMonitor,
     private val settings: ListeningSettingsRepository,
     @AudioScope private val scope: CoroutineScope,
 ) {
@@ -47,7 +48,7 @@ class MobileDataGate @Inject constructor(
         if (!blocked.first()) return true
         waiting.update { it + 1 }
         try {
-            return merge(refusals, blocked.filterNot { it }.map { true }).first()
+            return merge(refusals, headphones.unplugged.map { false }, blocked.filterNot { it }.map { true }).first()
         } finally {
             waiting.update { it - 1 }
         }

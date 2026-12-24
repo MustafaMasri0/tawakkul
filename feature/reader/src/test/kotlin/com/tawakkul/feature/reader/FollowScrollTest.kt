@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import com.tawakkul.core.audio.PlaybackStatus
@@ -19,6 +20,7 @@ import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +38,7 @@ class FollowScrollTest {
 
     private var state by mutableStateOf<ReaderUiState.Ready?>(null)
     private val moved = mutableListOf<Any>()
+    private val settled = mutableListOf<Int>()
     private val listened = mutableListOf<String>()
 
     @Test
@@ -48,7 +51,7 @@ class FollowScrollTest {
     fun verseByVerseScrollsWithTheRecitation() = follows(ReadingView.VerseByVerse)
 
     @Test
-    @Config(qualifiers = "w844dp-h390dp-land-xxhdpi")
+    @Config(qualifiers = LANDSCAPE)
     fun theLandscapeColumnScrollsToTheLine() = follows(ReadingView.Mushaf)
 
     @Test
@@ -87,6 +90,51 @@ class FollowScrollTest {
         compose.onNodeWithContentDescription("Play").performClick()
 
         assertEquals(listOf("play 42", "pause", "resume", "play 42"), listened)
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun inLandscapePlayContinuesTheVerseThatIsScrolledOffThePage() {
+        show(ReadingView.Mushaf, recited = null)
+        recite(VerseKey(2, 256), PlaybackStatus.Paused, following = false)
+        assertFalse(isShown(VerseKey(2, 256)))
+
+        compose.onNodeWithContentDescription("Play").performClick()
+
+        assertEquals(listOf("resume"), listened)
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun inLandscapeScrollingTheVerseOffThePageIsReported() {
+        show(ReadingView.Mushaf)
+        recite(VerseKey(2, 256))
+        settled.clear()
+
+        repeat(3) {
+            compose.onRoot().performTouchInput {
+                swipeDown(startY = height * 0.3f, endY = height * 0.7f, durationMillis = 1_500)
+            }
+        }
+        compose.waitForIdle()
+
+        assertFalse(isShown(VerseKey(2, 256)))
+        assertEquals(PAGE, settled.last())
+    }
+
+    @Test
+    fun openingThePageReportsNothing() {
+        show(ReadingView.Mushaf, recited = null)
+
+        assertEquals(emptyList<Int>(), settled)
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun openingInLandscapeReportsNothing() {
+        show(ReadingView.Mushaf, recited = null)
+
+        assertEquals(emptyList<Int>(), settled)
     }
 
     @Test
@@ -137,7 +185,10 @@ class FollowScrollTest {
             ReaderScreen(
                 state = checkNotNull(state),
                 actions = ReaderActions(
-                    onPageSettled = { page -> if (page != state?.page) moved += page },
+                    onPageSettled = { page ->
+                        settled += page
+                        if (page != state?.page) moved += page
+                    },
                     onVerseSettled = { moved += it },
                     listening = ListeningActions(
                         onPlay = { page, _ -> listened += "play $page" },
@@ -160,6 +211,7 @@ class FollowScrollTest {
 
     private companion object {
         const val PAGE = 42
+        const val LANDSCAPE = "w844dp-h390dp-land-xxhdpi"
         const val CHIP = "Back to the recitation"
     }
 }

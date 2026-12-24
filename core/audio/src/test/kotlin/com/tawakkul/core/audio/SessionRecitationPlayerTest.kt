@@ -1,6 +1,8 @@
 package com.tawakkul.core.audio
 
 import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
 import android.os.Looper
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
@@ -291,6 +293,50 @@ class SessionRecitationPlayerTest {
     }
 
     @Test
+    fun unpluggingHeadphonesMeansWifiReturningPlaysNothing() = listening {
+        play(VerseKey(2, 255))
+        network.connection.value = Connection.MobileData
+        idle()
+
+        unplugHeadphones()
+        network.connection.value = Connection.Unlimited
+        idle()
+
+        assertFalse(gate.asking.first())
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
+    @Test
+    fun unpluggingHeadphonesCancelsAPlayThatWaitsForTheAnswer() = listening {
+        network.connection.value = Connection.MobileData
+        player.play(VerseKey(2, 255))
+        idle()
+
+        unplugHeadphones()
+        network.connection.value = Connection.Unlimited
+        idle()
+
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun aHeadsetPlayWhileTheQuestionIsOpenStaysPaused() = listening {
+        play(VerseKey(2, 255))
+        network.connection.value = Connection.MobileData
+        idle()
+
+        device.play()
+        idle()
+
+        assertTrue(gate.asking.first())
+        assertEquals(PlaybackStatus.Paused, playback.status)
+
+        gate.listen()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+    }
+
+    @Test
     fun aNotificationPlayOnMobileDataAsksToo() = listening {
         play(VerseKey(2, 255))
         network.connection.value = Connection.MobileData
@@ -314,11 +360,17 @@ class SessionRecitationPlayerTest {
         idle()
     }
 
+    private fun unplugHeadphones() {
+        ApplicationProvider.getApplicationContext<Context>()
+            .sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        idle()
+    }
+
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun listening(test: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        gate = MobileDataGate(network, settings, backgroundScope)
+        gate = MobileDataGate(network, HeadphoneMonitor(context), settings, backgroundScope)
         val passages = Passages(
             context,
             FakeQuranRepository(

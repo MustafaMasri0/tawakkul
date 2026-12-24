@@ -25,10 +25,12 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +65,22 @@ class RecitationExoPlayerTest {
         runUntil { attempts.get() > OFFLINE_ATTEMPTS && player.playbackState == Player.STATE_READY }
 
         assertTrue(player.isPlaying)
+    }
+
+    @Test
+    fun returnsAfterALongTimeOffline() {
+        val offline = AtomicBoolean(true)
+        failure = { IOException("offline").takeIf { offline.get() } }
+
+        start()
+        repeat(OFFLINE_SECONDS) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            Thread.sleep(1)
+        }
+        assertNull(player.playerError)
+
+        offline.set(false)
+        runUntil { player.isPlaying }
     }
 
     @Test
@@ -143,6 +161,7 @@ class RecitationExoPlayerTest {
 
     private companion object {
         const val OFFLINE_ATTEMPTS = 12
+        const val OFFLINE_SECONDS = 660
         const val RATE = 8_000
 
         val SilentWav: ByteArray = ByteBuffer.allocate(44 + RATE * 2).order(ByteOrder.LITTLE_ENDIAN).apply {

@@ -29,6 +29,7 @@ internal fun ExoPlayer.Builder.forRecitation(context: Context, audio: DataSource
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)
+        .setStuckBufferingDetectionTimeoutMs(Int.MAX_VALUE)
 
 @OptIn(UnstableApi::class)
 private class KeepTryingPolicy : DefaultLoadErrorHandlingPolicy(Int.MAX_VALUE) {

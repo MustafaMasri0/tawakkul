@@ -3,6 +3,7 @@ package com.tawakkul.feature.reader
 import androidx.lifecycle.SavedStateHandle
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.RecitationFollow
+import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
@@ -94,6 +95,31 @@ class ReaderListeningTest {
         assertTrue(state.canReturnToRecitation)
         assertEquals(PlaybackStatus.Playing, state.recitation?.status)
         assertEquals(VerseKey(3, 5), positions.saved.value)
+    }
+
+    @Test
+    fun scrollingAwayWithinThePageStopsTheFollowing() = runTest {
+        val viewModel = reading(VerseKey(2, 3))
+        viewModel.onPlay(page = 3, top = null)
+
+        viewModel.onPageSettled(3)
+
+        assertTrue(ready(viewModel).canReturnToRecitation)
+    }
+
+    @Test
+    fun aRecitationThatStartsAfterLeavingKeepsTheReadingPosition() = runTest {
+        val viewModel = reading(VerseKey(2, 3), playsAtOnce = false)
+        viewModel.onPlay(page = 3, top = null)
+
+        viewModel.onHidden()
+        player.play(VerseKey(2, 3))
+        player.reach(VerseKey(2, 7))
+        viewModel.onShown(3..3)
+
+        assertEquals(VerseKey(2, 3), positions.saved.value)
+        assertEquals(3, ready(viewModel).page)
+        assertTrue(ready(viewModel).canReturnToRecitation)
     }
 
     @Test
@@ -194,14 +220,18 @@ class ReaderListeningTest {
         assertEquals(emptySet<VerseKey>(), state.highlights)
     }
 
-    private fun TestScope.reading(position: VerseKey): ReaderViewModel {
+    private class WaitingPlayer(player: RecitationPlayer) : RecitationPlayer by player {
+        override fun play(from: VerseKey, to: VerseKey?) = Unit
+    }
+
+    private fun TestScope.reading(position: VerseKey, playsAtOnce: Boolean = true): ReaderViewModel {
         positions.saved.value = position
-        val viewModel = viewModel(ReaderRoute())
+        val viewModel = viewModel(ReaderRoute(), if (playsAtOnce) player else WaitingPlayer(player))
         viewModel.onShown(ready(viewModel).page.let { it..it })
         return viewModel
     }
 
-    private fun viewModel(route: ReaderRoute) = ReaderViewModel(
+    private fun viewModel(route: ReaderRoute, player: RecitationPlayer = this.player) = ReaderViewModel(
         route,
         "en",
         SavedStateHandle(),

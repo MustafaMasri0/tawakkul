@@ -15,7 +15,7 @@ internal data class ListeningActions(
 
 internal fun ListeningActions.toggle(recitation: ReaderRecitation?, page: Int, scroller: ReaderScroller) = when {
     recitation?.status?.isActive == true -> onPause()
-    recitation != null && scroller.shows(recitation.spot) -> onResume()
+    recitation != null && (recitation.spot.verse.page == page || scroller.shows(recitation.spot)) -> onResume()
     else -> onPlay(page, scroller.topVerse)
 }
 

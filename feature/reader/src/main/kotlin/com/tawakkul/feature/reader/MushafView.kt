@@ -32,6 +32,7 @@ import com.tawakkul.core.quran.MushafPage
 import com.tawakkul.core.quran.PageFit
 import com.tawakkul.core.quran.PageInset
 import com.tawakkul.core.quran.PageInteraction
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
 @Composable
@@ -43,7 +44,7 @@ internal fun MushafPager(
 ) {
     val settle by rememberUpdatedState(onPageSettle)
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { settle(it + 1) }
+        snapshotFlow { pagerState.settledPage }.drop(1).collect { settle(it + 1) }
     }
     val status = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigation = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
@@ -72,6 +73,7 @@ internal fun MushafColumn(
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress to listState.firstVisibleItemIndex }
             .filter { (scrolling, _) -> !scrolling }
+            .drop(1)
             .collect { (_, index) -> settle(index + 1) }
     }
     val top = dimensionResource(R.dimen.reader_landscape_page_top)
