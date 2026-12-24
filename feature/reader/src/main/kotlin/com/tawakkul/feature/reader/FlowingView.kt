@@ -71,6 +71,10 @@ internal class FlowPlace(anchor: FlowAnchor) {
         if (top == null || bottom == null) null else top.roundToInt()..bottom.roundToInt()
     }
 
+    suspend fun awaitAnchor() {
+        snapshotFlow { anchor.placedIn }.filterNotNull().first()
+    }
+
     suspend fun holdAnchor() {
         snapshotFlow { anchor to positions[anchor.page] }.collect { (current, position) ->
             if (position == null || current.placedIn == position) return@collect
@@ -136,6 +140,7 @@ internal class FlowingScroller(val place: FlowPlace, scope: CoroutineScope) : Re
 
     override suspend fun follow(spot: RecitedSpot) {
         val index = FlowPlace.textIndex(spot.verse.page)
+        place.awaitAnchor()
         if (place.listState.itemAt(index) == null) place.listState.animateScrollToItem(index)
         val rows = snapshotFlow { place.rowsOf(spot.verse) }.filterNotNull().first()
         place.listState.bringIntoView(index) { rows }

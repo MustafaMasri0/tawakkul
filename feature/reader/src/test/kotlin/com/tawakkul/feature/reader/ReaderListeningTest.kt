@@ -165,6 +165,30 @@ class ReaderListeningTest {
     }
 
     @Test
+    fun reopeningAfterLeavingWithBackKeepsFollowing() = runTest {
+        val left = reading(VerseKey(2, 3))
+        left.onPlay(page = 3, top = null)
+        left.onHidden()
+
+        val reopened = viewModel(ReaderRoute())
+        reopened.onShown(3..3)
+
+        assertFalse(ready(reopened).canReturnToRecitation)
+    }
+
+    @Test
+    fun jumpingAwayDoesNotFollowOnReturn() = runTest {
+        val left = reading(VerseKey(2, 3))
+        left.onPlay(page = 3, top = null)
+        left.onHidden()
+
+        val jumped = viewModel(ReaderRoute(VerseKey(2, 3)))
+        jumped.onShown(3..3)
+
+        assertTrue(ready(jumped).canReturnToRecitation)
+    }
+
+    @Test
     fun askingToFollowFromElsewhereOpensTheRecitedPage() = runTest {
         val viewModel = reading(VerseKey(2, 3))
         viewModel.onPlay(page = 3, top = null)

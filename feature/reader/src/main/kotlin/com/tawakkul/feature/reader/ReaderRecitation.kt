@@ -41,7 +41,6 @@ internal class RecitationCompanion(
     private val follow: RecitationFollow,
 ) {
     private val onScreen = MutableStateFlow(false)
-    private var followedBefore: VerseKey? = null
     private var starting: Job? = null
 
     private val spot: Flow<Pair<RecitedPart?, RecitedSpot?>> = player.playback
@@ -73,7 +72,7 @@ internal class RecitationCompanion(
         starting = scope.launch {
             player.play(from, to)
             player.playback.first { it != null && it.passage !== before }
-            if (onScreen.value) follow.start() else followedBefore = from
+            if (onScreen.value) follow.start() else follow.leaveAt(from)
         }
     }
 
@@ -89,16 +88,17 @@ internal class RecitationCompanion(
     fun stopFollowing() = follow.stop()
 
     suspend fun onShown(pages: IntRange) {
-        val left = followedBefore
-        followedBefore = null
-        if (left != null && player.playback.value?.isOn(pages, left) == true) follow.start()
+        val left = follow.leftAt
+        if (left != null) {
+            if (player.playback.value?.isOn(pages, left) == true) follow.start() else follow.stop()
+        }
         onScreen.value = true
     }
 
     fun onHidden() {
         onScreen.value = false
-        followedBefore = player.playback.value?.verse?.takeIf { follow.following.value }
-        follow.stop()
+        val verse = player.playback.value?.verse
+        if (follow.following.value && verse != null) follow.leaveAt(verse)
     }
 
     private suspend fun Playback.isOn(pages: IntRange, left: VerseKey): Boolean =

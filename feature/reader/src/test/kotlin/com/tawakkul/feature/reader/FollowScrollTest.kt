@@ -138,6 +138,21 @@ class FollowScrollTest {
     }
 
     @Test
+    fun switchingToFlowingKeepsFollowing() {
+        show(ReadingView.VerseByVerse, recited = null)
+
+        checkNotNull(state).pages.getValue(PAGE).page.verses.forEach { verse ->
+            recite(verse)
+            state = state?.copy(anchor = verse)
+            switchTo(ReadingView.Flowing)
+            assertTrue("$verse is not on screen", isShown(verse))
+            switchTo(ReadingView.VerseByVerse)
+        }
+
+        assertEquals(emptyList<Any>(), moved)
+    }
+
+    @Test
     fun theChipShowsOnlyWhileNotFollowing() {
         show(ReadingView.Mushaf)
         compose.onNodeWithText(CHIP).assertDoesNotExist()
@@ -199,6 +214,11 @@ class FollowScrollTest {
                 ),
             )
         }
+        compose.waitForIdle()
+    }
+
+    private fun switchTo(view: ReadingView) {
+        state = state?.run { copy(settings = settings.copy(view = view)) }
         compose.waitForIdle()
     }
 
