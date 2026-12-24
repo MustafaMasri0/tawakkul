@@ -23,6 +23,7 @@ import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.quran.MushafPage
+import com.tawakkul.core.quran.mushafPage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

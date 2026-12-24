@@ -20,11 +20,12 @@ internal fun DrawScope.drawGlyphs(layout: PageLayout, ink: Color) {
     }
 }
 
-internal fun DrawScope.drawHighlight(layout: PageLayout, verses: Set<VerseKey>, color: Color) {
+internal fun DrawScope.drawHighlight(layout: PageLayout, verses: Set<VerseKey>, basmala: Int?, color: Color) {
     val geometry = layout.geometry
     val inset = geometry.lineHeight * HIGHLIGHT_INSET
     val padding = geometry.fontSize * HIGHLIGHT_PADDING
-    verses.flatMap(layout::verseRows).forEach { (row, span) ->
+    val rows = verses.flatMap(layout::verseRows) + basmala?.let(layout::basmalaRows).orEmpty()
+    rows.forEach { (row, span) ->
         drawRoundRect(
             color = color,
             topLeft = Offset(span.start - padding, geometry.lineTop(row) + inset),

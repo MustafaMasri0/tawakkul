@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="player_short_height">480dp</dimen>
+    <dimen name="player_max_width">480dp</dimen>
+    <dimen name="player_small_gap">8dp</dimen>
+    <dimen name="player_gap">16dp</dimen>
+    <dimen name="player_large_gap">24dp</dimen>
+    <dimen name="player_page_height">198dp</dimen>
+    <dimen name="player_page_edge">40dp</dimen>
+    <dimen name="player_page_border">1dp</dimen>
+    <dimen name="player_play_width">96dp</dimen>
+    <dimen name="player_play_height">80dp</dimen>
+    <dimen name="player_play_icon">36dp</dimen>
+    <dimen name="player_step_size">56dp</dimen>
+</resources>

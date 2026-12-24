@@ -12,9 +12,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.dimensionResource
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
+import com.tawakkul.core.model.VerseKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -24,11 +27,17 @@ internal sealed interface ReaderScroller {
 
     val shownPages: IntRange? get() = shownPage?.let { it..it }
 
+    val topVerse: VerseKey? get() = null
+
     fun turn(delta: Int)
 
     fun jumpTo(verse: Verse)
 
     fun backTo(verse: Verse) = jumpTo(verse)
+
+    fun shows(spot: RecitedSpot): Boolean
+
+    suspend fun follow(spot: RecitedSpot)
 }
 
 internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayout, private val scope: CoroutineScope) :
@@ -51,6 +60,12 @@ internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayou
         destination = verse.page
     }
 
+    override fun shows(spot: RecitedSpot) = spot.verse.page in shownPages
+
+    override suspend fun follow(spot: RecitedSpot) {
+        if (!shows(spot)) pagerState.animateScrollToPage(layout.viewOf(spot.verse.page))
+    }
+
     fun settledPage(current: Int): Int {
         val settled = layout.pagesIn(pagerState.settledPage)
         val wanted = destination ?: current
@@ -63,7 +78,12 @@ internal class PagerScroller(val pagerState: PagerState, val layout: MushafLayou
     }
 }
 
-internal class ColumnScroller(val listState: LazyListState, private val scope: CoroutineScope) : ReaderScroller {
+internal class ColumnScroller(
+    val listState: LazyListState,
+    private val textMargins: Int,
+    private val textTop: Int,
+    private val scope: CoroutineScope,
+) : ReaderScroller {
     private var target by mutableIntStateOf(-1)
 
     override val shownPage: Int get() = listState.firstVisibleItemIndex + 1
@@ -73,6 +93,16 @@ internal class ColumnScroller(val listState: LazyListState, private val scope: C
     override fun jumpTo(verse: Verse) = listState.requestScrollToItem(verse.page - 1)
 
     override fun backTo(verse: Verse) = goTo(verse.page - 1)
+
+    override fun shows(spot: RecitedSpot) = listState.shows(spot.verse.page - 1) { linesOf(spot, it) }
+
+    override suspend fun follow(spot: RecitedSpot) =
+        listState.bringIntoView(spot.verse.page - 1) { height -> linesOf(spot, height) }
+
+    private fun linesOf(spot: RecitedSpot, height: Int): IntRange {
+        val text = height - textMargins
+        return textTop + (spot.span.start * text).toInt()..textTop + (spot.span.endInclusive * text).toInt()
+    }
 
     private fun goTo(index: Int) {
         scope.launch {
@@ -131,7 +161,11 @@ internal fun rememberReaderScroller(
         when (view) {
             ReadingView.Mushaf -> if (landscape) {
                 val listState = rememberListState(state.page - 1)
-                remember(listState, scope) { ColumnScroller(listState, scope) }
+                val top =
+                    with(LocalDensity.current) { dimensionResource(R.dimen.reader_landscape_page_top).roundToPx() }
+                val bottom =
+                    with(LocalDensity.current) { dimensionResource(R.dimen.reader_landscape_page_bottom).roundToPx() }
+                remember(listState, scope, top, bottom) { ColumnScroller(listState, top + bottom, top, scope) }
             } else {
                 val pagerState = remember {
                     val page = state.selectedFacingPage.takeIf { besidePanel } ?: state.page

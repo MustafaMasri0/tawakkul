@@ -70,4 +70,11 @@
     <string name="reader_bookmark_verse">حفظ %1$s</string>
     <string name="reader_more_for_verse">المزيد عن %1$s</string>
     <string name="reader_shared_translation">تفسير الآيات %1$s معًا</string>
+    <string name="reader_play">تشغيل</string>
+    <string name="reader_pause">إيقاف مؤقت</string>
+    <string name="reader_action_play_from_here">الاستماع من هنا</string>
+    <string name="reader_play_verse">الاستماع من %1$s</string>
+    <string name="reader_back_to_recitation">العودة إلى التلاوة</string>
+    <string name="reader_open_player">%1$s. افتح المشغّل</string>
+    <string name="reader_waiting_for_internet">في انتظار الاتصال</string>
 </resources>

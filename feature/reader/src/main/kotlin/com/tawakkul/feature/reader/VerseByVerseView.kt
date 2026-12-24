@@ -82,6 +82,13 @@ internal class VerseScroller(val listState: LazyListState, val verses: VerseInde
 
     override fun turn(delta: Int) = screens.turn(delta)
 
+    override val topVerse: VerseKey get() = verses.verseAt(listState.firstVisibleItemIndex)
+
+    override fun shows(spot: RecitedSpot) = listState.shows(verses.indexOf(spot.verse.key)) { 0..it }
+
+    override suspend fun follow(spot: RecitedSpot) =
+        listState.bringIntoView(verses.indexOf(spot.verse.key)) { height -> 0..height }
+
     override fun jumpTo(verse: Verse) = listState.requestScrollToItem(verses.indexOf(verse.key))
 
     fun onStyle(next: QuranTextStyle) {
@@ -159,8 +166,11 @@ internal fun VerseByVerseView(
                     marks = VerseMarks(
                         highlighted = verse in state.highlights,
                         bookmarked = verse in state.bookmarkedVerses,
+                        playing = state.recitation?.takeIf { it.status.isActive }?.spot?.verse?.key == verse,
+                        basmala = state.highlightedBasmala == verse.surah,
                     ),
                     interaction = interaction,
+                    onTogglePlay = { actions.listening.toggle(state.recitation, verse) },
                     onToggleBookmark = { actions.onToggleVerseBookmark(verse) },
                 )
             }
@@ -168,7 +178,12 @@ internal fun VerseByVerseView(
     }
 }
 
-private data class VerseMarks(val highlighted: Boolean, val bookmarked: Boolean)
+private data class VerseMarks(
+    val highlighted: Boolean,
+    val bookmarked: Boolean,
+    val playing: Boolean,
+    val basmala: Boolean,
+)
 
 @Composable
 private fun VerseBlock(
@@ -179,13 +194,14 @@ private fun VerseBlock(
     style: QuranTextStyle,
     marks: VerseMarks,
     interaction: PageInteraction,
+    onTogglePlay: () -> Unit,
     onToggleBookmark: () -> Unit,
 ) {
     val margin = dimensionResource(R.dimen.reader_verse_margin)
     val inset = dimensionResource(R.dimen.reader_verse_inset)
     Column(Modifier.padding(horizontal = margin)) {
         if (verse.ayah == 1) {
-            SurahHeading(surah.number, content.number, style)
+            SurahHeading(surah.number, content.number, style, basmalaHighlighted = marks.basmala)
         } else {
             HorizontalDivider(
                 Modifier.padding(horizontal = inset, vertical = dimensionResource(R.dimen.reader_verse_gap)),
@@ -202,7 +218,8 @@ private fun VerseBlock(
         ) {
             VerseHeader(
                 title = stringResource(R.string.reader_verse_title, surahName(surah), localizedNumber(verse.ayah)),
-                bookmarked = marks.bookmarked,
+                marks = marks,
+                onTogglePlay = onTogglePlay,
                 onToggleBookmark = onToggleBookmark,
                 onMore = { interaction.onSelectVerse(verse) },
             )
@@ -215,7 +232,14 @@ private fun VerseBlock(
 }
 
 @Composable
-private fun VerseHeader(title: String, bookmarked: Boolean, onToggleBookmark: () -> Unit, onMore: () -> Unit) {
+private fun VerseHeader(
+    title: String,
+    marks: VerseMarks,
+    onTogglePlay: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onMore: () -> Unit,
+) {
+    val bookmarked = marks.bookmarked
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
@@ -223,6 +247,17 @@ private fun VerseHeader(title: String, bookmarked: Boolean, onToggleBookmark: ()
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        IconButton(onClick = onTogglePlay) {
+            Icon(
+                painter = painterResource(playIcon(marks.playing)),
+                contentDescription = if (marks.playing) {
+                    stringResource(R.string.reader_pause)
+                } else {
+                    stringResource(R.string.reader_play_verse, title)
+                },
+                tint = with(MaterialTheme.colorScheme) { if (marks.playing) primary else onSurfaceVariant },
+            )
+        }
         IconToggleButton(checked = bookmarked, onCheckedChange = { onToggleBookmark() }) {
             Icon(
                 painter = painterResource(

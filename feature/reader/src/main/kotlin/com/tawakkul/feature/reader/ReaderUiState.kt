@@ -24,6 +24,7 @@ sealed interface ReaderUiState {
         val backTo: Verse?,
         val settings: ReadingSettings,
         val liveState: LiveState?,
+        val recitation: ReaderRecitation? = null,
         val jump: PendingJump? = null,
         val bookmarkedPages: Set<VerseKey> = emptySet(),
         val bookmarkedVerses: Set<VerseKey> = emptySet(),
@@ -34,7 +35,13 @@ sealed interface ReaderUiState {
         val pageBookmarked: Boolean get() = isBookmarked(page)
 
         val highlights: Set<VerseKey>
-            get() = selection?.verses?.mapTo(mutableSetOf(), Verse::key) ?: setOfNotNull(highlight)
+            get() = selection?.verses?.mapTo(mutableSetOf(), Verse::key)
+                ?: setOfNotNull(highlight, recitation?.spot?.takeUnless { it.basmala }?.verse?.key)
+
+        val highlightedBasmala: Int?
+            get() = recitation?.spot?.takeIf { it.basmala && selection == null }?.verse?.key?.surah
+
+        val canReturnToRecitation: Boolean get() = recitation?.following == false
 
         fun juzOn(shown: IntRange): IntRange = if (shown.first == shown.last) {
             juz..juz

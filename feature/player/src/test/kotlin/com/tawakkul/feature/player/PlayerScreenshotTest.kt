@@ -1,0 +1,104 @@
+package com.tawakkul.feature.player
+
+import android.app.Application
+import android.content.pm.ApplicationInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.RecitationProgress
+import com.tawakkul.core.data.OfflineQuranRepository
+import com.tawakkul.core.database.di.quranDatabaseBuilder
+import com.tawakkul.core.designsystem.theme.ReadingMode
+import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.quran.mushafPage
+import com.tawakkul.core.testing.FakeRecitationPlayer
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi", sdk = [35])
+class PlayerScreenshotTest {
+    @Test
+    fun playingEnglish() = capture("playing", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
+
+    @Test
+    fun playingArabicNight() = capture("playing", "ar", ReadingMode.Night, state(VerseKey(2, 255), page = 42))
+
+    @Test
+    fun waitingEnglishNight() = capture(
+        "waiting",
+        "en",
+        ReadingMode.Night,
+        state(VerseKey(2, 256), page = 42, status = PlaybackStatus.Waiting),
+    )
+
+    @Test
+    fun basmalaArabic() = capture("basmala", "ar", ReadingMode.Light, state(VerseKey(36, 1), 440, basmala = true))
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-land-xxhdpi")
+    fun landscapeEnglish() = capture("landscape", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-hdpi")
+    fun tabletEnglish() = capture("tablet", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
+
+    @Test
+    fun mobileDataEnglish() = captureDialog("en")
+
+    @Test
+    fun mobileDataArabic() = captureDialog("ar")
+
+    private fun captureDialog(language: String) = capture("mobile_data", language, ReadingMode.Light) {
+        MobileDataDialog(onListen = {}, onWaitForWifi = {})
+    }
+
+    private fun capture(name: String, language: String, mode: ReadingMode, state: PlayerUiState) =
+        capture(name, language, mode) { PlayerScreen(state, PlayerActions()) }
+
+    private fun capture(name: String, language: String, mode: ReadingMode, content: @Composable () -> Unit) {
+        RuntimeEnvironment.setQualifiers(if (language == "ar") "+ar-ldrtl" else "+en")
+        ApplicationProvider.getApplicationContext<Application>().applicationInfo.run {
+            flags = flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        }
+        val direction = if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+        captureRoboImage("build/outputs/roborazzi/player_${name}_${mode.name.lowercase()}_$language.png") {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                TawakkulTheme(readingMode = mode, content = content)
+            }
+        }
+    }
+
+    private fun state(
+        verse: VerseKey,
+        page: Int,
+        status: PlaybackStatus = PlaybackStatus.Playing,
+        basmala: Boolean = false,
+    ): PlayerUiState.Ready {
+        val database =
+            quranDatabaseBuilder(ApplicationProvider.getApplicationContext()).allowMainThreadQueries().build()
+        val quran = OfflineQuranRepository(database.quranDao())
+        return runBlocking {
+            PlayerUiState.Ready(
+                playback = FakeRecitationPlayer.playbackOf(verse, verse.ayah + 5, basmala).copy(status = status),
+                surah = quran.surahs().first { it.number == verse.surah },
+                content = quran.mushafPage(page),
+                progress = flowOf(RecitationProgress(elapsed = 185_000L, duration = 945_000L)),
+            )
+        }.also { database.close() }
+    }
+}

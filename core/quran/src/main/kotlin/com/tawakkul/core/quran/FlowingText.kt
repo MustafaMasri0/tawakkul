@@ -23,13 +23,14 @@ fun FlowingPageText(
     onPosition: (FlowPositions) -> Unit,
     modifier: Modifier = Modifier,
     highlights: Set<VerseKey> = emptySet(),
+    highlightedBasmala: Int? = null,
     interaction: PageInteraction? = null,
 ) {
     val blocks = remember(content.page) { content.page.flowBlocks() }
     val position by rememberUpdatedState(onPosition)
     FlowBox(blocks, content.number, style, justified = true, modifier) { layout ->
         LaunchedEffect(layout) { position(FlowPositions(content.number, layout)) }
-        FlowGlyphs(layout, highlights, Modifier.pageGestures(layout, interaction))
+        FlowGlyphs(layout, highlights, highlightedBasmala, Modifier.pageGestures(layout, interaction))
         VerseSemantics(content, content.page.verses, layout, interaction?.verseActions.orEmpty())
     }
 }
@@ -44,17 +45,30 @@ fun VerseText(
 ) {
     val blocks = remember(content.page, verse) { listOf(content.page.verseBlock(verse)) }
     FlowBox(blocks, content.number, style, justified = false, modifier) { layout ->
-        FlowGlyphs(layout, emptySet(), Modifier.pageGestures(layout, interaction))
+        FlowGlyphs(layout, emptySet(), null, Modifier.pageGestures(layout, interaction))
         VerseSemantics(content, listOf(verse), layout, interaction?.verseActions.orEmpty())
     }
 }
 
 @Composable
-fun SurahHeading(surah: Int, page: Int, style: QuranTextStyle, modifier: Modifier = Modifier) {
+fun SurahHeading(
+    surah: Int,
+    page: Int,
+    style: QuranTextStyle,
+    modifier: Modifier = Modifier,
+    basmalaHighlighted: Boolean = false,
+) {
     val blocks = remember(surah) {
-        listOfNotNull(FlowBlock.SurahName(surah), FlowBlock.Basmala.takeIf { surah !in SurahsWithoutBasmalaLine })
+        listOfNotNull(
+            FlowBlock.SurahName(surah),
+            FlowBlock.Basmala(surah).takeIf {
+                surah !in SurahsWithoutBasmalaLine
+            },
+        )
     }
-    FlowBox(blocks, page, style, justified = false, modifier) { layout -> FlowGlyphs(layout, emptySet()) }
+    FlowBox(blocks, page, style, justified = false, modifier) { layout ->
+        FlowGlyphs(layout, emptySet(), surah.takeIf { basmalaHighlighted })
+    }
 }
 
 @Composable
@@ -80,10 +94,10 @@ private fun FlowBox(
 }
 
 @Composable
-private fun FlowGlyphs(layout: PageLayout, highlights: Set<VerseKey>, modifier: Modifier = Modifier) {
+private fun FlowGlyphs(layout: PageLayout, highlights: Set<VerseKey>, basmala: Int?, modifier: Modifier = Modifier) {
     val colors = TawakkulTheme.pageColors
     Canvas(modifier.fillMaxWidth().height(with(LocalDensity.current) { layout.geometry.height.toDp() })) {
-        if (highlights.isNotEmpty()) drawHighlight(layout, highlights, colors.verseFocus)
+        drawHighlight(layout, highlights, basmala, colors.verseFocus)
         drawGlyphs(layout, colors.ink)
     }
 }

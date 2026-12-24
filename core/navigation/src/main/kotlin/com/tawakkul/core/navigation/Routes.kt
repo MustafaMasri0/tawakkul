@@ -21,6 +21,9 @@ data class ContentsRoute(val shown: VerseKey, val readingPosition: VerseKey) : P
 data class SearchRoute(val opening: String = "", val asked: String = "") : PanelRoute
 
 @Serializable
+data object PlayerRoute : NavKey
+
+@Serializable
 data object HubRoute : PanelRoute
 
 @Serializable

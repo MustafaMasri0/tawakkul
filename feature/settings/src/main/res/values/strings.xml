@@ -8,6 +8,8 @@
     <string name="settings_credit_data_detail">Page layout, word glyphs, Uthmani text and Quran metadata from the Quranic Universal Library (QUL) by Tarteel.</string>
     <string name="settings_credit_translations_title">Translation and tafsir</string>
     <string name="settings_credit_translations_detail">Saheeh International translation. Al-Tafsir Al-Muyassar by the King Fahd Glorious Qur\'an Printing Complex.</string>
+    <string name="settings_credit_recitations_title">Recitations</string>
+    <string name="settings_credit_recitations_detail">Recited by Mishary Rashid Alafasy. Audio from quranicaudio.com by Quran Foundation.</string>
     <string name="settings_reading_title">Reading</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_detail">The screen stays awake while the Quran is open.</string>

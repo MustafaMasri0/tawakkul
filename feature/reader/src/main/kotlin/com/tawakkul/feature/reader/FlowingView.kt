@@ -65,6 +65,16 @@ internal class FlowPlace(anchor: FlowAnchor) {
         listState.requestScrollToItem(textIndex(page))
     }
 
+    fun rowsOf(verse: Verse): IntRange? = positions[verse.page]?.run {
+        val top = topOf(verse.key)
+        val bottom = bottomOf(verse.key)
+        if (top == null || bottom == null) null else top.roundToInt()..bottom.roundToInt()
+    }
+
+    suspend fun awaitAnchor() {
+        snapshotFlow { anchor.placedIn }.filterNotNull().first()
+    }
+
     suspend fun holdAnchor() {
         snapshotFlow { anchor to positions[anchor.page] }.collect { (current, position) ->
             if (position == null || current.placedIn == position) return@collect
@@ -119,7 +129,22 @@ internal class FlowingScroller(val place: FlowPlace, scope: CoroutineScope) : Re
 
     override fun turn(delta: Int) = screens.turn(delta)
 
+    override val topVerse: VerseKey get() = place.anchor.verse
+
     override fun jumpTo(verse: Verse) = place.goTo(verse.page, verse.key)
+
+    override fun shows(spot: RecitedSpot): Boolean {
+        val rows = place.rowsOf(spot.verse) ?: return false
+        return place.listState.shows(FlowPlace.textIndex(spot.verse.page)) { rows }
+    }
+
+    override suspend fun follow(spot: RecitedSpot) {
+        val index = FlowPlace.textIndex(spot.verse.page)
+        place.awaitAnchor()
+        if (place.listState.itemAt(index) == null) place.listState.animateScrollToItem(index)
+        val rows = snapshotFlow { place.rowsOf(spot.verse) }.filterNotNull().first()
+        place.listState.bringIntoView(index) { rows }
+    }
 }
 
 internal suspend fun LazyListState.collectScrollEnds(onEnd: suspend () -> Unit) {
@@ -173,6 +198,7 @@ internal fun FlowingView(
                     style = style,
                     onPosition = { place.onPosition(page, it) },
                     highlights = state.highlights,
+                    highlightedBasmala = state.highlightedBasmala,
                     interaction = interaction,
                     modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.reader_flow_margin)),
                 )

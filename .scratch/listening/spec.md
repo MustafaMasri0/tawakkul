@@ -13,7 +13,7 @@ A reader who wants to listen while reading, memorise by repetition, or keep list
 
 ## Solution
 
-Play in the reader's toolbar starts the first verse that begins on the page and continues to the end of the surah as one unbroken recitation. The verse is highlighted and the page turns with it. The **live pill** shows the recitation with a progress ring and opens the full-page player. The person picks a **reciter**, downloads surahs for offline use, repeats a verse or a range, changes speed, sets pauses and a sleep timer, and follows word by word. The app is free, with no ads or purchases.
+Play in the reader's toolbar starts the first verse that begins on the page and continues to the end of the surah as one recitation. The verse is highlighted and the page turns with it. The **live pill** shows the recitation with a progress ring and opens the full-page player. The person picks a **reciter**, downloads surahs for offline use, repeats a verse or a range, changes speed, sets pauses and a sleep timer, and follows word by word. The app is free, with no ads or purchases.
 
 ## User Stories
 
@@ -22,7 +22,7 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 1. As a reader, I want Play to start from the first verse that begins on my page, so that I hear what I'm looking at.
 2. As a reader, I want Play to continue a paused recitation while I'm still on its page, so that I don't start over.
 3. As a listener, I want the recitation to stop at the end of the surah, so that it has a natural end.
-4. As a listener, I want one continuous recitation with no gaps between verses, so that it sounds as the reciter recorded it.
+4. As a listener, I want verses to follow each other with only the reciter's own pauses, so that it sounds like one recitation.
 5. As a listener, I want the basmala before verse 1 of every surah except al-Fatihah and at-Tawbah, so that a surah begins as it should.
 6. As a new listener, I want Mishari al-Afasy to play without being asked to choose, so that the first tap gives sound.
 7. As a phone reader, I want to stay on my page after Play, so that I can keep reading.
@@ -85,14 +85,14 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 
 ## Implementation Decisions
 
-- Audio: one continuous file per surah from quranicaudio.com with verse and word timings shipped in the app (ADR 0010). No verse clips. The address of the audio lives in one place so the host can change.
-- Launch recitations: al-Afasy, Abdul Basit (Murattal and Mujawwad), al-Husary (Murattal and Teaching), al-Minshawi, ash-Shatri, al-Ghamdi, ash-Shuraim, ar-Rifai, al-Muaiqly, al-Jalil and Toure. A recitation with any failing surah is left out until fixed.
-- The playback service, queue, timings and downloads live in `core:audio`, since adhkar will play verses too. The player screen gets its own feature module. The reader and player observe one playback state and send commands to it; neither owns it.
+- Audio: one file per verse from quranicaudio.com, played back to back, with every verse's length shipped in the app (ADR 0011). Mustafa chose this on 2026-12-24, after seeking inside whole-surah files missed by up to 35 seconds in ExoPlayer. The address of the audio lives in one place so the host can change.
+- Launch recitations: al-Afasy, Abdul Basit (Murattal and Mujawwad), al-Husary (Murattal and Teaching), al-Minshawi, ash-Shatri, al-Ghamdi, ash-Shuraim, ar-Rifai and al-Muaiqly. al-Jalil and Toure wait, as they have no verse files. A recitation with any missing or cut-off verse is left out until fixed.
+- The playback service, queue, verse lengths and downloads live in `core:audio`, since adhkar will play verses too. The player screen gets its own feature module. The reader and player observe one playback state and send commands to it; neither owns it.
 - Playback runs in a Media3 `MediaSessionService`, always started by the person.
-- The current verse and word come from the player's position and the timings. Seeking uses the constant bitrate, never the MP3's own table of contents, which is off by up to 35 seconds in long files.
-- Basmala: every launch recitation except al-Muaiqly starts its surah files directly at verse 1. For those, play the reciter's own al-Fatihah 1:1 first. al-Muaiqly's files have their own opening, so play them from the beginning. It plays only when starting from verse 1, is not repeated with verse 1, and highlights the basmala line where the page has one.
-- al-Ghamdi's last timing runs past the end of the file; clamp it to the file's length.
-- Streamed audio is kept for at most a week. Downloads the person asked for stay in private storage, outside backup, until deleted. Downloading a surah also fetches that reciter's al-Fatihah when the basmala needs it.
+- The current verse is the file being played. The current word comes from the position in it and the word timings of slice 4. Moving to a verse starts its file, so nothing seeks inside an MP3.
+- The progress bar and the ring add up the verse lengths, so they are right before anything has loaded.
+- Basmala: verse files start directly at verse 1, so play the reciter's own al-Fatihah 1:1 first, except in al-Fatihah and at-Tawbah. It plays only when starting from verse 1, is not repeated with verse 1, and highlights the basmala line where the page has one.
+- Streamed audio may be kept for at most a week; slice 1 keeps none. Downloads the person asked for stay in private storage, outside backup, until deleted. Downloading a surah also fetches that reciter's al-Fatihah when the basmala needs it.
 - Mobile data: before the first streaming on mobile data, ask "You're on mobile data." with Listen and Wait for Wi-Fi. Listen is remembered for good; Wait for Wi-Fi starts nothing and asks again next time. If Wi-Fi drops before the person has answered, playback pauses until they do. Downloaded surahs never ask.
 - Word taps apply only while a recitation is active, the bars are showing and the reciter has word timings. Empty areas still hide the bars, and verse-number markers still open the verse actions.
 - Pausing for other sounds means pausing, never lowering the volume. The adhan is part of the prayer feature, so slice 1 provides the pause and that feature calls it.
@@ -103,8 +103,9 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 
 - Test what the person hears and sees: which verse plays, what is highlighted, what is saved.
 - The main seam is the playback state in `core:audio`, driven by a fake player and clock from `core:testing`: Play from a page, selection, repeat and range, pauses, sleep timer, reciter change, interruptions.
-- Slice 1 begins with a check in the real ExoPlayer: jump to verses across al-Baqarah for every launch recitation, streamed and from a file, and land within 0.1 seconds. If it fails, stop and tell Mustafa before building further.
-- Timings: every verse present and in order, word numbers matching the Quran database, and the last timing within the file's length, for all 114 surahs of each recitation.
+- The playback service is also tested with the real ExoPlayer: lost connection, missing file, other sounds and unplugged headphones.
+- Verse files: `tools/recitations/measure.py` downloads every verse of a recitation, fails if one is missing, and writes the lengths. Run it for each recitation before shipping it.
+- Word timings (slice 4): word numbers match the Quran database and the last timing falls within the verse's file.
 - View model tests for following, the Back chip and the reading position. Screenshot tests for the pill, player, reciter list and downloads in English and Arabic, light and dark.
 
 ## Out of Scope
@@ -117,4 +118,4 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 ## Further Notes
 
 - Glossary terms added with this spec: reciter, recitation, follow.
-- Before release, check whether quranicaudio.com's files have changed since the timings were made.
+- Before release, check whether quranicaudio.com's files have changed since the lengths were measured: `tools/recitations/measure.py --check`.

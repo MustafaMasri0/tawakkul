@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_reciter_alafasy">Mishary Rashid Alafasy</string>
+    <string name="audio_style_murattal">Murattal</string>
+    <string name="audio_verse_title">%1$s %2$s</string>
+    <string name="audio_channel">Recitation</string>
+</resources>

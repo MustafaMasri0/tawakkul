@@ -10,7 +10,7 @@ import com.tawakkul.core.model.Word
 internal sealed interface FlowBlock {
     data class SurahName(val surah: Int) : FlowBlock
 
-    data object Basmala : FlowBlock
+    data class Basmala(val surah: Int) : FlowBlock
 
     data class Words(val words: List<Word>, val lineEnds: Set<Int>) : FlowBlock
 }
@@ -23,7 +23,7 @@ internal fun QuranPage.flowBlocks(): List<FlowBlock> = buildList {
         } else {
             if (run.isNotEmpty()) add(run.toWords())
             run.clear()
-            add(if (line is PageLine.SurahName) FlowBlock.SurahName(line.surah) else FlowBlock.Basmala)
+            add(if (line is PageLine.SurahName) FlowBlock.SurahName(line.surah) else FlowBlock.Basmala(line.surah))
         }
     }
     if (run.isNotEmpty()) add(run.toWords())
@@ -53,7 +53,9 @@ internal fun layoutFlow(
         when (block) {
             is FlowBlock.SurahName -> glyphs += placeSurahName(block.surah, row++, geometry, fonts, measurer, density)
 
-            FlowBlock.Basmala -> glyphs += placeBasmala(row++, geometry, fonts, measurer, density)
+            is FlowBlock.Basmala -> {
+                glyphs += placeBasmala(block.surah, row++, geometry, fonts, measurer, density)
+            }
 
             is FlowBlock.Words -> {
                 val layouts = glyphStyle(fonts.page, geometry.fontSize * fonts.textScale, density).let { style ->

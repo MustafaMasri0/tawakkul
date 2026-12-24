@@ -1,6 +1,7 @@
 package com.tawakkul.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -15,6 +16,7 @@ import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SidePanel
 import com.tawakkul.core.navigation.open
+import com.tawakkul.core.navigation.returnToReader
 import com.tawakkul.feature.adhkar.adhkarEntry
 import com.tawakkul.feature.calendar.calendarEntry
 import com.tawakkul.feature.contentssearch.contents.contentsEntry
@@ -22,19 +24,22 @@ import com.tawakkul.feature.contentssearch.search.searchEntry
 import com.tawakkul.feature.hub.hubEntry
 import com.tawakkul.feature.names.namesEntry
 import com.tawakkul.feature.onboarding.onboardingEntry
+import com.tawakkul.feature.player.playerEntry
 import com.tawakkul.feature.prayer.prayerEntry
 import com.tawakkul.feature.prayer.qiblaEntry
 import com.tawakkul.feature.reader.readerEntry
 import com.tawakkul.feature.settings.settingsEntry
+import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
+fun TawakkulNavDisplay(recitationRequests: Flow<Unit>, modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(ReaderRoute())
     val onBack: () -> Unit = { backStack.removeLastOrNull() }
     val panel = remember(backStack) { SidePanel(backStack) }
     val layout = windowLayout()
     val navigator = Navigator { route -> backStack.open(route, besidePanel = layout == WindowLayout.SidePanel) }
     val readerScenes = remember(layout, panel) { ReaderSceneStrategy(layout, panel) }
+    LaunchedEffect(recitationRequests, backStack) { recitationRequests.collect { backStack.returnToReader() } }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -51,6 +56,7 @@ fun TawakkulNavDisplay(modifier: Modifier = Modifier) {
                 hubEntry(navigator, onBack)
                 contentsEntry(navigator, onBack)
                 searchEntry(navigator, onBack)
+                playerEntry(onBack, onReadAlong = { backStack.returnToReader() })
                 prayerEntry(onBack)
                 qiblaEntry(onBack)
                 adhkarEntry(onBack)

@@ -119,4 +119,14 @@ class BackStackTest {
             backStack,
         )
     }
+
+    @Test
+    fun returningToTheReaderClosesWhatCoversIt() {
+        val reader = ReaderRoute(VerseKey(2, 255), jump = "a")
+        val backStack = mutableListOf<NavKey>(ReaderRoute(), reader, HubRoute, PlayerRoute)
+
+        backStack.returnToReader()
+
+        assertEquals(listOf(ReaderRoute(), reader), backStack)
+    }
 }

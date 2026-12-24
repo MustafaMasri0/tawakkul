@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.audio)
     implementation(projects.core.data)
     implementation(projects.core.quran)
     implementation(libs.androidx.activity.compose)

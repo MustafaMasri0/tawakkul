@@ -84,6 +84,13 @@ internal fun VerseActionsContent(
             maxItemsInEachRow = if (usesLargeText()) LARGE_TEXT_ACTIONS_PER_ROW else Int.MAX_VALUE,
             modifier = Modifier.fillMaxWidth(),
         ) {
+            SheetButton(
+                icon = DesignR.drawable.designsystem_ic_play,
+                label = if (selection.single == null) R.string.reader_play else R.string.reader_action_play_from_here,
+                onClick = actions.onPlay,
+                modifier = Modifier.weight(1f),
+                highlighted = true,
+            )
             if (selection.single != null) {
                 BookmarkAction(bookmarked, actions.onToggleBookmark, Modifier.weight(1f))
             }
@@ -140,6 +147,7 @@ private fun SheetHeader(selection: VerseSelection, onDismiss: () -> Unit, modifi
 }
 
 internal data class VerseActions(
+    val onPlay: () -> Unit = {},
     val onToggleBookmark: () -> Unit = {},
     val onCopy: () -> Unit = {},
     val onShare: () -> Unit = {},
@@ -180,7 +188,14 @@ private fun BookmarkAction(bookmarked: Boolean, onToggle: () -> Unit, modifier: 
 }
 
 @Composable
-private fun SheetButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SheetButton(
+    icon: Int,
+    label: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     SheetAction(
         label = stringResource(label),
@@ -194,8 +209,8 @@ private fun SheetButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Mo
         FilledIconButton(
             onClick = onClick,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                containerColor = if (highlighted) scheme.secondaryContainer else scheme.surface,
+                contentColor = if (highlighted) scheme.onSecondaryContainer else scheme.onSurface,
             ),
             interactionSource = interactions,
             modifier = buttonModifier,
@@ -231,6 +246,7 @@ private fun SheetAction(label: String, modifier: Modifier = Modifier, button: @C
 @Composable
 internal fun SelectionToolbar(
     count: Int,
+    onPlay: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onDone: () -> Unit,
@@ -264,6 +280,12 @@ internal fun SelectionToolbar(
                 .widthIn(max = dimensionResource(R.dimen.reader_selection_label_width))
                 .padding(horizontal = dimensionResource(R.dimen.reader_selection_label_padding)),
         )
+        IconButton(onClick = onPlay) {
+            Icon(
+                painter = painterResource(DesignR.drawable.designsystem_ic_play),
+                contentDescription = stringResource(R.string.reader_play),
+            )
+        }
         IconButton(onClick = onCopy) {
             Icon(
                 painter = painterResource(R.drawable.reader_ic_copy),

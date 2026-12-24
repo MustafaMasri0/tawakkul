@@ -1,0 +1,23 @@
+package com.tawakkul.core.audio
+
+import com.tawakkul.core.model.VerseKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+interface RecitationPlayer {
+    val playback: StateFlow<Playback?>
+
+    val progress: Flow<RecitationProgress>
+
+    fun play(from: VerseKey, to: VerseKey? = null)
+
+    fun pause()
+
+    fun resume()
+
+    fun next()
+
+    fun previous()
+
+    fun seekTo(position: Long)
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_title">التلاوة</string>
+    <string name="player_close">إغلاق المشغّل</string>
+    <string name="player_read_along">المتابعة في المصحف</string>
+    <string name="player_read_along_hint">الصفحة تتبع التلاوة. المسها للمتابعة في المصحف.</string>
+    <string name="player_verse">%1$s %2$s</string>
+    <string name="player_recitation">%1$s · %2$s</string>
+    <string name="player_waiting_for_internet">في انتظار الاتصال بالإنترنت</string>
+    <string name="player_position">موضع التلاوة</string>
+    <string name="player_position_description">مضى %1$s وبقي %2$s</string>
+    <string name="player_remaining">\u2066-%1$s\u2069</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_next">الآية التالية</string>
+    <string name="player_previous">الآية السابقة</string>
+    <string name="player_on_mobile_data">الاتصال الآن عبر بيانات الجوال.</string>
+    <string name="player_listen">الاستماع</string>
+    <string name="player_wait_for_wifi">انتظار Wi-Fi</string>
+</resources>

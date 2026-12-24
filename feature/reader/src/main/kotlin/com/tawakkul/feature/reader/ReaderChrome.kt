@@ -9,27 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,17 +33,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.SurahProgress
-import com.tawakkul.core.model.Verse
-import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.quran.surahName
 
 @Composable
@@ -179,104 +163,6 @@ private fun TitleLabel(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun ReaderBottomControls(
-    liveState: LiveState?,
-    backTo: Verse?,
-    pageBookmarked: Boolean,
-    onTogglePageBookmark: () -> Unit,
-    onBack: (Verse) -> Unit,
-    onOpenHub: () -> Unit,
-    onOpenLive: (NavKey) -> Unit,
-    modifier: Modifier = Modifier,
-    hubOpen: Boolean = false,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_chip_gap)),
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = dimensionResource(R.dimen.reader_toolbar_bottom)),
-    ) {
-        if (backTo != null) {
-            AssistChip(
-                onClick = { onBack(backTo) },
-                label = { Text(stringResource(R.string.reader_back_to_page, localizedNumber(backTo.page))) },
-                shape = MaterialTheme.shapes.extraLarge,
-                border = null,
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-            )
-        }
-        HorizontalFloatingToolbar(
-            expanded = true,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
-            expandedShadowElevation = 0.dp,
-        ) {
-            PageBookmarkButton(pageBookmarked, onTogglePageBookmark)
-            if (liveState == null) {
-                HubButton(hubOpen, onOpenHub)
-            } else {
-                LivePill(liveState, hubOpen, onOpenHub, onOpenLive)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun LivePill(liveState: LiveState, hubOpen: Boolean, onOpenHub: () -> Unit, onOpenLive: (NavKey) -> Unit) {
-    SplitButtonLayout(
-        leadingButton = {
-            SplitButtonDefaults.TonalLeadingButton(
-                onClick = { onOpenLive(liveState.destination) },
-                modifier = Modifier.widthIn(max = dimensionResource(R.dimen.reader_pill_width)),
-            ) {
-                Text(liveState.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TonalTrailingButton(checked = hubOpen, onCheckedChange = { onOpenHub() }) {
-                HubIcon(hubOpen)
-            }
-        },
-    )
-}
-
-@Composable
-private fun HubButton(open: Boolean, onClick: () -> Unit) {
-    val colors = if (open) {
-        IconButtonDefaults.filledIconButtonColors()
-    } else {
-        IconButtonDefaults.filledTonalIconButtonColors()
-    }
-    FilledTonalIconButton(onClick = onClick, colors = colors) { HubIcon(open) }
-}
-
-@Composable
-private fun PageBookmarkButton(bookmarked: Boolean, onToggle: () -> Unit) {
-    IconToggleButton(checked = bookmarked, onCheckedChange = { onToggle() }) {
-        Icon(
-            painter = painterResource(
-                if (bookmarked) R.drawable.reader_ic_bookmark_filled else R.drawable.reader_ic_bookmark,
-            ),
-            contentDescription = stringResource(R.string.reader_bookmark_page),
-        )
-    }
-}
-
-@Composable
-private fun HubIcon(open: Boolean) {
-    Icon(
-        painter = painterResource(DesignR.drawable.designsystem_ic_apps),
-        contentDescription = stringResource(if (open) R.string.reader_close_hub else R.string.reader_open_hub),
     )
 }
 

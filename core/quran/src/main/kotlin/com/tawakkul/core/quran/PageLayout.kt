@@ -81,14 +81,19 @@ internal data class PlacedGlyph(
     val verse: VerseKey?,
     val row: Int,
     val isVerseEnd: Boolean = false,
+    val basmalaOf: Int? = null,
 ) {
     val bounds: Rect
         get() = Rect(topLeft, Size(layout.size.width * scaleX, layout.size.height.toFloat()))
 }
 
 internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<PlacedGlyph>, val rowOf: Map<Int, Int>) {
-    fun verseRows(verse: VerseKey): List<Pair<Int, ClosedFloatingPointRange<Float>>> = glyphs
-        .filter { it.verse == verse }
+    fun verseRows(verse: VerseKey) = rowsWhere { it.verse == verse }
+
+    fun basmalaRows(surah: Int) = rowsWhere { it.basmalaOf == surah }
+
+    private fun rowsWhere(matches: (PlacedGlyph) -> Boolean): List<Pair<Int, ClosedFloatingPointRange<Float>>> = glyphs
+        .filter(matches)
         .groupBy(PlacedGlyph::row)
         .map { (row, words) -> row to words.minOf { it.bounds.left }..words.maxOf { it.bounds.right } }
 
@@ -131,6 +136,15 @@ private fun PlacedGlyph.distanceTo(x: Float): Float = when {
 
 internal data class PageHit(val verse: VerseKey, val onMarker: Boolean)
 
+private val QuranPage.firstRow: Int get() = (PageGeometry.LINES_PER_PAGE - lines.size).coerceAtLeast(0) / 2
+
+fun QuranPage.verseSpan(verse: VerseKey): ClosedFloatingPointRange<Float> {
+    val holdsVerse = { line: PageLine -> line is PageLine.Verses && line.words.any { it.verse == verse } }
+    val first = firstRow + lines.indexOfFirst(holdsVerse).coerceAtLeast(0)
+    val last = firstRow + lines.indexOfLast(holdsVerse).coerceAtLeast(0)
+    return first.toFloat() / PageGeometry.LINES_PER_PAGE..(last + 1f) / PageGeometry.LINES_PER_PAGE
+}
+
 internal fun layoutPage(
     page: QuranPage,
     geometry: PageGeometry,
@@ -138,7 +152,7 @@ internal fun layoutPage(
     measurer: TextMeasurer,
     density: Density,
 ): PageLayout {
-    val firstRow = (PageGeometry.LINES_PER_PAGE - page.lines.size).coerceAtLeast(0) / 2
+    val firstRow = page.firstRow
     val rowOf = page.lines.mapIndexed { index, line -> line.number to firstRow + index }.toMap()
     val glyphs = page.lines.flatMap { line ->
         val row = rowOf.getValue(line.number)
@@ -149,7 +163,7 @@ internal fun layoutPage(
                 placeSurahName(line.surah, row, geometry, fonts, measurer, density),
             )
 
-            is PageLine.Basmala -> listOf(placeBasmala(row, geometry, fonts, measurer, density))
+            is PageLine.Basmala -> listOf(placeBasmala(line.surah, row, geometry, fonts, measurer, density))
         }
     }
     return PageLayout(geometry, glyphs, rowOf)
@@ -225,6 +239,7 @@ internal fun placeSurahName(
 )
 
 internal fun placeBasmala(
+    surah: Int,
     row: Int,
     geometry: PageGeometry,
     fonts: PageFonts,
@@ -236,7 +251,7 @@ internal fun placeBasmala(
     row = row,
     geometry = geometry,
     measurer = measurer,
-)
+).copy(basmalaOf = surah)
 
 private fun placeCentred(
     text: String,

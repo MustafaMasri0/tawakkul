@@ -1,9 +1,11 @@
 package com.tawakkul.core.data.di
 
 import com.tawakkul.core.data.BookmarkRepository
+import com.tawakkul.core.data.ListeningSettingsRepository
 import com.tawakkul.core.data.LiveStateRepository
 import com.tawakkul.core.data.LiveStateSource
 import com.tawakkul.core.data.OfflineBookmarkRepository
+import com.tawakkul.core.data.OfflineListeningSettingsRepository
 import com.tawakkul.core.data.OfflineReadingPositionRepository
 import com.tawakkul.core.data.OfflineReadingSettingsRepository
 import com.tawakkul.core.data.OfflineRecentPlaceRepository
@@ -38,6 +40,9 @@ internal interface DataModule {
 
     @Binds
     fun readingSettingsRepository(repository: OfflineReadingSettingsRepository): ReadingSettingsRepository
+
+    @Binds
+    fun listeningSettingsRepository(repository: OfflineListeningSettingsRepository): ListeningSettingsRepository
 
     @Binds
     fun liveStateRepository(repository: PrioritisedLiveStateRepository): LiveStateRepository
