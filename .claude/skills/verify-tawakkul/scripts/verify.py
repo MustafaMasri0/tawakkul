@@ -173,7 +173,7 @@ def write_avd(device):
         "hw.lcd.density": spec["density"],
         "hw.lcd.height": spec["height"],
         "hw.lcd.width": spec["width"],
-        "hw.ramSize": 3072,
+        "hw.ramSize": 2048 if WINDOWS else 3072,
         "image.sysdir.1": IMAGE + "/",
         "tag.id": "google_apis",
     }
@@ -191,12 +191,16 @@ def start_build(log):
 def start_emulator(home, port, log):
     environment = dict(os.environ, ANDROID_AVD_HOME=str(home), ANDROID_HOME=str(sdk()), ANDROID_SDK_ROOT=str(sdk()))
     detached = (
-        {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+        {
+            "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP
+            | subprocess.CREATE_NO_WINDOW
+            | subprocess.BELOW_NORMAL_PRIORITY_CLASS
+        }
         if WINDOWS
         else {"start_new_session": True}
     )
     command = [tool("emulator/emulator"), "-avd", AVD, "-port", str(port), "-no-window", "-no-audio"]
-    command += ["-no-boot-anim", "-no-snapshot", "-no-metrics", "-gpu", "swiftshader_indirect"]
+    command += ["-no-boot-anim", "-no-snapshot", "-no-metrics", "-gpu", "host" if WINDOWS else "swiftshader_indirect"]
     return subprocess.Popen(
         command, env=environment, stdin=subprocess.DEVNULL, stdout=log, stderr=log, close_fds=True, **detached
     )
