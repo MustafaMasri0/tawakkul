@@ -33,7 +33,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - One session and one PR per issue; independent issues can run in parallel. Set the issue's `Status:` as it moves.
 - Code review: once per PR, and only if the PR changes app code. It runs in a separate session with the code-review skill, never in the session that wrote the code.
 - Fix the findings that were reproduced, in the same PR, then merge once CI and any needed PC check pass. Never review the fixes or start a second review.
-- If a review finds a bug that was there before the PR, write it down as its own issue. Don't fix it in that PR or hold up the merge for it. Fix these issues before the feature's last PR, crashes and lost data first.
+- If a review finds a bug that was there before the PR, write it down as its own issue. Don't fix it in that PR or hold up the merge for it. Only crashes and lost data must be fixed before the feature's last PR; other old bugs wait in the issue list and don't hold up a feature.
 - `/verify-tawakkul` on Mustafa's PC: only for a feature's last PR, once for the whole feature; a small app fix that tests can't prove; or a PR that later PRs build on and tests can't prove. If it finds a bug, fix it and recheck only that bug.
 - Screenshots are for checking work only. Never commit them; share them in the conversation instead.
 - Docs stay short and open with a two-line summary. Mustafa prefers brief over thorough.
