@@ -24,8 +24,8 @@ Preconditions: baseline, then `verify swipe 200 1200 900 1200` to page 2.
 - **Position kept.** `verify db user.db "select surah, ayah from reading_position"` still shows `2, 1`.
 - **Back chip.** Run `verify tap "Back to page 2"`, then `verify wait "Al-Baqarah, page 2"`.
 - **System Back.** Jump again, then run `verify key KEYCODE_BACK`. The reader returns to page 2, not to Contents.
-- **Juz.** Run `verify tap "Open contents"`, `verify tap "Juz"` and `verify tap "Juz 2"`, then `verify wait "page 22"`. `Show the quarters of juz 2` opens its quarters.
-- **Page.** In Contents run `verify tap "Page"` and `verify tap "Next page"`. The button changes to `Go to page 3`; tap it and wait for `page 3`.
+- **Juz.** Run `verify tap "Open contents"`, `verify tap "Juz"` and `verify tap "Juz 2"`, then `verify wait "Al-Baqarah, page 22,"`. `Show the quarters of juz 2` opens its quarters.
+- **Page.** Open Contents again, run `verify tap "Page"` and `verify tap "Next page"`. The button changes to `Go to page 23`; tap it, then run `verify wait "Al-Baqarah, page 23,"`.
 - **Saved, empty.** In Contents run `verify tap "Saved"`, then `verify wait "Nothing saved yet"`. With a bookmark the row reads `Page 2`.
 - **Proof.** Run `verify proof` on the open list and again after the jump.
 

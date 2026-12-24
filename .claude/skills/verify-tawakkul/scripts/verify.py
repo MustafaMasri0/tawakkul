@@ -26,6 +26,8 @@ ACTIVITY = f"{PACKAGE}/com.tawakkul.MainActivity"
 AVD = "tawakkul-verify"
 IMAGE = "system-images/android-34/google_apis/x86_64"
 WINDOWS = os.name == "nt"
+READER_TITLES = ("Open contents", "افتح الفهرس")
+LAUNCH_LOCK_PORT = 47560
 DEVICES = {
     "phone": {"width": 1080, "height": 2400, "density": 420, "orientation": "portrait"},
     "tablet": {"width": 2560, "height": 1600, "density": 320, "orientation": "landscape"},
@@ -34,6 +36,14 @@ DEVICES = {
 
 class Failed(Exception):
     pass
+
+
+class Rejected(Failed):
+    pass
+
+
+def run(command, **options):
+    return subprocess.run(command, stdin=subprocess.DEVNULL, **options)
 
 
 def sdk():
@@ -52,6 +62,14 @@ def tool(path):
     return str(sdk() / (path + (".exe" if WINDOWS else "")))
 
 
+def java(name):
+    home = os.environ.get("JAVA_HOME")
+    found = shutil.which(name, path=os.path.join(home, "bin")) if home else shutil.which(name)
+    if not found:
+        raise Failed(f"no {name} in " + (f"JAVA_HOME ({home})" if home else "PATH: install JDK 21"))
+    return found
+
+
 def state():
     if not STATE.exists():
         raise Failed("nothing is launched from this checkout: run launch first")
@@ -60,7 +78,7 @@ def state():
 
 def adb(*arguments, check=True, timeout=60):
     command = [tool("platform-tools/adb"), "-s", f"emulator-{state()['port']}", *arguments]
-    result = subprocess.run(command, capture_output=True, timeout=timeout)
+    result = run(command, capture_output=True, timeout=timeout)
     if check and result.returncode:
         raise Failed((result.stderr or result.stdout).decode("utf8", "replace").strip())
     return result.stdout
@@ -70,8 +88,9 @@ def shell(command, **options):
     return adb("shell", command, **options).decode("utf8", "replace").strip()
 
 
-def driver(*arguments):
-    reply = shell("CLASSPATH=/data/local/tmp/verify-driver.jar app_process / Driver " + " ".join(map(str, arguments)))
+def driver(*arguments, timeout=60):
+    command = "CLASSPATH=/data/local/tmp/verify-driver.jar app_process / Driver " + " ".join(map(str, arguments))
+    reply = shell(command, timeout=timeout)
     line = next((line for line in reply.splitlines() if line.startswith("DRIVER ")), None)
     if line is None:
         raise Failed("the driver did not answer: " + reply[-600:])
@@ -81,18 +100,22 @@ def driver(*arguments):
     return answer["ok"]
 
 
+def driver_wait(command, label, seconds):
+    return driver(command, encoded(label), seconds * 1000, timeout=seconds + 60)
+
+
 def encoded(text):
     return base64.b64encode(text.encode()).decode()
 
 
 def sources():
     digest = hashlib.sha256()
-    for command in (["rev-parse", "HEAD"], ["diff", "HEAD"], ["ls-files", "--others", "--exclude-standard"]):
+    for command in (["rev-parse", "HEAD"], ["diff", "HEAD"], ["ls-files", "-z", "--others", "--exclude-standard"]):
         paths = [] if command[0] == "rev-parse" else ["--", ".", ":!.claude", ":!.scratch", ":!docs", ":!*.md"]
-        output = subprocess.run(["git", *command, *paths], cwd=ROOT, capture_output=True, check=True).stdout
+        output = run(["git", *command, *paths], cwd=ROOT, capture_output=True, check=True).stdout
         digest.update(output)
         if command[0] == "ls-files":
-            for name in output.decode().splitlines():
+            for name in filter(None, output.decode().split("\0")):
                 digest.update((ROOT / name).read_bytes())
     return digest.hexdigest()
 
@@ -116,6 +139,21 @@ def free_port():
         if is_free(port):
             return port
     raise Failed("no free emulator port between 5560 and 5585")
+
+
+def accepts_connections(port):
+    with socket.create_connection(("127.0.0.1", port), timeout=1):
+        return True
+
+
+def launch_lock():
+    lock = socket.socket()
+    try:
+        until(lambda: lock.bind(("127.0.0.1", LAUNCH_LOCK_PORT)) is None, 90, "another checkout is launching")
+    except Failed:
+        lock.close()
+        raise
+    return lock
 
 
 def write_avd(device):
@@ -145,8 +183,9 @@ def write_avd(device):
 
 
 def start_build(log):
-    wrapper = ["java", "-jar", ROOT / "gradle/wrapper/gradle-wrapper.jar"]
-    return subprocess.Popen([*wrapper, ":app:assembleDebug", "--console=plain"], cwd=ROOT, stdout=log, stderr=log)
+    wrapper = [java("java"), "-jar", ROOT / "gradle/wrapper/gradle-wrapper.jar"]
+    command = [*wrapper, ":app:assembleDebug", "--console=plain"]
+    return subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 
 
 def start_emulator(home, port, log):
@@ -163,38 +202,72 @@ def start_emulator(home, port, log):
     )
 
 
+def newest(folder, pattern, version):
+    found = sorted((sdk() / folder).glob(pattern), key=version)
+    if not found:
+        raise Failed(f"nothing in {sdk() / folder}: install it with the Android SDK tools")
+    return found[-1]
+
+
 def build_driver():
     folder = SCRATCH / "driver"
     folder.mkdir(exist_ok=True)
     platform = sdk() / "platforms/android-36/android.jar"
     if not platform.exists():
-        platform = sorted((sdk() / "platforms").glob("android-*/android.jar"))[-1]
-    d8 = sorted((sdk() / "build-tools").glob("*/lib/d8.jar"), key=lambda jar: jar.parts[-3])[-1]
+        platform = newest("platforms", "android-*/android.jar", lambda jar: jar.parts[-2])
+    d8 = newest("build-tools", "*/lib/d8.jar", lambda jar: jar.parts[-3])
     jar = folder / "verify-driver.jar"
-    compile_java = ["javac", "-nowarn", "-XDsuppressNotes", "--release", "11", "-encoding", "UTF-8", "-cp", platform, "-d", folder]
-    subprocess.run([*compile_java, SCRIPTS / "Driver.java"], check=True)
+    compile_java = [java("javac"), "-nowarn", "-XDsuppressNotes", "--release", "11", "-encoding", "UTF-8", "-cp", platform, "-d", folder]
+    run([*compile_java, SCRIPTS / "Driver.java"], check=True)
     classes = sorted(folder.glob("*.class"))
-    dex = ["java", "-cp", d8, "com.android.tools.r8.D8", "--min-api", "34", "--lib", platform, "--output", jar]
-    subprocess.run([*dex, *classes], check=True)
+    dex = [java("java"), "-cp", d8, "com.android.tools.r8.D8", "--min-api", "34", "--lib", platform, "--output", jar]
+    run([*dex, *classes], check=True)
     return jar
 
 
 def until(ready, seconds, what, alive=None):
     end = time.monotonic() + seconds
+    reason = ""
     while time.monotonic() < end:
         if alive and alive.poll() is not None:
             raise Failed(f"{what}: the emulator exited, see {SCRATCH / 'emulator.log'}")
         try:
             if ready():
                 return
-        except (Failed, OSError, subprocess.TimeoutExpired):
-            pass
+        except Rejected:
+            raise
+        except (Failed, OSError, subprocess.TimeoutExpired) as error:
+            reason = f" ({error})"
         time.sleep(1)
-    raise Failed(f"timed out after {seconds}s: {what}")
+    raise Failed(f"timed out after {seconds}s: {what}{reason}")
 
 
 def open_app():
     shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY}")
+
+
+def wait_for_reader(seconds):
+    titles = []
+
+    def shown():
+        titles[:] = [
+            node["description"]
+            for node in driver("see")
+            if node["visible"] and node["description"].endswith(READER_TITLES)
+        ]
+        return bool(titles)
+
+    until(shown, seconds, "the reader did not open")
+    return titles[0]
+
+
+def install():
+    try:
+        return b"Success" in adb("install", "-r", str(APK), timeout=180)
+    except Failed as error:
+        if "INSTALL_FAILED" in str(error) or "INSTALL_PARSE_FAILED" in str(error):
+            raise Rejected(f"install: {error}") from error
+        raise
 
 
 def launch(options):
@@ -202,32 +275,38 @@ def launch(options):
         raise Failed("this checkout already has an instance: drive it, or run stop first")
     if not (sdk() / IMAGE).exists():
         raise Failed(f"missing {IMAGE}: install it with the Android SDK tools")
+    java("java"), java("javac")
     if SCRATCH.exists():
         shutil.rmtree(SCRATCH)
     SCRATCH.mkdir(parents=True)
     started = datetime.datetime.now()
     evidence = CAPTURES / "verify" / started.strftime("%Y%m%d-%H%M%S")
     evidence.mkdir(parents=True)
-    port = free_port()
     before = sources()
     with open(SCRATCH / "gradle.log", "wb") as gradle_log, open(SCRATCH / "emulator.log", "wb") as emulator_log:
-        emulator = start_emulator(write_avd(options.device), port, emulator_log)
-        STATE.write_text(
-            json.dumps({"port": port, "pid": emulator.pid, "device": options.device, "evidence": str(evidence)})
-        )
+        with launch_lock():
+            port = free_port()
+            emulator = start_emulator(write_avd(options.device), port, emulator_log)
+            STATE.write_text(
+                json.dumps({"port": port, "pid": emulator.pid, "device": options.device, "evidence": str(evidence)})
+            )
+            until(lambda: accepts_connections(port), 60, "emulator port", emulator)
         build = start_build(gradle_log)
-        jar = build_driver()
-        if build.wait():
-            raise Failed(f"the build failed, see {SCRATCH / 'gradle.log'}")
+        try:
+            jar = build_driver()
+            if build.wait():
+                raise Failed(f"the build failed, see {SCRATCH / 'gradle.log'}")
+        finally:
+            build.kill()
     until(lambda: shell("getprop sys.boot_completed") == "1", 240, "boot", emulator)
     until(lambda: "package:" in shell("pm path android"), 60, "package manager", emulator)
     adb("push", str(jar), "/data/local/tmp/verify-driver.jar")
-    until(lambda: b"Success" in adb("install", "-r", str(APK), timeout=180), 200, "install", emulator)
+    until(install, 200, "install", emulator)
     shell("settings put secure immersive_mode_confirmations confirmed")
     details = dict(state(), sources=before, apk=sha256(APK))
     STATE.write_text(json.dumps(details))
     open_app()
-    driver("wait", encoded("Open contents"), 60000)
+    wait_for_reader(60)
     doctor(options)
     print(f"evidence: {evidence}")
 
@@ -285,8 +364,8 @@ def query(database, sql):
 def proof(options):
     folder = pathlib.Path(state()["evidence"])
     picture = folder / f"{options.name}.png"
-    picture.write_bytes(adb("exec-out", "screencap", "-p"))
     (folder / f"{options.name}.txt").write_text(rows(driver("see")) + "\n", encoding="utf8")
+    picture.write_bytes(adb("exec-out", "screencap", "-p"))
     return f"{picture} and .txt"
 
 
@@ -306,7 +385,7 @@ def our_emulator():
         command = ["powershell", "-NoProfile", "-Command", script]
     else:
         command = ["ps", "-ww", "-o", "args=", "-p", str(pid)]
-    line = subprocess.run(command, capture_output=True, text=True).stdout.replace('"', "")
+    line = run(command, capture_output=True, text=True).stdout.replace('"', "")
     return pid if f"-avd {AVD} -port {details['port']}" in line else None
 
 
@@ -320,7 +399,7 @@ def stop(_options):
     details = state()
     pid = our_emulator()
     if pid and WINDOWS:
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
     elif pid:
         os.killpg(pid, signal.SIGKILL)
     until(lambda: not our_emulator(), 30, f"emulator pid {pid} is still running")
@@ -340,7 +419,7 @@ def remove_scratch():
 def restart(_options):
     shell(f"am force-stop {PACKAGE}")
     open_app()
-    return driver("wait", encoded("Open contents"), 30000)["description"]
+    return wait_for_reader(30)
 
 
 ACTIONS = {
@@ -352,8 +431,8 @@ ACTIONS = {
     "pinch": lambda options: driver("pinch", options.x, options.y, options.start, options.end),
     "type": type_text,
     "key": lambda options: shell("input keyevent " + options.code) or "pressed",
-    "wait": lambda options: driver("wait", encoded(options.label), options.seconds * 1000),
-    "gone": lambda options: driver("gone", encoded(options.label), options.seconds * 1000),
+    "wait": lambda options: driver_wait("wait", options.label, options.seconds),
+    "gone": lambda options: driver_wait("gone", options.label, options.seconds),
     "db": lambda options: query(options.database, options.sql),
     "restart": restart,
     "adb": lambda options: adb(*options.arguments).decode("utf8", "replace").strip(),
@@ -418,7 +497,7 @@ def main():
     options = parser().parse_args()
     try:
         options.run(options)
-    except (Failed, subprocess.TimeoutExpired) as error:
+    except (Failed, OSError, subprocess.SubprocessError) as error:
         print(f"FAILED {error}", file=sys.stderr)
         if options.command == "launch" and "already has" not in str(error) and STATE.exists():
             print("run stop before launching again", file=sys.stderr)

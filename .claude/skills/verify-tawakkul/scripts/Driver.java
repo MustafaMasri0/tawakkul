@@ -134,7 +134,19 @@ public class Driver {
   }
 
   static List<Node> find(String label) throws Exception {
-    List<List<Node>> windows = windows();
+    return find(windows(), label);
+  }
+
+  static boolean appIsOpen(List<List<Node>> windows) {
+    for (List<Node> nodes : windows) {
+      for (Node node : nodes) {
+        if ("com.tawakkul.tawakkul".contentEquals(String.valueOf(node.info.getPackageName()))) return true;
+      }
+    }
+    return false;
+  }
+
+  static List<Node> find(List<List<Node>> windows, String label) {
     for (boolean exact : new boolean[] {true, false}) {
       for (List<Node> nodes : windows) {
         List<Node> found = matching(nodes, label, exact);
@@ -251,11 +263,13 @@ public class Driver {
         return one(decode(args[1]), 1, Long.parseLong(args[2])).json();
       case "gone": {
         long end = SystemClock.uptimeMillis() + Long.parseLong(args[2]);
-        while (!find(decode(args[1])).isEmpty()) {
+        while (true) {
+          List<List<Node>> windows = windows();
+          if (!appIsOpen(windows)) throw new IllegalStateException("Tawakkul is not on screen");
+          if (find(windows, decode(args[1])).isEmpty()) return "gone";
           if (SystemClock.uptimeMillis() > end) throw new IllegalStateException("still visible: " + decode(args[1]));
           SystemClock.sleep(200);
         }
-        return "gone";
       }
       case "at":
         press(number(args[1]), number(args[2]), Integer.parseInt(args[3]));
