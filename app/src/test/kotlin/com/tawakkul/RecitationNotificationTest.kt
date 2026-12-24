@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.tawakkul.core.audio.RecitationService
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,7 +34,8 @@ class RecitationNotificationTest {
 
         compose.activityRule.scenario.onActivity {
             it.follow.stop()
-            it.onNewIntent(Intent().putExtra(RecitationService.EXTRA_OPEN_RECITATION, true))
+            val tap = Intent().putExtra(RecitationService.EXTRA_OPEN_RECITATION, true)
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, tap)
         }
 
         awaitNode(openHub)

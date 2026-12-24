@@ -161,7 +161,8 @@ internal fun rememberReaderScroller(
         when (view) {
             ReadingView.Mushaf -> if (landscape) {
                 val listState = rememberListState(state.page - 1)
-                val top = with(LocalDensity.current) { dimensionResource(R.dimen.reader_landscape_page_top).roundToPx() }
+                val top =
+                    with(LocalDensity.current) { dimensionResource(R.dimen.reader_landscape_page_top).roundToPx() }
                 val bottom =
                     with(LocalDensity.current) { dimensionResource(R.dimen.reader_landscape_page_bottom).roundToPx() }
                 remember(listState, scope, top, bottom) { ColumnScroller(listState, top + bottom, top, scope) }

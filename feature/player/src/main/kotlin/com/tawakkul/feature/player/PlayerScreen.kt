@@ -43,7 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.R.drawable as Drawables
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.PlayerRoute
@@ -92,7 +92,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, modifier
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(
-                            painter = painterResource(DesignR.drawable.designsystem_ic_expand_more),
+                            painter = painterResource(Drawables.designsystem_ic_expand_more),
                             contentDescription = stringResource(R.string.player_close),
                         )
                     }
@@ -171,27 +171,27 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
 private fun Titles(state: PlayerUiState.Ready, verse: VerseKey) {
     val recitation = state.playback.passage.recitation
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(
-        text = stringResource(R.string.player_verse, surahName(state.surah), localizedNumber(verse.ayah)),
-        style = MaterialTheme.typography.titleLarge,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.semantics { heading() },
-    )
-    Text(
-        text = if (state.waiting) {
-            stringResource(R.string.player_waiting_for_internet)
-        } else {
-            stringResource(
-                R.string.player_recitation,
-                stringResource(recitation.reciter),
-                stringResource(recitation.style),
-            )
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
+        Text(
+            text = stringResource(R.string.player_verse, surahName(state.surah), localizedNumber(verse.ayah)),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = if (state.waiting) {
+                stringResource(R.string.player_waiting_for_internet)
+            } else {
+                stringResource(
+                    R.string.player_recitation,
+                    stringResource(recitation.reciter),
+                    stringResource(recitation.style),
+                )
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
@@ -216,7 +216,7 @@ private fun Controls(state: PlayerUiState.Ready, actions: PlayerActions) {
         ) {
             Icon(
                 painter = painterResource(
-                    if (state.playing) DesignR.drawable.designsystem_ic_pause else DesignR.drawable.designsystem_ic_play,
+                    if (state.playing) Drawables.designsystem_ic_pause else Drawables.designsystem_ic_play,
                 ),
                 contentDescription = stringResource(if (state.playing) R.string.player_pause else R.string.player_play),
                 modifier = Modifier.size(dimensionResource(R.dimen.player_play_icon)),

@@ -151,11 +151,7 @@ class FollowScrollTest {
         compose.waitForIdle()
     }
 
-    private fun recite(
-        verse: VerseKey,
-        status: PlaybackStatus = PlaybackStatus.Playing,
-        following: Boolean = true,
-    ) {
+    private fun recite(verse: VerseKey, status: PlaybackStatus = PlaybackStatus.Playing, following: Boolean = true) {
         val current = checkNotNull(state).reciting(verse, status, following)
         val page = checkNotNull(current.recitation).spot.verse.page
         state = if (following) current.copy(page = page) else current

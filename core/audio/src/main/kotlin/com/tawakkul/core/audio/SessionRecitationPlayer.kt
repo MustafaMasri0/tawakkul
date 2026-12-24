@@ -151,7 +151,7 @@ private fun Player.keepPlaying() {
 }
 
 private fun Player.hasEnded() =
-    playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE && playerError == null
+    playbackState == Player.STATE_ENDED || (playbackState == Player.STATE_IDLE && playerError == null)
 
 private fun Player.status() = when {
     !playWhenReady || playbackState == Player.STATE_IDLE -> PlaybackStatus.Paused

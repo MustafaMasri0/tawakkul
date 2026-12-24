@@ -71,7 +71,12 @@ private fun TimeLabel(text: String) {
     )
 }
 
-internal fun formatTime(millis: Long): String = millis.coerceAtLeast(0L).milliseconds.toComponents { hours, minutes, seconds, _ ->
+internal fun formatTime(millis: Long): String = millis.coerceAtLeast(0L).milliseconds.toComponents {
+        hours,
+        minutes,
+        seconds,
+        _,
+    ->
     if (hours > 0) {
         String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
     } else {

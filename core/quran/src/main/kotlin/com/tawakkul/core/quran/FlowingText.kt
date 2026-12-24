@@ -59,9 +59,14 @@ fun SurahHeading(
     basmalaHighlighted: Boolean = false,
 ) {
     val blocks = remember(surah) {
-        listOfNotNull(FlowBlock.SurahName(surah), FlowBlock.Basmala(surah).takeIf { surah !in SurahsWithoutBasmalaLine })
+        listOfNotNull(
+            FlowBlock.SurahName(surah),
+            FlowBlock.Basmala(surah).takeIf {
+                surah !in SurahsWithoutBasmalaLine
+            },
+        )
     }
-    FlowBox(blocks, page, style, justified = false, modifier) { layout -> 
+    FlowBox(blocks, page, style, justified = false, modifier) { layout ->
         FlowGlyphs(layout, emptySet(), surah.takeIf { basmalaHighlighted })
     }
 }
@@ -89,12 +94,7 @@ private fun FlowBox(
 }
 
 @Composable
-private fun FlowGlyphs(
-    layout: PageLayout,
-    highlights: Set<VerseKey>,
-    basmala: Int?,
-    modifier: Modifier = Modifier,
-) {
+private fun FlowGlyphs(layout: PageLayout, highlights: Set<VerseKey>, basmala: Int?, modifier: Modifier = Modifier) {
     val colors = TawakkulTheme.pageColors
     Canvas(modifier.fillMaxWidth().height(with(LocalDensity.current) { layout.geometry.height.toDp() })) {
         drawHighlight(layout, highlights, basmala, colors.verseFocus)

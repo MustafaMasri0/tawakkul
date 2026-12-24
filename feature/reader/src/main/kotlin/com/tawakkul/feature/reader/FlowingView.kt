@@ -65,11 +65,10 @@ internal class FlowPlace(anchor: FlowAnchor) {
         listState.requestScrollToItem(textIndex(page))
     }
 
-    fun rowsOf(verse: Verse): IntRange? {
-        val position = positions[verse.page] ?: return null
-        val top = position.topOf(verse.key) ?: return null
-        val bottom = position.bottomOf(verse.key) ?: return null
-        return top.roundToInt()..bottom.roundToInt()
+    fun rowsOf(verse: Verse): IntRange? = positions[verse.page]?.run {
+        val top = topOf(verse.key)
+        val bottom = bottomOf(verse.key)
+        if (top == null || bottom == null) null else top.roundToInt()..bottom.roundToInt()
     }
 
     suspend fun holdAnchor() {

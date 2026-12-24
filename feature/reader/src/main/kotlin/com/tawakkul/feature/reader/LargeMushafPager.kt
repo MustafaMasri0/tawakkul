@@ -57,7 +57,8 @@ internal fun LargeMushafPager(
     val covered = with(LocalDensity.current) { chrome.covered.toDp() }
     val top = topUnderBars()
     val bottom by animateDpAsState(
-        targetValue = bottomOverToolbar() + if (state.backTo != null || state.canReturnToRecitation) backChipSpace() else 0.dp,
+        targetValue =
+            bottomOverToolbar() + if (state.backTo != null || state.canReturnToRecitation) backChipSpace() else 0.dp,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
     val margin = max(

@@ -49,7 +49,6 @@ import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingView
-import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.HubRoute
@@ -176,18 +175,17 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     val followScroll = rememberFollowScroll(state, scroller, shownPages, actions)
     val snackbars = remember { SnackbarHostState() }
     val sharing = rememberVerseSharing(state.surahs, snackbars)
-    val extending = state.selection?.extending == true
-    val showBars = barsVisible || extending
+    val showBars = barsVisible || state.extending
     val focus = remember { FocusRequester() }
     val toggleBars = {
         focus.requestFocus()
         barsVisible = !barsVisible
     }
-    val interaction = pageInteraction(state, actions, sharing, extending, toggleBars)
+    val interaction = pageInteraction(state, actions, sharing, state.extending, toggleBars)
     KeepReaderFocused(focus, panel)
     ShowJump(state.jump, scroller, focus, actions.onJumpShown)
     ReaderWindowEffects(barsVisible = showBars, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
-    BackHandler(enabled = extending, onBack = actions.onClearSelection)
+    BackHandler(enabled = state.extending, onBack = actions.onClearSelection)
     Box(
         Modifier
             .fillMaxSize()
@@ -215,22 +213,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
                 actions = actions,
                 sharing = sharing,
                 onOpenSettings = { sheetOpen = true },
-                toolbar = ToolbarActions(
-                    onTogglePlay = { actions.listening.toggle(state.recitation, shownPages.first, scroller) },
-                    onTogglePageBookmark = {
-                        actions.onTogglePageBookmark(state.pageToBookmark(scroller.shownPages))
-                    },
-                    onBack = { verse -> scroller.goBack(verse, state.settings.view, actions) },
-                    onBackToRecitation = actions.listening.onBackToRecitation,
-                    onOpenHub = {
-                        actions.onOpenHub()
-                        actions.onClearSelection()
-                    },
-                    onOpen = { route ->
-                        actions.onOpen(route)
-                        actions.onClearSelection()
-                    },
-                ),
+                toolbar = toolbarActions(state, actions, scroller, shownPages.first),
             )
             SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }
@@ -240,6 +223,8 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         ReadingSheet(settings = state.settings, actions = actions.reading, onDismiss = { sheetOpen = false })
     }
 }
+
+private val ReaderUiState.Ready.extending: Boolean get() = selection?.extending == true
 
 @Composable
 private fun SelectedVerse(
@@ -260,17 +245,6 @@ private fun SelectedVerse(
         DisposableEffect(Unit) { onDispose { reportHeight(0) } }
         VerseActionsSheet(selection, bookmarked, verseActions, onHeight = onSheetHeight)
     }
-}
-
-private fun ReaderScroller.goBack(verse: Verse, view: ReadingView, actions: ReaderActions) {
-    actions.onBackShown()
-    backTo(verse)
-    if (view != ReadingView.Mushaf) actions.onVerseSettled(verse.key)
-}
-
-private fun ReaderUiState.Ready.pageToBookmark(shown: IntRange?): Int {
-    val pages = shown ?: page..page
-    return pages.firstOrNull(::isBookmarked) ?: if (page in pages) page else pages.first
 }
 
 @Composable
