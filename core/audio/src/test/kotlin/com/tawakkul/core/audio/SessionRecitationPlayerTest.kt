@@ -12,11 +12,17 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeNetworkMonitor
 import com.tawakkul.core.testing.FakeQuranRepository
+import java.time.Duration
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -102,6 +109,90 @@ class SessionRecitationPlayerTest {
         val progress = player.progress.first()
         assertEquals(passage.parts[0].duration + 500, progress.elapsed)
         assertEquals(passage.parts.sumOf { it.duration }, progress.duration)
+    }
+
+    @Test
+    fun theBarNeverStepsBackWhenThePlayerCorrectsItsPosition() = listening {
+        play(VerseKey(2, 255))
+        val shown = shownProgress()
+
+        val reported = listOf(0L, 300L, 600L, 450L, 750L, 1_050L, 900L, 1_200L, 1_500L)
+        reported.forEach { position ->
+            device.reach(0, position)
+            pass(300)
+        }
+
+        assertTrue(shown.last() > 0)
+        assertEquals(shown.sorted(), shown)
+    }
+
+    @Test
+    fun theBarKeepsItsPaceIntoTheNextVerse() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+        val boundary = playback.passage.startOf(1)
+        device.reach(0, boundary - 100)
+        val shown = shownProgress()
+        pass(200)
+
+        device.reach(1, 0)
+        idle()
+        pass(50)
+
+        assertEquals(shown.sorted(), shown)
+        assertTrue(shown.last() > boundary)
+    }
+
+    @Test
+    fun aTickDuringTheVerseChangeDoesNotStepBack() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+        val boundary = playback.passage.startOf(1)
+        device.reach(0, boundary - 100)
+        idle()
+        val shown = shownProgress(StandardTestDispatcher(testScheduler))
+        runCurrent()
+        repeat(12) {
+            tick()
+            runCurrent()
+        }
+
+        tick()
+        device.reach(1, 0)
+        idle()
+        runCurrent()
+
+        assertTrue(shown.last() > boundary)
+        assertEquals(shown.sorted(), shown)
+    }
+
+    @Test
+    fun theBarHoldsStillWhilePaused() = listening {
+        play(VerseKey(2, 255))
+        device.reach(0, 1_000)
+        val shown = shownProgress()
+        pass(300)
+        device.pauseByItself()
+        idle()
+        val before = shown.last()
+
+        pass(5_000)
+        assertEquals(before, shown.last())
+
+        player.resume()
+        idle()
+        assertEquals(before, shown.last())
+    }
+
+    @Test
+    fun aShortSeekBackMovesTheBarAtOnce() = listening {
+        play(VerseKey(112, 2), VerseKey(112, 4))
+        val second = playback.passage.startOf(1)
+        device.reach(1, 500)
+        val shown = shownProgress()
+
+        player.seekTo(second)
+        idle()
+
+        assertEquals(second, shown.last())
     }
 
     @Test
@@ -360,6 +451,24 @@ class SessionRecitationPlayerTest {
         idle()
     }
 
+    private fun TestScope.tick() {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TICK_MILLIS))
+        testScheduler.advanceTimeBy(TICK_MILLIS)
+    }
+
+    private fun TestScope.shownProgress(context: CoroutineContext = EmptyCoroutineContext): List<Long> =
+        mutableListOf<Long>().also { shown ->
+            backgroundScope.launch(context) { player.progress.collect { shown += it.elapsed } }
+        }
+
+    private fun TestScope.pass(millis: Long) {
+        idle()
+        repeat((millis / 10).toInt()) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(10))
+            testScheduler.advanceTimeBy(10)
+        }
+    }
+
     private fun unplugHeadphones() {
         ApplicationProvider.getApplicationContext<Context>()
             .sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
@@ -393,3 +502,5 @@ class SessionRecitationPlayerTest {
         }
     }
 }
+
+private const val TICK_MILLIS = 16L
