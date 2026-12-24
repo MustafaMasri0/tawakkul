@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -71,8 +70,7 @@ internal fun ReadingSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, modifier = modifier) {
-        BackWhileOpening(sheet, onDismiss)
+    ReaderBottomSheet(sheet, onDismiss, modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

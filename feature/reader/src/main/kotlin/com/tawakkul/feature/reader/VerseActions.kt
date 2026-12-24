@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -56,14 +55,12 @@ internal fun VerseActionsSheet(
     onHeight: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheet = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    ModalBottomSheet(
-        onDismissRequest = actions.onDismiss,
-        sheetState = sheet,
+    ReaderBottomSheet(
+        sheet = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+        onDismiss = actions.onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.onSizeChanged { onHeight(it.height) },
     ) {
-        BackWhileOpening(sheet, actions.onDismiss)
         VerseActionsContent(selection, bookmarked, actions)
     }
 }
