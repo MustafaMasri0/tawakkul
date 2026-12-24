@@ -12,16 +12,13 @@ import com.tawakkul.core.quran.MushafPageContent
 import com.tawakkul.core.quran.mushafPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val quran: QuranRepository,
@@ -29,10 +26,13 @@ class PlayerViewModel @Inject constructor(
     private val follow: RecitationFollow,
 ) : ViewModel() {
     private var page: MushafPageContent? = null
+    private var last: Playback? = null
 
     val uiState: StateFlow<PlayerUiState> = player.playback
-        .runningFold<Playback?, Playback?>(null) { last, playback -> playback ?: last?.atStart() }
-        .map { playback -> playback?.let { ready(it) } ?: PlayerUiState.NothingPlaying }
+        .map { playback ->
+            last = playback ?: last?.atStart()
+            last?.let { ready(it) } ?: PlayerUiState.NothingPlaying
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState.Loading)
 
     fun onTogglePlay() {
