@@ -11,7 +11,7 @@ internal class RecitationQueue(private val player: Player) {
 
     fun load(plan: RecitationPlan, items: Map<RecitedPart, MediaItem>, at: RecitedStep) {
         arrange(plan, at)
-        player.setMediaItems(sounds.map { it.item(items) }, at.index, 0L)
+        player.setMediaItems(sounds.map { it.item(items) }, plan.placeOf(at), 0L)
     }
 
     fun settle(plan: RecitationPlan, items: Map<RecitedPart, MediaItem>, at: RecitedStep) {
@@ -19,17 +19,19 @@ internal class RecitationQueue(private val player: Player) {
         val before = sounds.take(place)
         val after = sounds.drop(place + 1)
         arrange(plan, at)
-        val wantedAfter = sounds.drop(at.index + 1)
+        val wantedAfter = sounds.drop(plan.placeOf(at) + 1)
         val kept = after.asReversed().zip(wantedAfter.asReversed()).takeWhile { (old, new) -> old == new }.size
         if (after != wantedAfter) {
             val added = wantedAfter.dropLast(kept).map { it.item(items) }
             player.replaceMediaItems(place + 1, place + 1 + after.size - kept, added)
         }
-        val wantedBefore = sounds.take(at.index)
+        val wantedBefore = sounds.take(plan.placeOf(at))
         if (before != wantedBefore) player.replaceMediaItems(0, place, wantedBefore.map { it.item(items) })
     }
 
-    fun placeOf(index: Int): Int = steps.indexOfFirst { it.kind == StepKind.Verse && it.index == index }
+    fun placeOf(verse: RecitedStep): Int = steps.indexOfFirst {
+        it.kind == StepKind.Verse && it.index == verse.index && it.rangeRound == verse.rangeRound
+    }
 
     private fun arrange(plan: RecitationPlan, at: RecitedStep) {
         steps = plan.around(at)

@@ -22,6 +22,7 @@ internal class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     private var state = STATE_IDLE
     private var wanted = false
     private var error: PlaybackException? = null
+    private var suppression = PLAYBACK_SUPPRESSION_REASON_NONE
 
     fun reach(index: Int, position: Long = 0L) = change {
         this.index = index
@@ -44,6 +45,10 @@ internal class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     fun pauseByItself() = change { wanted = false }
 
+    fun loseFocusBriefly() = change { suppression = PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS }
+
+    fun regainFocus() = change { suppression = PLAYBACK_SUPPRESSION_REASON_NONE }
+
     private fun change(edit: () -> Unit) {
         edit()
         invalidateState()
@@ -56,6 +61,7 @@ internal class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         .setContentPositionMs(position)
         .setPlaybackState(if (items.isEmpty()) STATE_IDLE else state)
         .setPlayerError(error)
+        .setPlaybackSuppressionReason(suppression)
         .setPlaybackParameters(speed)
         .setPlayWhenReady(wanted, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)

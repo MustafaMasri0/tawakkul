@@ -16,12 +16,15 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
     private var items: Map<RecitedPart, MediaItem> = emptyMap()
     private var options = ListeningOptions()
     private var reached: RecitedStep? = null
+    private var pausedByPerson = false
 
     val current: StateFlow<Playback?> = mutableCurrent.asStateFlow()
 
     val jumps: StateFlow<Int> = mutableJumps.asStateFlow()
 
     val speed: Float get() = options.speed
+
+    var awaitsAnswer = false
 
     val step: RecitedStep? get() = queue?.step
 
@@ -56,13 +59,11 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
     fun adopt(chosen: ListeningOptions) {
         if (chosen.speed != options.speed) player?.setPlaybackSpeed(chosen.speed)
         options = chosen
+        val timeIsUp = sleepTimer.sleep.value?.isDue == true
+        if (timeIsUp && (current.value == null || pausedByPerson)) sleepTimer.clear()
         whileReciting { _, playback, step ->
             settle(playback.passage, step, playback.status)
-            val timeIsUp = sleepTimer.sleep.value?.isDue == true
-            when {
-                timeIsUp && !playback.status.isActive -> sleepTimer.clear()
-                timeIsUp && step.kind == StepKind.Pause -> fallAsleep()
-            }
+            if (timeIsUp && !pausedByPerson && step.kind == StepKind.Pause) fallAsleep()
         }
     }
 
@@ -81,24 +82,25 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
             }
         }
 
-    fun seekTo(index: Int) = whileReciting { player, playback, step ->
-        val place = queue?.placeOf(index) ?: -1
-        if (place >= 0) {
-            player.seekTo(place, 0L)
-        } else {
-            val target = RecitedStep(index, rangeRound = step.rangeRound)
-            begin(player, playback.passage, items, playback.status, target)
+    fun moveTo(verse: RecitationPlan.(RecitedStep) -> RecitedStep?) = whileReciting { player, playback, step ->
+        val target = plan(playback.passage).verse(step)
+        val place = target?.let { queue?.placeOf(it) } ?: -1
+        when {
+            place >= 0 -> player.seekTo(place, 0L)
+            target != null -> begin(player, playback.passage, items, playback.status, target)
         }
     }
 
-    fun arrive(status: PlaybackStatus, jumped: Boolean) = whileReciting { _, playback, step ->
+    fun arrive(status: PlaybackStatus, jumped: Boolean) = whileReciting { player, playback, step ->
         if (step.kind == StepKind.Sleep) {
             fallAsleep()
         } else {
             val before = reached
             reached = step
-            if (status.isActive && !playback.status.isActive) sleepTimer.clearIfOverdue()
-            if (!status.isActive && sleepTimer.sleep.value?.isDue == true) sleepTimer.clear()
+            if (player.playWhenReady) awaitsAnswer = false
+            val wasPaused = pausedByPerson
+            pausedByPerson = !status.isActive && !player.isInterrupted() && !awaitsAnswer
+            if (wasPaused || pausedByPerson) sleepTimer.clearIfOverdue()
             settle(playback.passage, step, status)
             val recitedAgain = step != before && step.kind == StepKind.Verse && step.index <= (before?.index ?: -1)
             if (jumped || recitedAgain) mutableJumps.update { it + 1 }
@@ -131,3 +133,6 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
 
 private operator fun RecitedPassage.contains(verse: VerseKey) =
     verse.surah == first.surah && verse.ayah in first.ayah..last.ayah
+
+private fun Player.isInterrupted() =
+    playWhenReady && playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE

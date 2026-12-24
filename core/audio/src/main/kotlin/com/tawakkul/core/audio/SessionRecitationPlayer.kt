@@ -87,6 +87,7 @@ internal class SessionRecitationPlayer @Inject constructor(
                 .distinctUntilChanged()
                 .filter { it }
                 .collect {
+                    conductor.awaitsAnswer = true
                     player?.pause()
                     returnWhenAllowed()
                 }
@@ -106,6 +107,7 @@ internal class SessionRecitationPlayer @Inject constructor(
                 controls.forgetRepeats()
                 sleepTimer.clear()
             }
+            sleepTimer.clearIfOverdue()
             conductor.adopt(controls.options.first())
             conductor.announce(passage)
             connected().run {
@@ -133,24 +135,30 @@ internal class SessionRecitationPlayer @Inject constructor(
 
     override fun resume() {
         starting?.cancel()
-        starting = scope.launch { if (gate.pass()) player?.keepPlaying() }
+        starting = scope.launch {
+            if (!gate.pass()) return@launch
+            sleepTimer.clearIfOverdue()
+            player?.keepPlaying()
+        }
     }
 
     override fun next() {
-        player?.seekToNext()
+        conductor.moveTo { verseAfter(it) }
     }
 
     override fun previous() {
-        player?.seekToPrevious()
+        conductor.moveTo { verseBefore(it) }
     }
 
     override fun seekTo(position: Long) {
-        current.value?.passage?.nearestTo(position)?.let(conductor::seekTo)
+        conductor.moveTo { RecitedStep(passage.nearestTo(position), rangeRound = it.rangeRound) }
     }
 
     private fun returnWhenAllowed() {
         if (returning?.isActive == true) return
-        returning = scope.launch { if (gate.pass()) player?.keepPlaying() }
+        returning = scope.launch {
+            if (gate.pass()) player?.keepPlaying() else conductor.awaitsAnswer = false
+        }
     }
 
     private suspend fun connected(): Player = player ?: connection.connect(onLost = ::finish).also {

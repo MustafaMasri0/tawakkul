@@ -3,6 +3,8 @@ package com.tawakkul.core.audio
 import android.content.Context
 import android.os.Looper
 import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,9 +40,19 @@ class RepeatAndTimingTest {
     private val device = FakePlayer()
     private val outside = VersePlayer(device)
     private val settings = FakeListeningSettingsRepository()
+    private val network = FakeNetworkMonitor()
+    private var session: MediaSession? = null
+    private var controller: MediaController? = null
+    private lateinit var gate: MobileDataGate
     private lateinit var controls: ListeningControls
     private lateinit var sleepTimer: SleepTimer
     private lateinit var player: SessionRecitationPlayer
+
+    @After
+    fun release() {
+        controller?.release()
+        session?.release()
+    }
 
     @Test
     fun repeatsEachVerse() = listening {
@@ -134,6 +147,7 @@ class RepeatAndTimingTest {
         play(2, 3)
         controls.pauseBetweenVerses(VersePause.TwoSeconds)
         controls.playAt(1.5f)
+        idle()
 
         assertEquals(1.5f, device.playbackParameters.speed)
         assertEquals(1f, device.playbackParameters.pitch)
@@ -174,6 +188,7 @@ class RepeatAndTimingTest {
 
         repeat(80) {
             device.reach(0, (it + 1) * 40L)
+            idle()
             pass(Duration.ofMillis(20), step = Duration.ofMillis(10))
         }
 
@@ -448,16 +463,152 @@ class RepeatAndTimingTest {
         }
     }
 
+    @Test
+    fun nextAfterTheTimeLeavesARepeatedVerse() = listening {
+        play(2, 4)
+        controls.repeatVerse(2)
+        sleepTimer.choose(SleepChoice.FifteenMinutes)
+        pass(Duration.ofMinutes(16))
+
+        player.next()
+        idle()
+
+        assertEquals("3 Playing", "${playback.verse.ayah} ${playback.status}")
+    }
+
+    @Test
+    fun nextOutsideTheAppGoesAroundTheRangeDuringVerseRepeats() = listening {
+        play(2, 3)
+        controls.repeatVerse(2)
+        controls.repeatRange(2)
+        repeat(2) { finishItem() }
+        assertEquals("3 round 1, range 1", place())
+        assertTrue(playback.hasNext)
+
+        outside.seekToNext()
+        idle()
+
+        assertEquals("2 round 1, range 2", place())
+    }
+
+    @Test
+    fun nextGoesAroundTheRangeDuringVerseRepeats() = listening {
+        play(2, 3)
+        controls.repeatVerse(2)
+        controls.repeatRange(2)
+        repeat(2) { finishItem() }
+
+        player.next()
+        idle()
+
+        assertEquals("2 round 1, range 2", place())
+    }
+
+    @Test
+    fun aShortSoundAfterTheTimeKeepsTheTimer() = listening {
+        play(2, 4)
+        controls.repeatVerse(Repeats.ENDLESS)
+        sleepTimer.choose(SleepChoice.FifteenMinutes)
+        pass(Duration.ofMinutes(16))
+
+        device.loseFocusBriefly()
+        idle()
+        device.regainFocus()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+        repeat(5) { finishItem() }
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
+    @Test
+    fun theTimeEndingDuringACallKeepsTheTimer() = listening {
+        play(2, 4)
+        controls.repeatVerse(Repeats.ENDLESS)
+        sleepTimer.choose(SleepChoice.FifteenMinutes)
+        pass(Duration.ofMinutes(14))
+        device.loseFocusBriefly()
+        idle()
+        pass(Duration.ofMinutes(2))
+        device.regainFocus()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+        repeat(5) { finishItem() }
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
+    @Test
+    fun aTimerThatRanOutAfterTheEndIsForgotten() = listening {
+        play(2, 4)
+        assertEquals(listOf("2", "3", "4"), heard())
+        assertNull(player.playback.value)
+        sleepTimer.choose(SleepChoice.FifteenMinutes)
+        pass(Duration.ofMinutes(20))
+
+        player.play(VerseKey(112, 2), VerseKey(112, 4), again = true)
+        idle()
+        device.reach(0)
+
+        assertEquals(listOf("2", "3", "4"), heard())
+    }
+
+    @Test
+    fun previousInTheFirstPauseRecitesTheVerseAgain() = listening {
+        play(2, 4)
+        controls.pauseBetweenVerses(VersePause.TenSeconds)
+        finishItem()
+
+        player.previous()
+        idle()
+
+        assertEquals("https", device.currentMediaItem?.localConfiguration?.uri?.scheme)
+    }
+
+    @Test
+    fun twoQuickNextsMoveTwoVerses() = listening {
+        play(1, 4)
+        controls.repeatVerse(3)
+        idle()
+        player.next()
+        player.next()
+        idle()
+        assertEquals(VerseKey(112, 2), playback.verse)
+        assertEquals("112:2", device.currentMediaItem?.mediaId)
+    }
+
+    @Test
+    fun theMobileDataQuestionKeepsTheTimer() = listening {
+        play(2, 4)
+        controls.repeatVerse(Repeats.ENDLESS)
+        sleepTimer.choose(SleepChoice.FifteenMinutes)
+        pass(Duration.ofMinutes(16))
+
+        network.connection.value = Connection.MobileData
+        idle()
+        assertEquals(PlaybackStatus.Paused, playback.status)
+        gate.listen()
+        idle()
+        assertEquals(PlaybackStatus.Playing, playback.status)
+        repeat(5) { finishItem() }
+
+        assertEquals(PlaybackStatus.Paused, playback.status)
+    }
+
     private val playback: Playback get() = checkNotNull(player.playback.value)
+
+    private fun place() = playback.run { "${verse.ayah} round ${verseRepeat.round}, range ${rangeRepeat.round}" }
 
     private fun play(first: Int, last: Int) {
         player.play(VerseKey(112, first), VerseKey(112, last))
         idle()
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1))
         device.reach(0)
         idle()
     }
 
     private fun finishItem() {
+        idle()
         device.finishItem()
         idle()
     }
@@ -486,27 +637,35 @@ class RepeatAndTimingTest {
 
     private fun listening(test: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val network = FakeNetworkMonitor()
+        val inApp = throughTheSession(context)
         val passages = Passages(
             context,
             FakeQuranRepository(surahs = listOf(Surah(112, "", "", "", 4, Revelation.Meccan, 1))),
             VerseDurations(context, UnconfinedTestDispatcher(testScheduler)),
         )
+        gate = MobileDataGate(network, HeadphoneMonitor(context), settings, backgroundScope)
         controls = ListeningControls(settings, backgroundScope)
         sleepTimer = SleepTimer(backgroundScope)
         player = SessionRecitationPlayer(
             object : PlayerConnection {
-                override suspend fun connect(onLost: () -> Unit): Player = outside
+                override suspend fun connect(onLost: () -> Unit): Player = inApp
 
                 override fun release() = Unit
             },
             passages,
-            MobileDataGate(network, HeadphoneMonitor(context), settings, backgroundScope),
+            gate,
             network,
             controls,
             sleepTimer,
             backgroundScope,
         )
         test()
+    }
+
+    private fun throughTheSession(context: Context): Player {
+        val opened = MediaSession.Builder(context, outside).setId("repeat-and-timing").build().also { session = it }
+        val connecting = MediaController.Builder(context, opened.token).buildAsync()
+        while (!connecting.isDone) idle()
+        return connecting.get().also { controller = it }
     }
 }

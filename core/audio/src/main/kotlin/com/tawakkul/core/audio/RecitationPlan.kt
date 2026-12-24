@@ -17,18 +17,33 @@ internal data class RecitationPlan(
     val options: ListeningOptions = ListeningOptions(),
     val sleep: Sleep? = null,
 ) {
+    private val firstVerse = passage.parts.indexOfFirst { !it.basmala }
     private val rangeTimes = if (sleep?.choice == SleepChoice.EndOfRange) 1 else options.rangeTimes
 
     fun around(step: RecitedStep): List<RecitedStep> {
         val coming = coming(step)
         val reached = coming.lastOrNull() ?: step
-        return plain(0 until step.index, step.rangeRound) + step + coming +
-            plain(reached.index + 1..passage.parts.lastIndex, reached.rangeRound)
+        return plain(0 until placeOf(step), step.rangeRound) + step + coming +
+            plain(reached.index + 1..passage.parts.lastIndex, reached.rangeRound) +
+            listOfNotNull(rangeAgain(reached))
     }
+
+    fun placeOf(step: RecitedStep): Int = if (step.kind == StepKind.Verse) step.index else step.index + 1
+
+    fun verseAfter(step: RecitedStep): RecitedStep? = if (step.index <
+        passage.parts.lastIndex
+    ) {
+        RecitedStep(step.index + 1, rangeRound = step.rangeRound)
+    } else {
+        rangeAgain(step)
+    }
+
+    fun verseBefore(step: RecitedStep): RecitedStep =
+        RecitedStep((step.index - 1).coerceAtLeast(0), rangeRound = step.rangeRound)
 
     fun silence(step: RecitedStep): Long? = when (step.kind) {
         StepKind.Verse -> null
-        StepKind.Sleep -> atSpeed(NODDING_OFF_MILLIS)
+        StepKind.Sleep -> NODDING_OFF_MILLIS.atSpeed(options.speed)
         StepKind.Pause -> pauseAfter(passage.parts[step.index])
     }
 
@@ -55,25 +70,23 @@ internal data class RecitationPlan(
         !passage.parts[step.index].basmala && step.verseRound < options.verseTimes ->
             step.copy(kind = StepKind.Verse, verseRound = step.verseRound + 1)
 
-        step.index < passage.parts.lastIndex -> RecitedStep(step.index + 1, rangeRound = step.rangeRound)
-
-        step.rangeRound < rangeTimes ->
-            RecitedStep(passage.parts.indexOfFirst { !it.basmala }, rangeRound = step.rangeRound + 1)
-
-        else -> null
+        else -> verseAfter(step)
     }
+
+    private fun rangeAgain(step: RecitedStep): RecitedStep? =
+        if (step.rangeRound < rangeTimes) RecitedStep(firstVerse, rangeRound = step.rangeRound + 1) else null
 
     private fun plain(indices: IntRange, rangeRound: Int) = indices.map { RecitedStep(it, rangeRound = rangeRound) }
 
     private fun pauseAfter(part: RecitedPart): Long? = when (options.pause) {
         VersePause.None -> null
         VersePause.VerseLength -> part.duration
-        else -> options.pause.seconds?.let { atSpeed(it.seconds.inWholeMilliseconds) }
+        else -> options.pause.seconds?.let { it.seconds.inWholeMilliseconds.atSpeed(options.speed) }
     }
-
-    private fun atSpeed(millis: Long) = (millis * options.speed).toLong()
 
     private companion object {
         const val NODDING_OFF_MILLIS = 2_000L
     }
 }
+
+private fun Long.atSpeed(speed: Float) = (this * speed).toLong()

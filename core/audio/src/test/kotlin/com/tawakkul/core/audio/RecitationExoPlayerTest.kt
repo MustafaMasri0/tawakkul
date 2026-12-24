@@ -113,6 +113,8 @@ class RecitationExoPlayerTest {
         focus.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
         runUntil { !player.isPlaying }
         assertEquals(1f, player.volume)
+        assertTrue(player.playWhenReady)
+        assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS, player.playbackSuppressionReason)
 
         focus.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
         runUntil { player.isPlaying }
