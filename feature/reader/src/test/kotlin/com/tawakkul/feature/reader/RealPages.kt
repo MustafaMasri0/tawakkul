@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.data.OfflineTranslationRepository
 import com.tawakkul.core.database.InstalledTranslations
@@ -15,7 +17,9 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.progressAt
 import com.tawakkul.core.quran.mushafPage
+import com.tawakkul.core.quran.verseSpan
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
 internal fun realSelection(vararg verses: VerseKey, extending: Boolean = false): VerseSelection {
@@ -80,4 +84,22 @@ internal fun verseOn(page: Int, key: VerseKey) =
 internal fun InLanguage(language: String, content: @Composable () -> Unit) {
     val direction = if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction, content = content)
+}
+
+internal fun ReaderUiState.Ready.reciting(
+    verse: VerseKey,
+    status: PlaybackStatus = PlaybackStatus.Playing,
+    following: Boolean = true,
+    basmala: Boolean = false,
+): ReaderUiState.Ready {
+    val content = pages.values.first { verse in it.page.verses }
+    val spot = RecitedSpot(verseOn(content.number, verse), basmala, content.page.verseSpan(verse))
+    return copy(
+        recitation = ReaderRecitation(
+            spot = spot,
+            status = status,
+            following = following,
+            progress = flowOf(RecitationProgress(elapsed = 40_000L, duration = 100_000L)),
+        ),
+    )
 }

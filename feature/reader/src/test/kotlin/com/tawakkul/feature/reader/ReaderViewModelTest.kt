@@ -1,6 +1,7 @@
 package com.tawakkul.feature.reader
 
 import androidx.lifecycle.SavedStateHandle
+import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.Bookmark
@@ -8,25 +9,20 @@ import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageColour
-import com.tawakkul.core.model.PageLine
-import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.RecentPlace
-import com.tawakkul.core.model.Revelation
-import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.model.Word
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
-import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
 import com.tawakkul.core.testing.FakeRecentPlaceRepository
+import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import java.time.Instant
@@ -174,7 +170,7 @@ class ReaderViewModelTest {
 
         val state = ready(viewModel)
         assertEquals(9, state.page)
-        assertEquals(PendingJump(verse(3, 4, page = 9), "b"), state.jump)
+        assertEquals(PendingJump(testVerse(3, 4, page = 9), "b"), state.jump)
         assertEquals(VerseKey(3, 4), state.highlight)
         assertEquals(2, state.backTo?.page)
         assertEquals(VerseKey(2, 1), positions.saved.value)
@@ -213,7 +209,7 @@ class ReaderViewModelTest {
     fun aPageTurnFinishingWhileTheJumpLoadsNeverBlanksTheReader() = (0L..160L step 5).forEach { gap ->
         runTest {
             positions.saved.value = VerseKey(2, 1)
-            val fake = quran()
+            val fake = testQuran()
             val slow = object : QuranRepository by fake {
                 override suspend fun page(number: Int, edition: MushafEdition) =
                     fake.page(number, edition).also { delay(10) }
@@ -240,7 +236,7 @@ class ReaderViewModelTest {
     @Test
     fun aPageTurnJustBeforeTheJumpIsKeptAsTheReadingPosition() = runTest {
         positions.saved.value = VerseKey(2, 1)
-        val fake = quran()
+        val fake = testQuran()
         val slow = object : QuranRepository by fake {
             override suspend fun verse(key: VerseKey, edition: MushafEdition) =
                 fake.verse(key, edition).also { delay(10) }
@@ -513,7 +509,7 @@ class ReaderViewModelTest {
     @Test
     fun endingTheSelectionWhileAVerseLoadsKeepsItEnded() = runTest {
         val loaded = CompletableDeferred<Unit>()
-        val fake = quran()
+        val fake = testQuran()
         val slow = object : QuranRepository by fake {
             override suspend fun verse(key: VerseKey, edition: MushafEdition): Verse? {
                 loaded.await()
@@ -659,7 +655,7 @@ class ReaderViewModelTest {
         ReadingView.entries.forEach { view ->
             settings.current.value = ReadingSettings(view = view)
             positions.saved.value = VerseKey(2, 5)
-            val fake = quran()
+            val fake = testQuran()
             val slow = object : QuranRepository by fake {
                 override suspend fun page(number: Int, edition: MushafEdition) =
                     fake.page(number, edition).also { delay(1_000) }
@@ -700,7 +696,7 @@ class ReaderViewModelTest {
     private fun viewModel(
         route: ReaderRoute = ReaderRoute(),
         savedState: SavedStateHandle = SavedStateHandle(),
-        quran: QuranRepository = quran(),
+        quran: QuranRepository = testQuran(),
         translations: TranslationRepository = FakeTranslationRepository(),
     ) = ReaderViewModel(
         route,
@@ -713,6 +709,8 @@ class ReaderViewModelTest {
         bookmarks,
         recentPlaces,
         liveStates,
+        FakeRecitationPlayer(),
+        RecitationFollow(),
     )
 
     private fun TestScope.collect(viewModel: ReaderViewModel) {
@@ -723,52 +721,6 @@ class ReaderViewModelTest {
         collect(viewModel)
         return viewModel.uiState.value as ReaderUiState.Ready
     }
-
-    private fun quran(): FakeQuranRepository {
-        val verses = listOf(verse(1, 1, page = 1), verse(1, 2, page = 1)) +
-            (1..8).map { ayah -> verse(2, ayah, page = 2 + (ayah - 1) / 2) } +
-            (6..MushafEdition.MadaniV1.pageCount).map { page -> verse(3, page - 5, page = page) }
-        val pages = verses.groupBy(Verse::page).map { (page, onPage) ->
-            QuranPage(
-                edition = MushafEdition.MadaniV1,
-                number = page,
-                lines = listOf(
-                    PageLine.Verses(
-                        number = 1,
-                        surah = onPage.first().key.surah,
-                        centered = false,
-                        words = onPage.mapIndexed { index, verse ->
-                            Word(
-                                id = verse.key.ayah * 10 + index,
-                                verse = verse.key,
-                                position = 1,
-                                glyph = "x",
-                                isVerseEnd = true,
-                            )
-                        },
-                    ),
-                ),
-            )
-        }
-        return FakeQuranRepository(
-            surahs = listOf(surah(1, firstPage = 1), surah(2, firstPage = 2), surah(3, firstPage = 6)),
-            verses = verses,
-            pages = pages,
-        )
-    }
-
-    private fun verse(surah: Int, ayah: Int, page: Int) =
-        Verse(key = VerseKey(surah, ayah), page = page, juz = 1, hizbQuarter = 1, textUthmani = "")
-
-    private fun surah(number: Int, firstPage: Int) = Surah(
-        number = number,
-        nameArabic = "",
-        nameEnglish = "",
-        meaning = "",
-        verseCount = 0,
-        revelation = Revelation.Meccan,
-        firstPage = firstPage,
-    )
 
     private companion object {
         const val HIGHLIGHT_MILLIS = 4_001L

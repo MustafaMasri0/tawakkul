@@ -77,7 +77,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val bookmarkLock = Mutex()
 
     private val selector = VerseSelector(viewModelScope, quran, loaded)
-    private val companion = RecitationCompanion(quran, player, follow)
+    private val companion = RecitationCompanion(viewModelScope, quran, player, follow)
     private var companionJob: Job? = null
 
     private val chrome =

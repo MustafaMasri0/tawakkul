@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_title">Recitation</string>
+    <string name="player_close">Close the player</string>
+    <string name="player_read_along">Read along in the reader</string>
+    <string name="player_read_along_hint">The page follows the recitation. Tap it to read along in the reader.</string>
+    <string name="player_verse">%1$s %2$s</string>
+    <string name="player_recitation">%1$s · %2$s</string>
+    <string name="player_waiting_for_internet">Waiting for internet</string>
+    <string name="player_position">Position in the recitation</string>
+    <string name="player_position_description">%1$s played, %2$s left</string>
+    <string name="player_remaining">\u2066-%1$s\u2069</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_next">Next verse</string>
+    <string name="player_previous">Previous verse</string>
+    <string name="player_on_mobile_data">You\'re on mobile data.</string>
+    <string name="player_listen">Listen</string>
+    <string name="player_wait_for_wifi">Wait for Wi-Fi</string>
+</resources>

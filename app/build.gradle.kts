@@ -43,6 +43,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.audio)
     implementation(projects.core.designsystem)
     implementation(projects.core.navigation)
     implementation(projects.feature.adhkar)
@@ -51,6 +52,7 @@ dependencies {
     implementation(projects.feature.hub)
     implementation(projects.feature.names)
     implementation(projects.feature.onboarding)
+    implementation(projects.feature.player)
     implementation(projects.feature.prayer)
     implementation(projects.feature.reader)
     implementation(projects.feature.settings)

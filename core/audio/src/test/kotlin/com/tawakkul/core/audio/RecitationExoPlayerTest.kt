@@ -42,7 +42,12 @@ import org.robolectric.annotation.Config
 class RecitationExoPlayerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private var failure: (DataSpec) -> IOException? = { null }
-    private val player = ExoPlayer.Builder(context, RenderersFactory { _, _, _, _, _ -> arrayOf(FakeRenderer(C.TRACK_TYPE_AUDIO)) })
+    private val player = ExoPlayer.Builder(
+        context,
+        RenderersFactory { _, _, _, _, _ ->
+            arrayOf(FakeRenderer(C.TRACK_TYPE_AUDIO))
+        },
+    )
         .forRecitation(context) { FlakySource() }
         .build()
 
