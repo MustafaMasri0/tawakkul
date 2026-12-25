@@ -1,6 +1,8 @@
-# Issue tracker: Local Markdown
+# Issue tracker
 
-Issues and specs for this repo live as markdown files in `.scratch/`. There is no GitHub Issues tracker: this is a one-developer project.
+Specs and planned work live as markdown files in `.scratch/`. Bugs left for later are GitHub issues with the `bug` label.
+
+Before opening a bug, search the open issues for it. Give it the steps to reproduce, what happens and what should happen.
 
 ## Conventions
 
