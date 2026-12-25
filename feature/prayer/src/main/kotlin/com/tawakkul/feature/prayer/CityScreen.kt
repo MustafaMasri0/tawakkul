@@ -1,8 +1,5 @@
 package com.tawakkul.feature.prayer
 
-import android.icu.text.DisplayContext
-import android.icu.text.LocaleDisplayNames
-import android.icu.util.ULocale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -30,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,12 +42,12 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ScreenTopBar
+import com.tawakkul.core.designsystem.component.countryName
 import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.rememberLocationRequest
 import com.tawakkul.core.navigation.CityRoute
 import com.tawakkul.core.navigation.panelEntry
 import com.tawakkul.core.prayertimes.City
-import java.util.Locale
 
 fun EntryProviderScope<NavKey>.cityEntry(onBack: () -> Unit) {
     panelEntry<CityRoute> {
@@ -171,7 +167,7 @@ private val LocationSearch.message: Int
 
 @Composable
 private fun CityItem(city: City, index: Int, count: Int, onClick: () -> Unit) {
-    val area = area(city, LocalConfiguration.current.locales[0])
+    val area = area(city)
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
@@ -183,11 +179,8 @@ private fun CityItem(city: City, index: Int, count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun area(city: City, locale: Locale): String? {
-    val names = remember(locale) {
-        LocaleDisplayNames.getInstance(ULocale.forLocale(locale), DisplayContext.LENGTH_SHORT)
-    }
-    val country = city.country.takeIf(String::isNotEmpty)?.let(names::regionDisplayName)
+private fun area(city: City): String? {
+    val country = city.country.takeIf(String::isNotEmpty)?.let { countryName(it) }
     return when {
         country == null -> null
         city.region.isEmpty() -> country

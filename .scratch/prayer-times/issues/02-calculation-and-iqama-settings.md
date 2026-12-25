@@ -1,6 +1,6 @@
 # Calculation and iqama settings
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 2, stories 15–19; ADR 0013)
 Blocked by: 01
 

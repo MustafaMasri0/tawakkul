@@ -7,6 +7,7 @@ import com.tawakkul.core.prayertimes.Place
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -27,6 +28,7 @@ sealed interface PrayerTimes {
         val countdown: Duration,
         val iqama: Map<Prayer, Instant>?,
         val khutbah: LocalTime?,
+        val hijriDate: LocalDate = now.toLocalDate(),
     ) : PrayerTimes {
         val zone: ZoneId get() = place.zone
 

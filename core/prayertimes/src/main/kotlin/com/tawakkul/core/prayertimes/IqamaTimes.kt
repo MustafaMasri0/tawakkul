@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 
 data class IqamaRule(val minutes: Map<Prayer, Int>?, val khutbah: LocalTime?)
 
-class IqamaTimes private constructor(private val entries: List<Entry>) {
+class IqamaTimes private constructor(val updated: LocalDate, private val entries: List<Entry>) {
     fun ruleFor(country: String, date: LocalDate): IqamaRule? {
         val entry = entries.filter { it.country == country && it.covers(date) }
             .maxByOrNull { if (it.isDated) 1 else 0 }
@@ -38,7 +38,7 @@ class IqamaTimes private constructor(private val entries: List<Entry>) {
     }
 
     @Serializable
-    private data class File(val countries: List<Line>)
+    private data class File(val updated: String, val countries: List<Line>)
 
     @Serializable
     private data class Line(
@@ -63,14 +63,15 @@ class IqamaTimes private constructor(private val entries: List<Entry>) {
     }
 
     companion object {
-        val None = IqamaTimes(emptyList())
+        val None = IqamaTimes(LocalDate.MIN, emptyList())
 
         private val SensibleMinutes = 1..60
         private val SensibleKhutbah = LocalTime.of(11, 0)..LocalTime.of(14, 30)
         private val Format = Json { ignoreUnknownKeys = true }
 
         fun parse(json: String): IqamaTimes = try {
-            IqamaTimes(Format.decodeFromString<File>(json).countries.map(::Entry))
+            val file = Format.decodeFromString<File>(json)
+            IqamaTimes(LocalDate.parse(file.updated), file.countries.map(::Entry))
         } catch (error: DateTimeException) {
             throw IllegalArgumentException("Odd date or time in the iqama file", error)
         }

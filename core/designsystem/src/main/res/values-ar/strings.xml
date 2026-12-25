@@ -16,4 +16,21 @@
     <string name="designsystem_hours">%1$s\u00A0س</string>
     <string name="designsystem_minutes">%1$s\u00A0د</string>
     <string name="designsystem_seconds">%1$s\u00A0ث</string>
+    <string name="designsystem_method_muslim_world_league">رابطة العالم الإسلامي</string>
+    <string name="designsystem_method_north_america">الجمعية الإسلامية لأمريكا الشمالية</string>
+    <string name="designsystem_method_egyptian">الهيئة المصرية العامة للمساحة</string>
+    <string name="designsystem_method_umm_al_qura">أم القرى، مكة المكرمة</string>
+    <string name="designsystem_method_karachi">جامعة العلوم الإسلامية، كراتشي</string>
+    <string name="designsystem_method_gulf">منطقة الخليج</string>
+    <string name="designsystem_method_kuwait">الكويت</string>
+    <string name="designsystem_method_qatar">قطر</string>
+    <string name="designsystem_method_singapore">سنغافورة وإندونيسيا</string>
+    <string name="designsystem_method_turkey">رئاسة الشؤون الدينية، تركيا</string>
+    <string name="designsystem_method_moonsighting">لجنة رؤية الهلال</string>
+    <string name="designsystem_method_tehran">جامعة طهران</string>
+    <string name="designsystem_method_jafari">الجعفري، قم</string>
+    <string name="designsystem_method_france">مسلمو فرنسا</string>
+    <string name="designsystem_method_russia">الإدارة الدينية لمسلمي روسيا</string>
+    <string name="designsystem_asr_standard">العصر شافعي</string>
+    <string name="designsystem_asr_hanafi">العصر حنفي</string>
 </resources>

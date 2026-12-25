@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_calculation_title">الموقع وطريقة الحساب</string>
+    <string name="prayer_needs_city">مواقيت الصلاة تحتاج إلى مدينتك أولًا.</string>
+    <string name="prayer_city_chosen">اختيرت يدويًا. اضغط لتغييرها.</string>
+    <string name="prayer_method">طريقة الحساب</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_far_north">قاعدة الليالي القصيرة</string>
+    <string name="prayer_automatic">تلقائي</string>
+    <string name="prayer_automatic_choice">تلقائي · %1$s</string>
+    <string name="prayer_usual_in">المعتاد في %1$s</string>
+    <string name="prayer_usual_here">المعتاد في مدينتك</string>
+    <string name="prayer_method_angles">الفجر %1$s° · العشاء %2$s°</string>
+    <string name="prayer_method_minutes">الفجر %1$s° · العشاء بعد المغرب بـ %2$s د</string>
+    <string name="prayer_asr_standard">الجمهور (شافعي، مالكي، حنبلي)</string>
+    <string name="prayer_asr_hanafi">حنفي</string>
+    <string name="prayer_asr_standard_detail">حين يصير ظل الشيء مثله</string>
+    <string name="prayer_asr_hanafi_detail">بعد ذلك، حين يصير ظل الشيء مثليه</string>
+    <string name="prayer_far_north_middle">منتصف الليل</string>
+    <string name="prayer_far_north_seventh">سُبع الليل</string>
+    <string name="prayer_far_north_angle">زاوية الشفق</string>
+    <string name="prayer_far_north_own">تحدّدها طريقة الحساب</string>
+    <string name="prayer_far_north_automatic_detail">سُبع الليل في المناطق البعيدة عن خط الاستواء، ومنتصف الليل في غيرها</string>
+    <string name="prayer_far_north_middle_detail">لا يسبق الفجر منتصف الليل، ولا يتأخر العشاء عنه</string>
+    <string name="prayer_far_north_seventh_detail">العشاء في السُّبع الأول من الليل، والفجر في السُّبع الأخير</string>
+    <string name="prayer_far_north_angle_detail">يتبع الجزء من الليل زوايا طريقة الحساب</string>
+    <string name="prayer_adjust_title">تعديل أوقات الأذان</string>
+    <string name="prayer_adjust_note">إن اختلف توقيت مسجدك ببضع دقائق. تتحرك الإقامة مع الأذان.</string>
+    <string name="prayer_minutes">%1$s\u00A0د</string>
+    <string name="prayer_minute_earlier">تقديم %1$s دقيقة</string>
+    <string name="prayer_minute_later">تأخير %1$s دقيقة</string>
+    <string name="prayer_hijri_title">التاريخ الهجري</string>
+    <string name="prayer_hijri_detail">للتعديل إن بدأ الشهر في بلدك في يوم آخر.</string>
+    <string name="prayer_day_earlier">تقديم يوم</string>
+    <string name="prayer_day_later">تأخير يوم</string>
+</resources>

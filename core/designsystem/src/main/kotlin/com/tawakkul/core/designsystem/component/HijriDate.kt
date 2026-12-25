@@ -1,0 +1,19 @@
+package com.tawakkul.core.designsystem.component
+
+import android.icu.text.SimpleDateFormat
+import android.icu.util.TimeZone
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun hijriDate(date: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val ummAlQura = Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("ca", "islamic-umalqura").build()
+    val format = SimpleDateFormat("d MMMM y", ummAlQura)
+    format.timeZone = TimeZone.GMT_ZONE
+    return localizedDigits(format.format(Date.from(date.atStartOfDay(ZoneOffset.UTC).toInstant())))
+}

@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation(projects.core.model)
+    implementation(projects.core.prayertimes)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)

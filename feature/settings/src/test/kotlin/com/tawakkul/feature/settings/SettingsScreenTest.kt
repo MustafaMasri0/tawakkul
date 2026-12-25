@@ -1,13 +1,22 @@
 package com.tawakkul.feature.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.model.ReadingSettings
+import com.tawakkul.core.prayertimes.Calculation
+import com.tawakkul.core.prayertimes.City
+import com.tawakkul.core.testing.Cities
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,13 +53,39 @@ class SettingsScreenTest {
         )
     }
 
-    private fun show(savedSurahs: Int) = compose.setContent {
+    @Test
+    fun saysWhereTheIqamaComesFrom() {
+        var prayer by mutableStateOf<PrayerSummary?>(null)
+        compose.setContent { Settings(savedSurahs = 0, prayer = prayer) }
+        val scroll = compose.onNode(hasScrollAction())
+        scroll.performScrollToNode(hasText("Iqama times"))
+        compose.onAllNodesWithText("No city yet").assertCountEquals(2)
+
+        fun summary(city: City, iqama: IqamaOrigin) = PrayerSummary(city, Calculation.forCountry(city.country), iqama)
+        listOf(
+            summary(Cities.Riyadh, IqamaOrigin.Country) to "Country default · Saudi Arabia",
+            summary(Cities.Amman, IqamaOrigin.None) to "No published times in Jordan",
+            summary(Cities.Riyadh.copy(country = ""), IqamaOrigin.None) to "No published times",
+            summary(Cities.Amman, IqamaOrigin.Mosque) to "My mosque's times",
+        ).forEach { (summary, detail) ->
+            prayer = summary
+            compose.onNodeWithText(detail).assertExists()
+        }
+        compose.onNodeWithText("Amman · Muslim World League · Shafi'i Asr").assertExists()
+    }
+
+    private fun show(savedSurahs: Int) = compose.setContent { Settings(savedSurahs, prayer = null) }
+
+    @Composable
+    private fun Settings(savedSurahs: Int, prayer: PrayerSummary?) {
         SettingsScreen(
-            state = SettingsUiState.Ready(ReadingSettings(), Recitation.Husary, savedSurahs),
+            state = SettingsUiState.Ready(ReadingSettings(), Recitation.Husary, savedSurahs, prayer),
             onBack = {},
             onKeepScreenOnChange = {},
             onVolumeKeysTurnPagesChange = {},
             onOpenDownloads = { opened = true },
+            onOpenCalculation = {},
+            onOpenIqama = {},
         )
     }
 }

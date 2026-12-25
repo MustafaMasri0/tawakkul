@@ -1,4 +1,5 @@
 {
+  "updated": "2026-12-25",
   "countries": [
     {
       "country": "SA",
@@ -7,8 +8,8 @@
     },
     {
       "country": "QA",
-      "iqama": { "fajr": 20, "dhuhr": 20, "asr": 20, "maghrib": 10, "isha": 20 },
-      "source": "https://al-sharq.com/article/12/07/2021/"
+      "iqama": { "fajr": 25, "dhuhr": 20, "asr": 25, "maghrib": 10, "isha": 20 },
+      "source": "https://www.qatarch.com/brief-altakwem"
     },
     {
       "country": "AE",

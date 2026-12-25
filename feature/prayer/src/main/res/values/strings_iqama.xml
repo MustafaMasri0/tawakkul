@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_iqama_title">Iqama times</string>
+    <string name="prayer_use_mosque">Use my mosque\'s time</string>
+    <string name="prayer_mosque_note">Turn on a prayer to set its iqama yourself.</string>
+    <string name="prayer_iqama_detail">%1$s · %2$s · %3$s</string>
+    <string name="prayer_khutbah_detail">%1$s · %2$s</string>
+    <string name="prayer_after_adhan">%1$s\u00A0min after adhan</string>
+    <string name="prayer_my_mosque">my mosque</string>
+    <string name="prayer_country_default">%1$s default</string>
+    <string name="prayer_published_time">published time</string>
+    <string name="prayer_no_published_time">No published time</string>
+    <string name="prayer_no_published_time_in">No published time in %1$s</string>
+    <string name="prayer_minutes_after">%1$s iqama, minutes after the adhan</string>
+    <string name="prayer_minute_less">%1$s iqama one minute earlier</string>
+    <string name="prayer_minute_more">%1$s iqama one minute later</string>
+    <string name="prayer_jumuah_title">Jumu\'ah</string>
+    <string name="prayer_khutbah">Khutbah time</string>
+    <string name="prayer_change_khutbah">Change the time</string>
+    <string name="prayer_save">Save</string>
+    <string name="prayer_cancel">Cancel</string>
+</resources>

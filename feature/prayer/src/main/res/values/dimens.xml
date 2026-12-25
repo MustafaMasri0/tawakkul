@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="prayer_margin">16dp</dimen>
+    <dimen name="prayer_gap">8dp</dimen>
+    <dimen name="prayer_stepper_value">64dp</dimen>
 </resources>
