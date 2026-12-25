@@ -30,10 +30,7 @@ class AdhanCheck : AppCheck() {
         installAfresh()
         shell("appops set $PACKAGE SCHEDULE_EXACT_ALARM allow")
         openTheApp()
-        find(By.textContains("Set prayer times")).click()
-        find(By.text("Choose city")).click()
-        find(By.clazz("android.widget.EditText")).text = "riyad"
-        find(By.text("Riyadh")).click()
+        chooseRiyadh()
         find(By.text("Yes")).click()
         listOf("Fajr" to "Fajr adhan", "Asr" to "Adhan sound").forEach { (prayer, voice) ->
             find(By.descStartsWith("$prayer, ")).click()

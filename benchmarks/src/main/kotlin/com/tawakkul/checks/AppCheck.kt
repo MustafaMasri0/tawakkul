@@ -30,6 +30,13 @@ abstract class AppCheck {
         find(By.descContains("Open contents"))
     }
 
+    protected fun chooseRiyadh() {
+        find(By.textContains("Set prayer times")).click()
+        find(By.text("Choose city")).click()
+        find(By.clazz("android.widget.EditText")).text = "riyad"
+        find(By.text("Saudi Arabia")).click()
+    }
+
     protected fun closeTheApp() {
         shell("am force-stop $PACKAGE")
         assertFalse(crashes(), crashes().contains(PACKAGE))
