@@ -243,7 +243,7 @@ class StoredRecitationDownloadsTest {
     ): StoredRecitationDownloads = StoredRecitationDownloads(
         files = RecitationFiles(context),
         sizes = { List(114) { surahSize } },
-        fetcher = VerseFetcher(host),
+        fetcher = AudioFetcher(host),
         scheduler = { schedules += it },
         quran = FakeQuranRepository(
             surahs = listOf(SURAH, OTHER_SURAH).map { Surah(it, "", "", "", VERSES, Revelation.Meccan, 1) },

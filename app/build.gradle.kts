@@ -43,6 +43,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.alarms)
     implementation(projects.core.audio)
     implementation(projects.core.data)
     implementation(projects.core.designsystem)

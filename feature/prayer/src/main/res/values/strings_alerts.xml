@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_alerts_adhan">Adhan %1$s</string>
+    <string name="prayer_alerts_adhan_iqama">Adhan %1$s · Iqama %2$s</string>
+    <string name="prayer_alerts_adhan_khutbah">Adhan %1$s · Khutbah %2$s</string>
+    <string name="prayer_alerts_at_the_time">At the time</string>
+    <string name="prayer_alerts_off">Off</string>
+    <string name="prayer_alerts_silent">Silent</string>
+    <string name="prayer_alerts_short">Short</string>
+    <string name="prayer_alerts_full">Adhan</string>
+    <string name="prayer_alerts_off_detail">No notification at prayer time.</string>
+    <string name="prayer_alerts_silent_detail">A notification without sound.</string>
+    <string name="prayer_alerts_short_detail">Only the opening takbir.</string>
+    <string name="prayer_alerts_full_detail">The whole adhan. Stop it from the notification or with a volume key.</string>
+    <string name="prayer_alerts_voice">Adhan sound</string>
+    <string name="prayer_alerts_fajr_voice">Fajr adhan</string>
+    <string name="prayer_alerts_play_sample">Play a sample of %1$s</string>
+    <string name="prayer_alerts_stop_sample">Stop the sample</string>
+    <string name="prayer_alerts_on_silent">Play on silent</string>
+    <string name="prayer_alerts_on_silent_detail">Also on vibrate and Do Not Disturb</string>
+    <string name="prayer_alerts_reminder">Reminder before</string>
+    <string name="prayer_alerts_reminder_time">%1$s before</string>
+    <string name="prayer_alerts_earlier">Remind earlier</string>
+    <string name="prayer_alerts_later">Remind later</string>
+    <string name="prayer_alerts_iqama">Iqama</string>
+    <string name="prayer_alerts_iqama_reminder">Iqama reminder</string>
+    <string name="prayer_alerts_iqama_reminder_detail">When the congregation stands</string>
+    <string name="prayer_alerts_mosque_detail">Set your mosque\'s iqama times</string>
+    <string name="prayer_alerts_adjust_detail">If your mosque differs by a few minutes</string>
+    <string name="prayer_voice_downloaded">Downloaded</string>
+    <string name="prayer_voice_note">For Dhuhr, Asr, Maghrib and Isha. Fajr has its own adhan.</string>
+    <string name="prayer_voice_fajr_note">For Fajr only, with “prayer is better than sleep”.</string>
+    <string name="prayer_voice_waiting">Until it\'s downloaded, you\'ll hear the phone\'s own notification sound.</string>
+    <string name="prayer_voice_volume">Adhan volume</string>
+    <string name="prayer_voice_volume_state">%1$s%%</string>
+</resources>

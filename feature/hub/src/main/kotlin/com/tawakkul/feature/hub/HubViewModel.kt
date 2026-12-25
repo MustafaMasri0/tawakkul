@@ -2,12 +2,17 @@ package com.tawakkul.feature.hub
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.data.PrayerTimesRepository
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingPositionRepository
+import com.tawakkul.core.model.AlertSettings
+import com.tawakkul.core.model.Prayer
+import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.VerseKey
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +31,8 @@ class HubViewModel @Inject constructor(
     positions: ReadingPositionRepository,
     private val places: PlaceRepository,
     private val quran: QuranRepository,
+    private val alerts: AlertSettingsRepository,
+    alarms: AlarmSink,
 ) : ViewModel() {
     private val location = MutableStateFlow(LocationSearch.Idle)
 
@@ -33,8 +40,18 @@ class HubViewModel @Inject constructor(
         prayerTimes.prayerTimes,
         positions.position().map { readingPlace(it ?: OpeningVerse) },
         location,
+        combine(alerts.settings, alarms.exactAllowed, ::alertsState),
         HubUiState::Ready,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HubUiState.Loading)
+
+    fun onAdhanAnswer(yes: Boolean) {
+        viewModelScope.launch {
+            alerts.update { settings ->
+                val prayers = Prayer.entries.associateWith { settings.alerts(it).copy(sound = PrayerSound.Adhan) }
+                settings.copy(adhanAnswered = true, prayers = if (yes) prayers else settings.prayers)
+            }
+        }
+    }
 
     fun onLocationAnswer(allowed: Boolean) {
         if (location.value == LocationSearch.Searching) return
@@ -47,6 +64,12 @@ class HubViewModel @Inject constructor(
             location.value = if (places.locate()) LocationSearch.Idle else LocationSearch.NotFound
         }
     }
+
+    private fun alertsState(settings: AlertSettings, exactAllowed: Boolean) = AlertsState(
+        asksAboutTheAdhan = !settings.adhanAnswered,
+        on = Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn },
+        mayBeLate = settings.isOn && !exactAllowed,
+    )
 
     private suspend fun readingPlace(verse: VerseKey): ReadingPlace? {
         val page = quran.verse(verse)?.page
@@ -63,8 +86,18 @@ class HubViewModel @Inject constructor(
 sealed interface HubUiState {
     data object Loading : HubUiState
 
-    data class Ready(val prayerTimes: PrayerTimes, val reading: ReadingPlace?, val location: LocationSearch) :
-        HubUiState
+    data class Ready(
+        val prayerTimes: PrayerTimes,
+        val reading: ReadingPlace?,
+        val location: LocationSearch,
+        val alerts: AlertsState = AlertsState(),
+    ) : HubUiState
 }
+
+data class AlertsState(
+    val asksAboutTheAdhan: Boolean = false,
+    val on: Set<Prayer> = emptySet(),
+    val mayBeLate: Boolean = false,
+)
 
 data class ReadingPlace(val surah: Surah, val ayah: Int, val page: Int)

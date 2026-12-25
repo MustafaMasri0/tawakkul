@@ -15,17 +15,17 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 @OptIn(UnstableApi::class)
-internal class VerseFetcher @Inject constructor(@RemoteAudio private val audio: DataSource.Factory) {
-    suspend fun fetch(verse: VerseFile): Long {
+class AudioFetcher @Inject internal constructor(@RemoteAudio private val audio: DataSource.Factory) {
+    suspend fun fetch(address: String, file: File): Long {
         val source = audio.createDataSource()
-        val part = File("${verse.file.path}.part")
+        val part = File("${file.path}.part")
         try {
-            val length = source.open(DataSpec(verse.address.toUri()))
+            val length = source.open(DataSpec(address.toUri()))
             val copied = part.outputStream().use { source.copyTo(it) }
             if (copied == 0L || (length != C.LENGTH_UNSET.toLong() && copied != length)) {
-                throw IOException("${verse.address} is cut off")
+                throw IOException("$address is cut off")
             }
-            if (!part.renameTo(verse.file)) throw IOException("${verse.file} could not be saved")
+            if (!part.renameTo(file)) throw IOException("$file could not be saved")
             return copied
         } finally {
             source.close()

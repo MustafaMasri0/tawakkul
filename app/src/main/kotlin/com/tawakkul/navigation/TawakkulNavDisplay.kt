@@ -12,6 +12,7 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.tawakkul.core.designsystem.layout.WindowLayout
 import com.tawakkul.core.designsystem.layout.windowLayout
+import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SidePanel
@@ -36,14 +37,19 @@ import com.tawakkul.feature.settings.settingsEntry
 import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun TawakkulNavDisplay(recitationRequests: Flow<Unit>, modifier: Modifier = Modifier) {
+fun TawakkulNavDisplay(openings: Flow<Opening>, modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(ReaderRoute())
     val onBack: () -> Unit = { backStack.removeLastOrNull() }
     val panel = remember(backStack) { SidePanel(backStack) }
     val layout = windowLayout()
     val navigator = Navigator { route -> backStack.open(route, besidePanel = layout == WindowLayout.SidePanel) }
     val readerScenes = remember(layout, panel) { ReaderSceneStrategy(layout, panel) }
-    LaunchedEffect(recitationRequests, backStack) { recitationRequests.collect { backStack.returnToReader() } }
+    LaunchedEffect(openings, backStack) {
+        openings.collect {
+            backStack.returnToReader()
+            if (it == Opening.PrayerTimes) backStack.open(HubRoute)
+        }
+    }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -61,7 +67,7 @@ fun TawakkulNavDisplay(recitationRequests: Flow<Unit>, modifier: Modifier = Modi
                 contentsEntry(navigator, onBack)
                 searchEntry(navigator, onBack)
                 playerEntry(navigator, onBack, onReadAlong = { backStack.returnToReader() })
-                prayerEntry(onBack)
+                prayerEntry(navigator, onBack)
                 qiblaEntry(onBack)
                 cityEntry(onBack)
                 calculationEntries(navigator, onBack)

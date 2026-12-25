@@ -12,6 +12,7 @@ import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import java.time.LocalTime
 import org.junit.Before
@@ -60,7 +61,26 @@ class HubScreenshotTest(private val language: String, private val mode: ReadingM
         capture("large_text", HubFixtures.times(Cities.Riyadh, "2026-12-25T09:05", iqama = true))
     }
 
-    private fun capture(name: String, times: PrayerTimes, location: LocationSearch = LocationSearch.Idle) {
+    @Test
+    fun askingAboutTheAdhan() = capture(
+        "adhan_question",
+        HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05", iqama = true),
+        alerts = AlertsState(asksAboutTheAdhan = true),
+    )
+
+    @Test
+    fun alertsMayBeLate() = capture(
+        "late",
+        HubFixtures.times(Cities.Amman, "2026-12-23T16:05"),
+        alerts = AlertsState(on = Prayer.entries.toSet(), mayBeLate = true),
+    )
+
+    private fun capture(
+        name: String,
+        times: PrayerTimes,
+        location: LocationSearch = LocationSearch.Idle,
+        alerts: AlertsState = AlertsState(on = setOf(Prayer.Fajr, Prayer.Maghrib)),
+    ) {
         RuntimeEnvironment.setQualifiers(if (language == "ar") "+ar-ldrtl" else "+en")
         ApplicationProvider.getApplicationContext<Application>().applicationInfo.run {
             flags = flags or ApplicationInfo.FLAG_SUPPORTS_RTL
@@ -69,7 +89,7 @@ class HubScreenshotTest(private val language: String, private val mode: ReadingM
         captureRoboImage("build/outputs/roborazzi/hub_${name}_${mode.name.lowercase()}_$language.png") {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 TawakkulTheme(readingMode = mode) {
-                    HubScreen(HubUiState.Ready(times, HubFixtures.reading, location), HubActions())
+                    HubScreen(HubUiState.Ready(times, HubFixtures.reading, location, alerts), HubActions())
                 }
             }
         }
