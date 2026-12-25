@@ -2,8 +2,11 @@ package com.tawakkul.core.alarms.adhan
 
 import android.content.Context
 import android.util.Log
+import com.tawakkul.core.audio.Connection
+import com.tawakkul.core.audio.NetworkMonitor
 import com.tawakkul.core.audio.download.AudioFetcher
 import com.tawakkul.core.data.AlertSettingsRepository
+import com.tawakkul.core.data.ListeningSettingsRepository
 import com.tawakkul.core.database.di.IoDispatcher
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Prayer
@@ -15,6 +18,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -25,7 +30,7 @@ interface AdhanDownloads {
 
     fun isSaved(recording: AdhanRecording): Boolean
 
-    fun keepReady(settings: AlertSettings)
+    suspend fun keepReady()
 }
 
 internal class AdhanFiles @Inject constructor(@ApplicationContext private val context: Context) {
@@ -48,6 +53,8 @@ internal class StoredAdhanDownloads @Inject constructor(
     private val fetcher: AdhanFetcher,
     private val scheduler: AdhanDownloadScheduler,
     private val settings: AlertSettingsRepository,
+    private val listening: ListeningSettingsRepository,
+    private val network: NetworkMonitor,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : AdhanDownloads {
     private val changes = MutableStateFlow(0)
@@ -57,8 +64,20 @@ internal class StoredAdhanDownloads @Inject constructor(
 
     override fun isSaved(recording: AdhanRecording): Boolean = files.savedCopyOf(recording) != null
 
-    override fun keepReady(settings: AlertSettings) {
-        if (settings.missing().isNotEmpty()) scheduler.schedule()
+    override suspend fun keepReady() {
+        var scheduledForWifi: Boolean? = null
+        combine(
+            settings.settings.map { it.missing() }.flowOn(io),
+            listening.downloadsOnMobileData,
+            network.connection,
+        ) { missing, onMobileData, connection ->
+            missing to (!onMobileData && connection != Connection.Unlimited)
+        }.distinctUntilChanged().collect { (missing, needsWifi) ->
+            if (missing.isNotEmpty()) {
+                scheduler.schedule(needsWifi, restart = needsWifi != scheduledForWifi)
+                scheduledForWifi = needsWifi
+            }
+        }
     }
 
     suspend fun run(): Boolean = withContext(io) {

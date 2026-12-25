@@ -15,8 +15,12 @@ class FakeAlarmSink(exactAllowed: Boolean = true) : AlarmSink {
     var alarms = emptyList<PrayerAlarm>()
         private set
 
-    override fun replaceAll(alarms: List<PrayerAlarm>) {
-        this.alarms = alarms
+    override fun replaceAll(next: List<PrayerAlarm>, stillDue: List<PrayerAlarm>) {
+        alarms = alarms.filter { it in stillDue } + next
+    }
+
+    fun deliver(alarm: PrayerAlarm) {
+        alarms = alarms - alarm
     }
 }
 

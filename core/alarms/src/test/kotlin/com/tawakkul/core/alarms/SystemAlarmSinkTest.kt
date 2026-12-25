@@ -7,6 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.model.Prayer
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,8 +63,23 @@ class SystemAlarmSinkTest {
         assertEquals(tomorrow, set.alarm())
     }
 
+    @Test
+    fun anAlarmStillDueIsLeftAloneAndNeverMadeAgain() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val tomorrow = alarm(AlarmKind.Adhan, Prayer.Maghrib, maghrib.at + Duration.ofDays(1))
+        sink.replaceAll(listOf(maghrib))
+
+        sink.replaceAll(listOf(tomorrow), stillDue = listOf(maghrib))
+        assertEquals(listOf(maghrib, tomorrow), shadowOf(manager).scheduledAlarms.map { it.alarm() })
+
+        sink.replaceAll(emptyList())
+        sink.replaceAll(listOf(tomorrow), stillDue = listOf(maghrib))
+        assertEquals(listOf(tomorrow), shadowOf(manager).scheduledAlarms.map { it.alarm() })
+    }
+
     @Suppress("DEPRECATION")
     private fun ShadowAlarmManager.ScheduledAlarm.alarm() = shadowOf(operation).savedIntent.alarm()
 
-    private fun alarm(kind: AlarmKind, prayer: Prayer, at: Instant) = PrayerAlarm(kind, prayer, false, at, at)
+    private fun alarm(kind: AlarmKind, prayer: Prayer, at: Instant) =
+        PrayerAlarm(kind, prayer, LocalDate.ofInstant(at, ZoneOffset.UTC), at, at)
 }

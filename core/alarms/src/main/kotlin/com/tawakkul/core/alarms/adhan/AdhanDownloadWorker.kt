@@ -18,17 +18,19 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 internal fun interface AdhanDownloadScheduler {
-    fun schedule()
+    fun schedule(needsWifi: Boolean, restart: Boolean)
 }
 
 internal class WorkAdhanDownloadScheduler @Inject constructor(@ApplicationContext private val context: Context) :
     AdhanDownloadScheduler {
-    override fun schedule() {
+    override fun schedule(needsWifi: Boolean, restart: Boolean) {
+        val network = if (needsWifi) NetworkType.UNMETERED else NetworkType.CONNECTED
+        val policy = if (restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
         val request = OneTimeWorkRequestBuilder<AdhanDownloadWorker>()
-            .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+            .setConstraints(Constraints(requiredNetworkType = network))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(NAME, policy, request)
     }
 
     private companion object {

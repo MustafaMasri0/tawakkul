@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.Looper
@@ -168,6 +169,62 @@ class AdhanJourneyTest {
         awaitNode(hasText("Prayer times need your city"))
     }
 
+    @Test
+    fun aCallStopsTheAdhanAndLeavesItsNotification() {
+        chooseRiyadhAndAnswer("Yes")
+        val service = ring()
+        val audio = shadowOf(service.get().getSystemService(AudioManager::class.java))
+        val focus = checkNotNull(audio.lastAudioFocusRequest).audioFocusRequest
+        val listener = AudioFocusRequest::class.java.getDeclaredMethod("getOnAudioFocusChangeListener")
+            .apply { isAccessible = true }
+            .invoke(focus) as AudioManager.OnAudioFocusChangeListener
+        assertFalse(shadowOf(service.get()).isStoppedBySelf)
+
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+        assertEquals(focus, audio.lastAbandonedAudioFocusRequest)
+        val left = notifications.activeNotifications.single().notification
+        assertEquals(
+            NotificationManager.IMPORTANCE_LOW,
+            notifications.getNotificationChannel(left.channelId).importance,
+        )
+        service.destroy()
+    }
+
+    @Test
+    fun duringACallTheAdhanNeverStarts() {
+        chooseRiyadhAndAnswer("Yes")
+        shadowOf(app.getSystemService(AudioManager::class.java))
+            .setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+
+        val service = ring()
+
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+        assertEquals(1, notifications.activeNotifications.size)
+        service.destroy()
+    }
+
+    @Test
+    fun theReminderIsGoneOnceTheAdhanIsStopped() {
+        chooseRiyadhAndAnswer("Yes")
+        waitUntil { adhans().isNotEmpty() }
+        val prayer = checkNotNull(adhans().first().getStringExtra("prayer"))
+        val name = if (prayer == "Dhuhr") "Dhuhr" else prayer
+        tap(hasContentDescription(name, substring = true) and hasStateDescription("Alerts on"))
+        tap(hasText("Reminder before"))
+        waitUntil { alarms("Reminder.").isNotEmpty() }
+        AlarmReceiver().onReceive(app, alarms("Reminder.").first())
+        waitUntil { notifications.activeNotifications.isNotEmpty() }
+
+        val service = ring()
+        service.press(checkNotNull(shadowOf(service.get()).lastForegroundNotification).actions.single().actionIntent)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, notifications.activeNotifications.size)
+        service.destroy()
+    }
+
     private fun ServiceController<RecitationService>.player(): Player {
         val app = MediaSession.ControllerInfo
             .createTestOnlyControllerInfo(app.packageName, 0, 0, 0, 0, true, Bundle.EMPTY, true)
@@ -202,12 +259,15 @@ class AdhanJourneyTest {
         it.component?.className == AdhanService::class.java.name
     }
 
+    private fun adhans() = alarms("Adhan.")
+
     @Suppress("DEPRECATION")
-    private fun adhans(): List<Intent> = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
-        .filterNotNull()
-        .sortedBy { it.triggerAtMs }
-        .mapNotNull { alarm -> alarm.operation?.let { shadowOf(it).savedIntent } }
-        .filter { it.action.orEmpty().startsWith("Adhan.") }
+    private fun alarms(kind: String): List<Intent> =
+        shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .filterNotNull()
+            .sortedBy { it.triggerAtMs }
+            .mapNotNull { alarm -> alarm.operation?.let { shadowOf(it).savedIntent } }
+            .filter { it.action.orEmpty().startsWith(kind) }
 
     private fun ServiceController<AdhanService>.press(button: PendingIntent) {
         get().onStartCommand(shadowOf(button).savedIntent, 0, 2)

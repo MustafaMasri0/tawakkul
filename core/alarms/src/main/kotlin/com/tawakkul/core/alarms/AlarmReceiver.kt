@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.tawakkul.core.alarms.di.AlarmScope
-import com.tawakkul.core.model.Prayer
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -25,8 +24,8 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        internal fun intent(context: Context, kind: AlarmKind, prayer: Prayer): Intent =
-            Intent(context, AlarmReceiver::class.java).setAction("${kind.name}.${prayer.name}")
+        internal fun intent(context: Context, slot: Slot): Intent =
+            Intent(context, AlarmReceiver::class.java).setAction(slot.name)
     }
 }
 

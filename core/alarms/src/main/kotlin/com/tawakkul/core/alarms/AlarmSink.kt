@@ -14,6 +14,7 @@ import androidx.core.content.getSystemService
 import com.tawakkul.core.model.Prayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 interface AlarmSink {
     val exactAllowed: Flow<Boolean>
 
-    fun replaceAll(alarms: List<PrayerAlarm>)
+    fun replaceAll(next: List<PrayerAlarm>, stillDue: List<PrayerAlarm> = emptyList())
 }
 
 internal class SystemAlarmSink @Inject constructor(@ApplicationContext private val context: Context) : AlarmSink {
@@ -44,19 +45,22 @@ internal class SystemAlarmSink @Inject constructor(@ApplicationContext private v
         awaitClose { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.unregisterReceiver(receiver) }
     }.conflate().distinctUntilChanged()
 
-    override fun replaceAll(alarms: List<PrayerAlarm>) {
-        val wanted = alarms.associateBy { it.kind to it.prayer }
-        AlarmKind.entries.forEach { kind ->
-            Prayer.entries.forEach { prayer ->
-                val alarm = wanted[kind to prayer]
-                if (alarm == null) cancel(kind, prayer) else set(alarm)
+    override fun replaceAll(next: List<PrayerAlarm>, stillDue: List<PrayerAlarm>) {
+        val wanted = next.associateBy { it.slot }
+        val kept = stillDue.mapTo(mutableSetOf()) { it.slot }
+        Slot.All.forEach { slot ->
+            val alarm = wanted[slot]
+            if (alarm != null) {
+                set(alarm)
+            } else if (slot !in kept) {
+                cancel(slot)
             }
         }
     }
 
     @SuppressLint("MissingPermission")
     private fun set(alarm: PrayerAlarm) {
-        val intent = AlarmReceiver.intent(context, alarm.kind, alarm.prayer).putAlarm(alarm)
+        val intent = AlarmReceiver.intent(context, alarm.slot).putAlarm(alarm)
         val pending = checkNotNull(pending(intent, PendingIntent.FLAG_UPDATE_CURRENT))
         val at = alarm.at.toEpochMilli()
         if (canBeExact()) {
@@ -66,8 +70,8 @@ internal class SystemAlarmSink @Inject constructor(@ApplicationContext private v
         }
     }
 
-    private fun cancel(kind: AlarmKind, prayer: Prayer) {
-        pending(AlarmReceiver.intent(context, kind, prayer), PendingIntent.FLAG_NO_CREATE)?.let {
+    private fun cancel(slot: Slot) {
+        pending(AlarmReceiver.intent(context, slot), PendingIntent.FLAG_NO_CREATE)?.let {
             manager.cancel(it)
             it.cancel()
         }
@@ -79,9 +83,21 @@ internal class SystemAlarmSink @Inject constructor(@ApplicationContext private v
     private fun canBeExact() = AlarmManagerCompat.canScheduleExactAlarms(manager)
 }
 
+internal data class Slot(val kind: AlarmKind, val prayer: Prayer, val onEvenDay: Boolean) {
+    val name: String get() = "${kind.name}.${prayer.name}.${if (onEvenDay) "even" else "odd"}"
+
+    companion object {
+        val All = AlarmKind.entries.flatMap { kind ->
+            Prayer.entries.flatMap { prayer -> listOf(Slot(kind, prayer, true), Slot(kind, prayer, false)) }
+        }
+    }
+}
+
+private val PrayerAlarm.slot get() = Slot(kind, prayer, onEvenDay = date.toEpochDay() % 2 == 0L)
+
 internal fun Intent.putAlarm(alarm: PrayerAlarm): Intent = putExtra(KIND, alarm.kind.name)
     .putExtra(PRAYER, alarm.prayer.name)
-    .putExtra(JUMUAH, alarm.isJumuah)
+    .putExtra(DATE, alarm.date.toEpochDay())
     .putExtra(AT, alarm.at.toEpochMilli())
     .putExtra(PRAYER_TIME, alarm.prayerTime.toEpochMilli())
 
@@ -94,7 +110,7 @@ internal fun Intent.alarm(): PrayerAlarm? {
         PrayerAlarm(
             kind = kind,
             prayer = prayer,
-            isJumuah = getBooleanExtra(JUMUAH, false),
+            date = LocalDate.ofEpochDay(getLongExtra(DATE, 0)),
             at = Instant.ofEpochMilli(getLongExtra(AT, 0)),
             prayerTime = Instant.ofEpochMilli(getLongExtra(PRAYER_TIME, 0)),
         )
@@ -103,6 +119,6 @@ internal fun Intent.alarm(): PrayerAlarm? {
 
 private const val KIND = "kind"
 private const val PRAYER = "prayer"
-private const val JUMUAH = "jumuah"
+private const val DATE = "date"
 private const val AT = "at"
 private const val PRAYER_TIME = "prayer_time"

@@ -227,6 +227,41 @@ class PrayerAlarmsTest {
         assertNull(announcer.question)
     }
 
+    @Test
+    fun aLateReminderDoesNotEraseThePrayersOwnAlert() = test { alarms ->
+        settings.settings.value = all(PrayerAlerts(PrayerSound.Adhan, reminderMinutes = 15))
+        val maghrib = maghrib()
+        val reminder = sink.alarms.first { it.prayer == Prayer.Maghrib && it.kind == AlarmKind.Reminder }
+
+        ring(alarms, reminder, late = Duration.ofMinutes(17))
+
+        assertEquals(maghrib, maghrib())
+        assertEquals(emptyList<Pair<PrayerAlarm, Boolean>>(), announcer.notified)
+    }
+
+    @Test
+    fun openingTheAppJustAfterAPrayerKeepsItsPendingAlertOnlyForHalfAnHour() = test { alarms ->
+        val maghrib = maghrib()
+        clock.now = maghrib.at + Duration.ofMinutes(2)
+        alarms.schedule()
+        assertEquals(maghrib, maghrib())
+        assertEquals(2, sink.alarms.count { it.prayer == Prayer.Maghrib })
+
+        clock.now = maghrib.at + Duration.ofMinutes(31)
+        alarms.schedule()
+        assertEquals(maghrib.date.plusDays(1), maghrib().date)
+    }
+
+    @Test
+    fun anAlertTurnedOnJustAfterItsPrayerWaitsForTomorrow() = test {
+        settings.settings.value = AlertSettings()
+        clock.now = riyadhAt("2026-12-26T17:20")
+
+        settings.settings.value = all(PrayerAlerts(PrayerSound.Adhan))
+
+        assertEquals("2026-12-27", maghrib().date.toString())
+    }
+
     private fun test(body: suspend TestScope.(PrayerAlarms) -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val alarms = PrayerAlarms(
             timetables = FakeTimetableRepository(places, calculation, iqama),
@@ -246,6 +281,7 @@ class PrayerAlarmsTest {
 
     private suspend fun ring(alarms: PrayerAlarms, alarm: PrayerAlarm, late: Duration = Duration.ZERO) {
         clock.now = alarm.at + late
+        sink.deliver(alarm)
         alarms.onAlarm(alarm)
     }
 

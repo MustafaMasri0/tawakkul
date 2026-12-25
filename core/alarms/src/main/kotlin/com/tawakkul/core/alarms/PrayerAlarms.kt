@@ -49,6 +49,7 @@ class PrayerAlarms @Inject constructor(
 
     fun start() {
         scope.launch { plans.collect { schedule(it) } }
+        scope.launch { downloads.keepReady() }
     }
 
     suspend fun schedule() = schedule(plans.first())
@@ -72,21 +73,24 @@ class PrayerAlarms @Inject constructor(
         val (timetable, place, settings) = plan
         val now = clock.instant()
         val alarms = if (timetable == null || place == null) {
-            emptyList()
+            AlarmPlan()
         } else {
-            nextAlarms(settings, timetable, place.zone, now)
+            planAlarms(settings, timetable, place.zone, now)
         }
-        sink.replaceAll(alarms)
+        sink.replaceAll(alarms.next, stillDue = alarms.due)
         if (place == null || place.sharesTheClock(now)) announcer.forgetUpdateQuestion()
-        downloads.keepReady(settings)
     }
 
     private fun announce(alarm: PrayerAlarm, plan: Plan, late: Duration) {
         val alerts = plan.settings.alerts(alarm.prayer)
         val here = plan.place?.sharesTheClock(alarm.at) == true
         when (alarm.kind) {
-            AlarmKind.Reminder -> if (alerts.reminderMinutes != null) announcer.notify(alarm, withSound = here)
+            AlarmKind.Reminder -> if (alerts.reminderMinutes != null && clock.instant() < alarm.prayerTime) {
+                announcer.notify(alarm, withSound = here)
+            }
+
             AlarmKind.Iqama -> if (alerts.iqamaReminder) announcer.notify(alarm, withSound = here)
+
             AlarmKind.Adhan -> if (alerts.sound != PrayerSound.Off) announceAdhan(alarm, plan.settings, here, late)
         }
     }
@@ -110,6 +114,5 @@ class PrayerAlarms @Inject constructor(
 
     private companion object {
         val LatestAdhan: Duration = Duration.ofMinutes(5)
-        val LatestNotification: Duration = Duration.ofMinutes(30)
     }
 }

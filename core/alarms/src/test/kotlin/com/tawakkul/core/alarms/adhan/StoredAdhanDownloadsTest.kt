@@ -2,16 +2,20 @@ package com.tawakkul.core.alarms.adhan
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.audio.Connection
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Muezzin
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerAlerts
 import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
+import com.tawakkul.core.testing.FakeNetworkMonitor
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -33,7 +37,9 @@ class StoredAdhanDownloadsTest {
     )
     private val settings = FakeAlertSettingsRepository(everyAdhan)
     private val asked = mutableListOf<String>()
-    private var schedules = 0
+    private val schedules = mutableListOf<Schedule>()
+    private val listening = FakeListeningSettingsRepository()
+    private val network = FakeNetworkMonitor()
     private var sizeOf: (String) -> Long = { address ->
         AdhanRecording.entries.first { it.address == address }.bytes
     }
@@ -81,17 +87,39 @@ class StoredAdhanDownloadsTest {
 
     @Test
     fun onlyMissingVoicesAskForADownload() = runTest(UnconfinedTestDispatcher()) {
+        settings.settings.value = AlertSettings(prayers = mapOf(Prayer.Asr to PrayerAlerts(PrayerSound.Silent)))
         val downloads = downloads()
-        downloads.keepReady(AlertSettings(prayers = mapOf(Prayer.Asr to PrayerAlerts(PrayerSound.Silent))))
-        assertEquals(0, schedules)
+        backgroundScope.launch { downloads.keepReady() }
+        assertEquals(emptyList<Schedule>(), schedules)
 
-        downloads.keepReady(everyAdhan)
-        assertEquals(1, schedules)
+        settings.settings.value = everyAdhan
+        settings.settings.value = everyAdhan.copy(volume = 0.5f)
+        assertEquals(listOf(Schedule(needsWifi = false, restart = true)), schedules)
 
         downloads.run()
-        downloads.keepReady(everyAdhan)
-        assertEquals(1, schedules)
+        settings.settings.value = everyAdhan.copy(volume = 0.7f)
+        assertEquals(1, schedules.size)
     }
+
+    @Test
+    fun voicesWaitForWifiUntilMobileDataIsAllowed() = runTest(UnconfinedTestDispatcher()) {
+        network.connection.value = Connection.MobileData
+        backgroundScope.launch { downloads().keepReady() }
+        settings.settings.value = everyAdhan.copy(muezzin = Muezzin.AliMulla)
+
+        listening.setDownloadsOnMobileData(true)
+
+        assertEquals(
+            listOf(
+                Schedule(needsWifi = true, restart = true),
+                Schedule(needsWifi = true, restart = false),
+                Schedule(needsWifi = false, restart = true),
+            ),
+            schedules,
+        )
+    }
+
+    private data class Schedule(val needsWifi: Boolean, val restart: Boolean)
 
     private fun TestScope.downloads() = StoredAdhanDownloads(
         files = AdhanFiles(context),
@@ -100,8 +128,10 @@ class StoredAdhanDownloadsTest {
             file.writeText("adhan")
             sizeOf(address)
         },
-        scheduler = { schedules++ },
+        scheduler = { needsWifi, restart -> schedules += Schedule(needsWifi, restart) },
         settings = settings,
+        listening = listening,
+        network = network,
         io = UnconfinedTestDispatcher(testScheduler),
     )
 

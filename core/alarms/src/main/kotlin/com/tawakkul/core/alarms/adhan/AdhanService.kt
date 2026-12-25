@@ -32,6 +32,7 @@ class AdhanService : Service() {
 
     private var player: ExoPlayer? = null
     private var volumeKeys: VolumeKeys? = null
+    private var focus: AdhanFocus? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,8 +50,14 @@ class AdhanService : Service() {
     private fun play(request: AdhanRequest) {
         release()
         startForeground(PrayerNotifications.PRAYER_ID, notifications.adhan(request.alarm))
+        notifications.forgetReminder()
         val recitation = recitations.get()
         if (recitation.playback.value?.status?.isActive == true) recitation.pause()
+        focus = AdhanFocus(this) { finish(request.alarm, withSound = false) }
+        if (focus?.request() != true) {
+            finish(request.alarm, withSound = false)
+            return
+        }
         volumeKeys = VolumeKeys(this, ::stop)
         val source = Uri.fromFile(files.file(request.recording))
         val parts = request.recording.parts(request.takbirOnly)
@@ -65,7 +72,16 @@ class AdhanService : Service() {
         stopSelf()
     }
 
+    private fun finish(alarm: PrayerAlarm, withSound: Boolean) {
+        release()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+        notifications.show(alarm, withSound)
+        stopSelf()
+    }
+
     private fun release() {
+        focus?.abandon()
+        focus = null
         player?.release()
         player = null
         volumeKeys?.release()
@@ -75,14 +91,7 @@ class AdhanService : Service() {
     private inner class Ending(private val alarm: PrayerAlarm) : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             val failed = player.playerError != null
-            val interrupted = !player.playWhenReady ||
-                player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
-            if (failed || player.playbackState == Player.STATE_ENDED) {
-                stop()
-                notifications.show(alarm, withSound = failed)
-            } else if (interrupted) {
-                stop()
-            }
+            if (failed || player.playbackState == Player.STATE_ENDED) finish(alarm, withSound = failed)
         }
     }
 

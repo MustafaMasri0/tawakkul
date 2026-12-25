@@ -14,7 +14,7 @@ internal fun adhanPlayer(context: Context, usage: Int, source: Uri, parts: List<
     ExoPlayer.Builder(context)
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(usage).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-            true,
+            usage != C.USAGE_ALARM,
         )
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build()

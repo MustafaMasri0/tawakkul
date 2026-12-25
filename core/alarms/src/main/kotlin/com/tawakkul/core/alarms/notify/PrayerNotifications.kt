@@ -23,9 +23,11 @@ import com.tawakkul.core.designsystem.component.isArabic
 import com.tawakkul.core.designsystem.component.prayerNameResource
 import com.tawakkul.core.prayertimes.City
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.time.Duration
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.math.ceil
 
 internal class SystemAnnouncer @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -45,7 +47,10 @@ internal class SystemAnnouncer @Inject constructor(
     override fun forgetUpdateQuestion() = notifications.forgetUpdateQuestion()
 }
 
-internal class PrayerNotifications @Inject constructor(@ApplicationContext private val context: Context) {
+internal class PrayerNotifications @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val clock: Clock,
+) {
     private val manager = NotificationManagerCompat.from(context)
     private val localized get() = ContextCompat.getContextForLanguage(context)
 
@@ -66,7 +71,7 @@ internal class PrayerNotifications @Inject constructor(@ApplicationContext priva
             alarm.kind == AlarmKind.Adhan -> Channel.Prayer
             else -> Channel.Reminders
         }
-        if (alarm.kind == AlarmKind.Adhan) manager.cancel(REMINDER_ID)
+        if (alarm.kind == AlarmKind.Adhan) forgetReminder()
         post(if (alarm.kind == AlarmKind.Adhan) PRAYER_ID else REMINDER_ID, prayer(alarm, channel).build())
     }
 
@@ -85,6 +90,8 @@ internal class PrayerNotifications @Inject constructor(@ApplicationContext priva
         )
     }
 
+    fun forgetReminder() = manager.cancel(REMINDER_ID)
+
     fun forgetUpdateQuestion() = manager.cancel(ZONE_ID)
 
     private fun prayer(alarm: PrayerAlarm, channel: Channel): NotificationCompat.Builder {
@@ -94,7 +101,9 @@ internal class PrayerNotifications @Inject constructor(@ApplicationContext priva
             AlarmKind.Adhan -> name to localized.getString(R.string.alarms_prayer_text, time)
 
             AlarmKind.Reminder -> {
-                val minutes = Duration.between(alarm.at, alarm.prayerTime).toMinutes().toInt()
+                val minutes = ceil(
+                    Duration.between(clock.instant(), alarm.prayerTime).toMillis() / MINUTE_MILLIS,
+                ).toInt()
                 val number = formatNumber(minutes, localized.resources.configuration.locales[0])
                 localized.getString(R.string.alarms_reminder_title, name, number) to
                     localized.getString(R.string.alarms_reminder_text, time)
@@ -131,10 +140,14 @@ internal class PrayerNotifications @Inject constructor(@ApplicationContext priva
 
     private fun open(destination: String): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        launch.setAction(destination)
-            .putExtra(destination, true)
+        launch.putExtra(destination, true)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        return PendingIntent.getActivity(
+            context,
+            if (destination == EXTRA_OPEN_PRAYER_TIMES) ZONE_ID else PRAYER_ID,
+            launch,
+            PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     @SuppressLint("MissingPermission")
@@ -153,6 +166,7 @@ internal class PrayerNotifications @Inject constructor(@ApplicationContext priva
         const val PRAYER_ID = 3_001
         const val REMINDER_ID = 3_002
         const val ZONE_ID = 3_003
+        private const val MINUTE_MILLIS = 60_000.0
         private const val REMINDER = NotificationCompat.CATEGORY_REMINDER
     }
 }
