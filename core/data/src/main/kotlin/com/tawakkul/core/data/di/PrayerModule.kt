@@ -1,15 +1,21 @@
 package com.tawakkul.core.data.di
 
 import com.tawakkul.core.data.CityRepository
+import com.tawakkul.core.data.GitHubIqamaSource
+import com.tawakkul.core.data.IqamaSource
 import com.tawakkul.core.data.LiveStateSource
 import com.tawakkul.core.data.Locator
 import com.tawakkul.core.data.NetworkLocator
 import com.tawakkul.core.data.OfflineCityRepository
 import com.tawakkul.core.data.OfflinePlaceRepository
+import com.tawakkul.core.data.OfflinePrayerSettingsRepository
 import com.tawakkul.core.data.OfflinePrayerTimesRepository
+import com.tawakkul.core.data.OfflineTimetableRepository
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerLiveState
+import com.tawakkul.core.data.PrayerSettingsRepository
 import com.tawakkul.core.data.PrayerTimesRepository
+import com.tawakkul.core.data.TimetableRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -30,6 +36,15 @@ internal interface PrayerModule {
 
     @Binds
     fun prayerTimesRepository(repository: OfflinePrayerTimesRepository): PrayerTimesRepository
+
+    @Binds
+    fun prayerSettingsRepository(repository: OfflinePrayerSettingsRepository): PrayerSettingsRepository
+
+    @Binds
+    fun timetableRepository(repository: OfflineTimetableRepository): TimetableRepository
+
+    @Binds
+    fun iqamaSource(source: GitHubIqamaSource): IqamaSource
 
     @Binds
     @IntoSet

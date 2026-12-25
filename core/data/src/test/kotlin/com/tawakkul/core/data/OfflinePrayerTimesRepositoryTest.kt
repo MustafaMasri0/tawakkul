@@ -7,9 +7,11 @@ import com.tawakkul.core.prayertimes.City
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakePlaceRepository
+import com.tawakkul.core.testing.FakePrayerSettingsRepository
 import com.tawakkul.core.testing.SettableClock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +36,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class OfflinePrayerTimesRepositoryTest {
     private val places = FakePlaceRepository()
+    private val settings = FakePrayerSettingsRepository()
     private val clock = SettableClock(Instant.EPOCH)
 
     @Test
@@ -118,6 +121,21 @@ class OfflinePrayerTimesRepositoryTest {
         assertEquals(listOf(Cities.Amman, Cities.Dubai), seen.map { (it as PrayerTimes.Ready).place.city })
     }
 
+    @Test
+    fun aChangedSettingShowsAtOnce() = runTest {
+        timesIn(Cities.Amman, "2026-12-23T08:00")
+        val seen = mutableListOf<PrayerTimes.Ready>()
+        backgroundScope.launch { repository().prayerTimes.collect { seen += it as PrayerTimes.Ready } }
+        runCurrent()
+
+        settings.update { it.withMosqueIqama(Prayer.Asr, 12).moveHijri(1) }
+        runCurrent()
+
+        assertNull(seen.first().iqama)
+        assertEquals(12L, seen.last().iqamaMinutes(Prayer.Asr))
+        assertEquals(LocalDate.parse("2026-12-24"), seen.last().hijriDate)
+    }
+
     private suspend fun TestScope.timesIn(city: City, time: String): PrayerTimes.Ready {
         places.place.value = Place(city, city.coordinates, chosenByHand = true)
         clock.now = LocalDateTime.parse(time).atZone(city.zone).toInstant()
@@ -127,10 +145,13 @@ class OfflinePrayerTimesRepositoryTest {
     private fun PrayerTimes.Ready.iqamaMinutes(prayer: Prayer) =
         Duration.between(today.adhan.getValue(prayer), iqama?.get(prayer)).toMinutes()
 
-    private fun TestScope.repository() = OfflinePrayerTimesRepository(
-        ApplicationProvider.getApplicationContext(),
-        places,
-        clock,
-        StandardTestDispatcher(testScheduler),
-    )
+    private fun TestScope.repository(): OfflinePrayerTimesRepository {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val iqama = IqamaFile(ApplicationProvider.getApplicationContext()) { error("No download here") }
+        return OfflinePrayerTimesRepository(
+            OfflineTimetableRepository(places, settings, iqama, dispatcher),
+            clock,
+            dispatcher,
+        )
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationService
+import com.tawakkul.core.data.IqamaUpdates
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.feature.player.MobileDataQuestion
@@ -18,6 +19,7 @@ import com.tawakkul.feature.player.OfflineSnackbar
 import com.tawakkul.navigation.TawakkulNavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -29,6 +31,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var places: PlaceRepository
+
+    @Inject
+    lateinit var iqamaUpdates: IqamaUpdates
 
     private val recitationTaps = Channel<Unit>(Channel.CONFLATED)
     private val recitationRequests = recitationTaps.receiveAsFlow()
@@ -51,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch { places.followThePhone() }
+        lifecycleScope.launch(Dispatchers.Default) { iqamaUpdates.keepFresh() }
     }
 
     override fun onNewIntent(intent: Intent) {

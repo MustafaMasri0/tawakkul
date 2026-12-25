@@ -24,8 +24,9 @@ class PublishedTimetableTest {
 
     @Test
     fun dohaFollowsQatar() {
-        doha.publishes("2026-02-18", "04:49", "06:07", "11:49", "15:05", "17:32", "19:02", tolerance = 3)
-        doha.publishes("2026-03-19", "04:22", null, "11:43", "15:09", "17:47", "19:17")
+        doha.publishes("2026-02-18", "04:49", "06:07", "11:49", "15:05", "17:32", "19:02", tolerance = 1)
+        doha.publishes("2026-03-19", "04:22", null, "11:43", "15:09", "17:47", "19:17", tolerance = 0)
+        doha.publishes("2026-12-25", "04:54", "06:17", "11:35", "14:32", "16:53", "18:23", tolerance = 0)
     }
 
     @Test

@@ -18,22 +18,23 @@ class PrayerCalendar(private val place: Place, private val calculation: Calculat
 
     fun day(date: LocalDate): DayTimes = days.getOrPut(date) {
         val today = solarDay(date)
-        val tomorrow = solarDay(date.plusDays(1))
-        val night = Duration.between(today.sunset, tomorrow.fajr)
+        val fajr = today.fajr.adjusted(Prayer.Fajr)
+        val nextFajr = solarDay(date.plusDays(1)).fajr.adjusted(Prayer.Fajr)
+        val night = Duration.between(today.sunset, nextFajr)
         DayTimes(
             date = date,
             adhan = mapOf(
-                Prayer.Fajr to today.fajr,
-                Prayer.Dhuhr to today.dhuhr,
-                Prayer.Asr to today.asr,
-                Prayer.Maghrib to today.maghrib,
-                Prayer.Isha to today.isha,
+                Prayer.Fajr to fajr,
+                Prayer.Dhuhr to today.dhuhr.adjusted(Prayer.Dhuhr),
+                Prayer.Asr to today.asr.adjusted(Prayer.Asr),
+                Prayer.Maghrib to today.maghrib.adjusted(Prayer.Maghrib),
+                Prayer.Isha to today.isha.adjusted(Prayer.Isha),
             ),
             sunrise = today.sunrise,
-            imsak = today.fajr - ImsakBeforeFajr,
+            imsak = fajr - ImsakBeforeFajr,
             duha = today.sunrise + DuhaAfterSunrise,
             midnight = (today.sunset + night.dividedBy(2)).truncatedTo(ChronoUnit.MINUTES),
-            lastThird = (tomorrow.fajr - night.dividedBy(THIRDS)).truncatedTo(ChronoUnit.MINUTES),
+            lastThird = (nextFajr - night.dividedBy(THIRDS)).truncatedTo(ChronoUnit.MINUTES),
         )
     }
 
@@ -58,6 +59,9 @@ class PrayerCalendar(private val place: Place, private val calculation: Calculat
             next = next,
         ).also { days.keys.retainAll(setOf(yesterday.date, date, tomorrow.date)) }
     }
+
+    private fun Instant.adjusted(prayer: Prayer): Instant =
+        plus((calculation.minutes[prayer] ?: 0).toLong(), ChronoUnit.MINUTES)
 
     private fun solarDay(date: LocalDate) = solarDay(date, place.coordinates, place.zone, calculation)
 

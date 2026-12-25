@@ -1,13 +1,7 @@
 package com.tawakkul.core.data
 
-import android.content.Context
 import com.tawakkul.core.database.di.IoDispatcher
-import com.tawakkul.core.model.Prayer
-import com.tawakkul.core.prayertimes.Calculation
-import com.tawakkul.core.prayertimes.IqamaTimes
-import com.tawakkul.core.prayertimes.Place
-import com.tawakkul.core.prayertimes.PrayerCalendar
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.tawakkul.core.prayertimes.Timetable
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -26,50 +20,35 @@ import kotlinx.coroutines.flow.flowOn
 
 @Singleton
 internal class OfflinePrayerTimesRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
-    places: PlaceRepository,
+    timetables: TimetableRepository,
     private val clock: Clock,
     @IoDispatcher dispatcher: CoroutineDispatcher,
 ) : PrayerTimesRepository {
-    private val iqamaTimes by lazy {
-        IqamaTimes.parse(context.assets.open(IQAMA).bufferedReader().use { it.readText() })
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val prayerTimes: Flow<PrayerTimes> = places.place
-        .distinctUntilChanged()
-        .flatMapLatest { place -> if (place == null) flowOf(PrayerTimes.NoPlace) else timesAt(place) }
+    override val prayerTimes: Flow<PrayerTimes> = timetables.timetable
+        .flatMapLatest { if (it == null) flowOf(PrayerTimes.NoPlace) else it.ticking() }
         .distinctUntilChanged()
         .flowOn(dispatcher)
 
-    private fun timesAt(place: Place): Flow<PrayerTimes> = flow {
-        val calendar = PrayerCalendar(place, Calculation.forCountry(place.city.country))
+    private fun Timetable.ticking(): Flow<PrayerTimes> = flow {
         while (true) {
-            emit(calendar.timesAt(clock.instant(), place))
+            emit(timesAt(clock.instant()))
             delay(TICK_MILLIS)
         }
     }
 
-    private fun PrayerCalendar.timesAt(now: Instant, place: Place): PrayerTimes.Ready {
+    private fun Timetable.timesAt(now: Instant): PrayerTimes.Ready {
         val shown = at(now)
-        val rule = iqamaTimes.ruleFor(place.city.country, shown.next.date)
-        val times = PrayerTimes.Ready(
+        val today = now.atZone(place.zone).toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
+        return PrayerTimes.Ready(
             place = place,
-            now = now.atZone(place.zone).toLocalDateTime().truncatedTo(ChronoUnit.MINUTES),
+            now = today,
             today = shown.today,
             next = shown.next,
             countdown = countdown(Duration.between(now, shown.next.time)),
-            iqama = null,
-            khutbah = null,
-        )
-        val congregations = if (times.isFriday) Prayer.entries - Prayer.Dhuhr else Prayer.entries
-        return times.copy(
-            iqama = rule?.minutes?.let { minutes ->
-                congregations.associateWith {
-                    shown.today.adhan.getValue(it).plus(minutes.getValue(it).toLong(), ChronoUnit.MINUTES)
-                }
-            },
-            khutbah = rule?.khutbah?.takeIf { times.isFriday },
+            iqama = iqama(shown.today),
+            khutbah = khutbah(shown.today.date),
+            hijriDate = today.toLocalDate().plusDays(settings.hijriDays.toLong()),
         )
     }
 
@@ -83,7 +62,6 @@ internal class OfflinePrayerTimesRepository @Inject constructor(
     }
 
     private companion object {
-        const val IQAMA = "iqama.json"
         const val TICK_MILLIS = 1_000L
         const val SECONDS_PER_MINUTE = 60L
         const val NANOS_PER_SECOND = 1_000_000_000L
