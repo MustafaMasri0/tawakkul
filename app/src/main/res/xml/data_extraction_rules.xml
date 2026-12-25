@@ -4,6 +4,7 @@
         <include domain="database" path="user.db" />
         <include domain="database" path="user.db-wal" />
         <include domain="file" path="datastore/" />
+        <exclude domain="file" path="datastore/prayer_place.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="user.db" />

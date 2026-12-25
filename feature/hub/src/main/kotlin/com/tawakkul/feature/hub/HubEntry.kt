@@ -1,0 +1,31 @@
+package com.tawakkul.feature.hub
+
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.component.rememberLocationRequest
+import com.tawakkul.core.navigation.CityRoute
+import com.tawakkul.core.navigation.HubRoute
+import com.tawakkul.core.navigation.Navigator
+import com.tawakkul.core.navigation.SettingsRoute
+import com.tawakkul.core.navigation.panelEntry
+
+fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit, onContinueReading: () -> Unit) {
+    panelEntry<HubRoute> {
+        val viewModel = hiltViewModel<HubViewModel>()
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askForLocation = rememberLocationRequest(viewModel::onLocationAnswer)
+        HubScreen(
+            state = state,
+            actions = HubActions(
+                onBack = onBack,
+                onUseLocation = askForLocation,
+                onChooseCity = { navigator.navigate(CityRoute) },
+                onContinueReading = onContinueReading,
+                onOpenSettings = { navigator.navigate(SettingsRoute) },
+            ),
+        )
+    }
+}

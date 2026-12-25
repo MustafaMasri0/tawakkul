@@ -1,10 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hub_title">توكّل</string>
-    <string name="hub_prayer">مواقيت الصلاة</string>
-    <string name="hub_adhkar">الأذكار</string>
-    <string name="hub_qibla">القبلة</string>
-    <string name="hub_names">أسماء الله الحسنى</string>
-    <string name="hub_calendar">التقويم الهجري</string>
     <string name="hub_settings">الإعدادات</string>
+    <string name="hub_no_city_title">مواقيت الصلاة تحتاج إلى مدينتك</string>
+    <string name="hub_no_city_body">اسمح بالموقع مرة واحدة، أو اختر مدينتك بنفسك. يبقى ذلك على هاتفك.</string>
+    <string name="hub_use_location">استخدام موقعي</string>
+    <string name="hub_locating">جارٍ تحديد مدينتك…</string>
+    <string name="hub_choose_city">اختيار المدينة</string>
+    <string name="hub_location_refused">لم يُسمح بالوصول إلى الموقع. يمكن اختيار المدينة بدلًا من ذلك.</string>
+    <string name="hub_location_not_found">تعذّر تحديد الموقع. شغّل خدمة الموقع أو اختر المدينة.</string>
+    <string name="hub_change_city">%1$s. تغيير المدينة</string>
+    <string name="hub_prayer">الصلاة</string>
+    <string name="hub_adhan">الأذان</string>
+    <string name="hub_iqama">الإقامة</string>
+    <string name="hub_sunrise">الشروق</string>
+    <string name="hub_no_iqama">–</string>
+    <string name="hub_next">التالية</string>
+    <string name="hub_next_tomorrow">التالية · غدًا</string>
+    <string name="hub_khutbah">الخطبة %1$s</string>
+    <string name="hub_notes">%1$s · %2$s</string>
+    <string name="hub_spoken_time">%1$s، %2$s</string>
+    <string name="hub_adhan_at">الأذان %1$s</string>
+    <string name="hub_iqama_at">الإقامة %1$s</string>
+    <string name="hub_more_times">أوقات أخرى</string>
+    <string name="hub_expanded">موسَّع</string>
+    <string name="hub_collapsed">مطوي</string>
+    <string name="hub_imsak">الإمساك</string>
+    <string name="hub_duha">الضحى</string>
+    <string name="hub_midnight">منتصف الليل</string>
+    <string name="hub_last_third">الثلث الأخير</string>
+    <string name="hub_quran">القرآن</string>
+    <string name="hub_continue_reading">متابعة القراءة</string>
+    <string name="hub_reading_place">%1$s %2$s · الصفحة %3$s</string>
 </resources>

@@ -39,6 +39,9 @@ data object HubRoute : PanelRoute
 data object PrayerRoute : PanelRoute
 
 @Serializable
+data object CityRoute : PanelRoute
+
+@Serializable
 data object QiblaRoute : PanelRoute
 
 @Serializable

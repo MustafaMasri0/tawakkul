@@ -18,4 +18,8 @@
     <string name="settings_listening_title">Listening</string>
     <string name="settings_reciters">Reciters and downloads</string>
     <string name="settings_reciter_downloads">%1$s · %2$s of %3$s surahs</string>
+    <string name="settings_credit_cities_title">Cities</string>
+    <string name="settings_credit_cities_detail">City names and places from GeoNames, under the Creative Commons Attribution 4.0 licence.</string>
+    <string name="settings_credit_prayer_title">Prayer times</string>
+    <string name="settings_credit_prayer_detail">Worked out on this phone with Adhan by Batoul Apps, under the MIT licence.</string>
 </resources>

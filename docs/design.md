@@ -77,6 +77,9 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - One muezzin serves the four prayers and one serves Fajr. Ali Mulla is the default.
 - Automatic silent mode is off by default: silent at the iqama for 20 minutes, then back.
 - The Qibla has no map view for now. A phone without a compass shows degrees from north.
+- After Isha the list keeps today's times and shows tomorrow's Fajr as next. Without an iqama column, the khutbah time sits under Jumu'ah.
+- Duha starts 15 minutes after sunrise and Imsak 10 minutes before Fajr. Where the sun doesn't rise or set, times come from the nearest latitude where it does.
+- The page's title has no app icon while the icon is a placeholder.
 - Countdowns show hours and minutes, and seconds only in the last minute.
 - The month shows both dates and each day's times. Occasions come with the Hijri calendar feature.
 

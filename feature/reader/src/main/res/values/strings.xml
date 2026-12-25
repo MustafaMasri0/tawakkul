@@ -69,4 +69,6 @@
     <string name="reader_back_to_recitation">Back to the recitation</string>
     <string name="reader_open_player">%1$s. Open the player</string>
     <string name="reader_waiting_for_internet">Waiting for internet</string>
+    <string name="reader_set_prayer_times">Set prayer times</string>
+    <string name="reader_next_prayer">%1$s · %2$s</string>
 </resources>

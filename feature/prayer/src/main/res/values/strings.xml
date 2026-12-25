@@ -2,4 +2,13 @@
 <resources>
     <string name="prayer_prayer_title">Prayer times</string>
     <string name="prayer_qibla_title">Qibla</string>
+    <string name="prayer_choose_city">Choose city</string>
+    <string name="prayer_clear">Clear</string>
+    <string name="prayer_use_location">Use my location</string>
+    <string name="prayer_use_location_detail">Updates by itself when you travel.</string>
+    <string name="prayer_locating">Finding your city…</string>
+    <string name="prayer_location_refused">Location isn\'t allowed. Search for your city instead.</string>
+    <string name="prayer_location_not_found">Couldn\'t find your location. Turn on location, or search for your city.</string>
+    <string name="prayer_city_area">%1$s, %2$s</string>
+    <string name="prayer_no_city">No city found. Check the spelling, or try a larger city nearby.</string>
 </resources>

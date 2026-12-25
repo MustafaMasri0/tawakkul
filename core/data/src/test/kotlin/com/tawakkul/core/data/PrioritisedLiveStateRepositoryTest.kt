@@ -1,8 +1,8 @@
 package com.tawakkul.core.data
 
-import com.tawakkul.core.navigation.HubRoute
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.navigation.LiveState
-import com.tawakkul.core.navigation.PrayerRoute
+import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -19,15 +19,16 @@ class PrioritisedLiveStateRepositoryTest {
 
     @Test
     fun showsTheMostImportantLiveState() = runTest {
-        val prayer = Source(priority = 1, LiveState("Maghrib", PrayerRoute))
+        val prayer = Source(priority = 1, LiveState.SetPrayerTimes)
         val audio = Source(priority = 5, state = null)
         val repository = PrioritisedLiveStateRepository(setOf(prayer, audio))
 
-        assertEquals("Maghrib", repository.liveState.first()?.label)
+        assertEquals(LiveState.SetPrayerTimes, repository.liveState.first())
 
-        audio.current.value = LiveState("Al-Baqarah 255", HubRoute)
+        val maghrib = LiveState.NextPrayer(Prayer.Maghrib, isJumuah = false, LocalTime.of(17, 35), countdown = null)
+        audio.current.value = maghrib
 
-        assertEquals("Al-Baqarah 255", repository.liveState.first()?.label)
+        assertEquals(maghrib, repository.liveState.first())
     }
 
     private class Source(override val priority: Int, state: LiveState?) : LiveStateSource {

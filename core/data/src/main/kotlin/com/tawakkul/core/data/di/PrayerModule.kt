@@ -1,0 +1,37 @@
+package com.tawakkul.core.data.di
+
+import com.tawakkul.core.data.CityRepository
+import com.tawakkul.core.data.LiveStateSource
+import com.tawakkul.core.data.Locator
+import com.tawakkul.core.data.NetworkLocator
+import com.tawakkul.core.data.OfflineCityRepository
+import com.tawakkul.core.data.OfflinePlaceRepository
+import com.tawakkul.core.data.OfflinePrayerTimesRepository
+import com.tawakkul.core.data.PlaceRepository
+import com.tawakkul.core.data.PrayerLiveState
+import com.tawakkul.core.data.PrayerTimesRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface PrayerModule {
+    @Binds
+    fun cityRepository(repository: OfflineCityRepository): CityRepository
+
+    @Binds
+    fun locator(locator: NetworkLocator): Locator
+
+    @Binds
+    fun placeRepository(repository: OfflinePlaceRepository): PlaceRepository
+
+    @Binds
+    fun prayerTimesRepository(repository: OfflinePrayerTimesRepository): PrayerTimesRepository
+
+    @Binds
+    @IntoSet
+    fun prayerLiveState(source: PrayerLiveState): LiveStateSource
+}

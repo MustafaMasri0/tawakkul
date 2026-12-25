@@ -5,4 +5,15 @@
     <string name="designsystem_close_panel">إغلاق اللوحة</string>
     <string name="designsystem_megabytes">%1$s م.ب</string>
     <string name="designsystem_gigabytes">%1$s غ.ب</string>
+    <string name="designsystem_prayer_fajr">الفجر</string>
+    <string name="designsystem_prayer_dhuhr">الظهر</string>
+    <string name="designsystem_prayer_jumuah">الجمعة</string>
+    <string name="designsystem_prayer_asr">العصر</string>
+    <string name="designsystem_prayer_maghrib">المغرب</string>
+    <string name="designsystem_prayer_isha">العشاء</string>
+    <string name="designsystem_time_left">%1$s بعد %2$s</string>
+    <string name="designsystem_hours_minutes">%1$s\u00A0س %2$s\u00A0د</string>
+    <string name="designsystem_hours">%1$s\u00A0س</string>
+    <string name="designsystem_minutes">%1$s\u00A0د</string>
+    <string name="designsystem_seconds">%1$s\u00A0ث</string>
 </resources>

@@ -18,4 +18,8 @@
     <string name="settings_listening_title">الاستماع</string>
     <string name="settings_reciters">القرّاء والتنزيلات</string>
     <string name="settings_reciter_downloads">%1$s · %2$s من %3$s سورة</string>
+    <string name="settings_credit_cities_title">المدن</string>
+    <string name="settings_credit_cities_detail">أسماء المدن ومواقعها من GeoNames، بترخيص المشاع الإبداعي نَسب المصنَّف 4.0.</string>
+    <string name="settings_credit_prayer_title">مواقيت الصلاة</string>
+    <string name="settings_credit_prayer_detail">تُحسب على هذا الهاتف بمكتبة Adhan من Batoul Apps، بترخيص MIT.</string>
 </resources>

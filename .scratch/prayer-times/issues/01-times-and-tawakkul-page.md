@@ -1,6 +1,6 @@
 # Times and the Tawakkul page
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 1, stories 1–14; ADR 0013)
 Blocked by: nothing
 

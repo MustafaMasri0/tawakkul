@@ -15,7 +15,6 @@ import com.tawakkul.core.model.RecentPlace
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.LiveState
-import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeBookmarkRepository
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
@@ -398,9 +397,9 @@ class ReaderViewModelTest {
         collect(viewModel)
         assertNull(ready(viewModel).liveState)
 
-        liveStates.current.value = LiveState("Maghrib 17:35", PrayerRoute)
+        liveStates.current.value = LiveState.SetPrayerTimes
 
-        assertEquals("Maghrib 17:35", ready(viewModel).liveState?.label)
+        assertEquals(LiveState.SetPrayerTimes, ready(viewModel).liveState)
     }
 
     @Test

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="hub_margin">16dp</dimen>
+    <dimen name="hub_bottom">32dp</dimen>
+    <dimen name="hub_top">8dp</dimen>
+    <dimen name="hub_segment_gap">2dp</dimen>
+    <dimen name="hub_card_padding">24dp</dimen>
+    <dimen name="hub_card_padding_vertical">20dp</dimen>
+    <dimen name="hub_line_gap">4dp</dimen>
+    <dimen name="hub_button_gap">8dp</dimen>
+    <dimen name="hub_small_icon">18dp</dimen>
+    <dimen name="hub_countdown_height">32dp</dimen>
+    <dimen name="hub_countdown_start">10dp</dimen>
+    <dimen name="hub_countdown_end">14dp</dimen>
+    <dimen name="hub_countdown_gap">6dp</dimen>
+    <dimen name="hub_list_padding">8dp</dimen>
+    <dimen name="hub_row_height">52dp</dimen>
+    <dimen name="hub_row_padding">16dp</dimen>
+    <dimen name="hub_header_height">32dp</dimen>
+    <dimen name="hub_section_top">32dp</dimen>
+    <dimen name="hub_section_start">16dp</dimen>
+    <dimen name="hub_section_bottom">12dp</dimen>
+</resources>
