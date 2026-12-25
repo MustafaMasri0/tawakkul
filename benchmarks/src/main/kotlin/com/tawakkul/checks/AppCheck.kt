@@ -38,6 +38,7 @@ abstract class AppCheck {
     }
 
     protected fun closeTheApp() {
+        shell("cmd statusbar collapse")
         shell("am force-stop $PACKAGE")
         assertFalse(crashes(), crashes().contains(PACKAGE))
     }
@@ -50,7 +51,7 @@ abstract class AppCheck {
 
     protected fun find(target: BySelector): UiObject2 =
         checkNotNull(device.wait(Until.findObject(target), TIMEOUT_MILLIS)) {
-            "Not on screen: $target. ${crashes()} Shown instead: ${shown()}"
+            "Not on screen: $target. ${crashes()} ${failedDownloads()} Shown instead: ${shown()}"
         }
 
     protected fun waitUntil(condition: () -> Boolean) = device.wait({ condition() }, TIMEOUT_MILLIS) == true
@@ -59,6 +60,11 @@ abstract class AppCheck {
 
     private fun shown() = device.findObjects(By.pkg(Pattern.compile(".+")))
         .mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }
+
+    private fun failedDownloads() = shell("logcat -d -v raw -s AdhanDownloads:W").lineSequence()
+        .filterNot { it.startsWith("-----") }
+        .take(3)
+        .joinToString(" ")
 
     private fun crashes() = shell("logcat -b events -d -s am_anr am_crash")
 
