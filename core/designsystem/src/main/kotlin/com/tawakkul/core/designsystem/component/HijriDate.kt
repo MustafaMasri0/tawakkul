@@ -10,10 +10,10 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun hijriDate(date: LocalDate): String {
+fun hijriDate(date: LocalDate, pattern: String = "d MMMM y"): String {
     val locale = LocalConfiguration.current.locales[0]
     val ummAlQura = Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("ca", "islamic-umalqura").build()
-    val format = SimpleDateFormat("d MMMM y", ummAlQura)
+    val format = SimpleDateFormat(pattern, ummAlQura)
     format.timeZone = TimeZone.GMT_ZONE
     return localizedDigits(format.format(Date.from(date.atStartOfDay(ZoneOffset.UTC).toInstant())))
 }

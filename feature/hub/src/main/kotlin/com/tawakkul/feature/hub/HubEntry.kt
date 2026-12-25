@@ -10,10 +10,12 @@ import com.tawakkul.core.designsystem.component.rememberLocationRequest
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.designsystem.component.rememberPhoneSettings
 import com.tawakkul.core.designsystem.component.setting
+import com.tawakkul.core.navigation.CalendarRoute
 import com.tawakkul.core.navigation.CityRoute
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PrayerRoute
+import com.tawakkul.core.navigation.QiblaRoute
 import com.tawakkul.core.navigation.SettingsRoute
 import com.tawakkul.core.navigation.panelEntry
 
@@ -44,6 +46,8 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
                 },
                 onHideProblem = viewModel::onHideProblem,
                 onOpenAlerts = { navigator.navigate(PrayerRoute(it)) },
+                onOpenQibla = { navigator.navigate(QiblaRoute) },
+                onOpenMonth = { navigator.navigate(CalendarRoute) },
                 onContinueReading = onContinueReading,
                 onOpenSettings = { navigator.navigate(SettingsRoute) },
             ),

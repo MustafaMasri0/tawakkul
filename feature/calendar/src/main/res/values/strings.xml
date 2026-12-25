@@ -1,4 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calendar_calendar_title">Hijri calendar</string>
+    <string name="calendar_title">This month</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_hijri">Hijri</string>
+    <string name="calendar_range">%1$s – %2$s</string>
+    <string-array name="calendar_weekdays">
+        <item>Sat</item>
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+    </string-array>
+    <string name="calendar_prayer">Prayer</string>
+    <string name="calendar_adhan">Adhan</string>
+    <string name="calendar_iqama">Iqama</string>
+    <string name="calendar_sunrise">Sunrise</string>
+    <string name="calendar_no_iqama">–</string>
+    <string name="calendar_khutbah">Khutbah %1$s</string>
+    <string name="calendar_spoken">%1$s, %2$s</string>
+    <string name="calendar_spoken_today">%1$s, today</string>
+    <string name="calendar_spoken_adhan">%1$s, adhan %2$s</string>
+    <string name="calendar_spoken_iqama">iqama %1$s</string>
 </resources>

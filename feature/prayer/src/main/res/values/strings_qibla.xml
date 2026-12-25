@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_degrees">%1$s°</string>
+    <string name="prayer_turn_right">Turn %1$s right</string>
+    <string name="prayer_turn_left">Turn %1$s left</string>
+    <string name="prayer_facing_qibla">You\'re facing the Qibla</string>
+    <string name="prayer_qibla_facts">Qibla is %1$s from north · %2$s\u00A0km to Makkah</string>
+    <string name="prayer_from_north">%1$s from north</string>
+    <string name="prayer_to_makkah">%1$s\u00A0km to Makkah</string>
+    <string name="prayer_accuracy_good">Compass accuracy: good</string>
+    <string name="prayer_accuracy_fair">Compass accuracy: fair</string>
+    <string name="prayer_accuracy_low">Compass accuracy: low</string>
+    <string name="prayer_compass_help">If the arrow drifts, move your phone in a figure\u00A08.</string>
+    <string name="prayer_compass_low_help">Move your phone in a figure\u00A08, away from metal and magnets, until the accuracy improves.</string>
+    <string name="prayer_no_compass_right">This phone has no compass. Face north, then turn %1$s right.</string>
+    <string name="prayer_no_compass_left">This phone has no compass. Face north, then turn %1$s left.</string>
+    <string name="prayer_near_kaaba">You\'re near the Kaaba</string>
+    <string name="prayer_near_kaaba_detail">The app only knows your approximate location, so this close it can\'t point the way. Follow the signs in your mosque or hotel.</string>
+    <string name="prayer_north">N</string>
+    <string name="prayer_east">E</string>
+    <string name="prayer_south">S</string>
+    <string name="prayer_west">W</string>
+</resources>

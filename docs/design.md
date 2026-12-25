@@ -83,6 +83,8 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Advice for a phone's maker appears only on Samsung, Xiaomi, Huawei, Honor, Oppo, realme, OnePlus and vivo phones. A silent phone or a voice still downloading is a note, not a problem.
 - The next prayer in notifications is off by default. Swiped away, it returns after the next adhan. Tapping it opens the reader.
 - The Qibla has no map view for now. A phone without a compass shows degrees from north.
+- The Qibla is measured from true north, and "You're facing the Qibla" appears within 3°. Within 15 km of the Kaaba there is no arrow, because the location is only approximate.
+- The month's weeks start on Saturday. The current month opens on today, any other month on its first day.
 - After Isha the list keeps today's times and shows tomorrow's Fajr as next. Without an iqama column, the khutbah time sits under Jumu'ah.
 - Duha starts 15 minutes after sunrise and Imsak 10 minutes before Fajr. Where the sun doesn't rise or set, times come from the nearest latitude where it does.
 - The page's title has no app icon while the icon is a placeholder.

@@ -29,6 +29,8 @@
     <string name="hub_duha">Duha</string>
     <string name="hub_midnight">Midnight</string>
     <string name="hub_last_third">Last third</string>
+    <string name="hub_qibla">Qibla</string>
+    <string name="hub_month">This month</string>
     <string name="hub_quran">Quran</string>
     <string name="hub_continue_reading">Continue reading</string>
     <string name="hub_reading_place">%1$s %2$s · page %3$s</string>

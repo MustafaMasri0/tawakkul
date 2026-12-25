@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="prayer_dial">360dp</dimen>
+    <dimen name="prayer_dial_gap">16dp</dimen>
+    <dimen name="prayer_qibla_margin">24dp</dimen>
+    <dimen name="prayer_qibla_line_gap">4dp</dimen>
+    <dimen name="prayer_accuracy_height">32dp</dimen>
+    <dimen name="prayer_accuracy_icon">18dp</dimen>
+</resources>

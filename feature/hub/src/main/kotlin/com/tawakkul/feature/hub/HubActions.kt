@@ -13,6 +13,8 @@ internal data class HubActions(
     val onFixProblem: (AlertProblem) -> Unit = {},
     val onHideProblem: (AlertProblem) -> Unit = {},
     val onOpenAlerts: (Prayer) -> Unit = {},
+    val onOpenQibla: () -> Unit = {},
+    val onOpenMonth: () -> Unit = {},
     val onContinueReading: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
 )

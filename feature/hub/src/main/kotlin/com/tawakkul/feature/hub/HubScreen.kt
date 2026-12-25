@@ -66,7 +66,12 @@ internal fun HubScreen(state: HubUiState, actions: HubActions, modifier: Modifie
                     is PrayerTimes.Ready -> {
                         AlertsCard(state.alerts, actions)
                         NowCard(times, onChangeCity = actions.onChooseCity)
-                        PrayerList(times, state.alerts.on, actions.onOpenAlerts)
+                        PrayerList(
+                            times,
+                            state.alerts.on,
+                            actions.onOpenAlerts,
+                            links = { PrayerLinks(actions.onOpenQibla, actions.onOpenMonth) },
+                        )
                     }
                 }
                 state.reading?.let {

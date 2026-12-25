@@ -45,6 +45,7 @@ internal fun PrayerList(
     times: PrayerTimes.Ready,
     alertsOn: Set<Prayer>,
     onOpenAlerts: (Prayer) -> Unit,
+    links: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val showsIqama = times.iqama != null
@@ -69,6 +70,7 @@ internal fun PrayerList(
                 }
             }
             MoreTimes(times)
+            links()
         }
     }
 }

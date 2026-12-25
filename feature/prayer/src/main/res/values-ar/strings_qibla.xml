@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_degrees">%1$s°</string>
+    <string name="prayer_turn_right">انعطف %1$s يمينًا</string>
+    <string name="prayer_turn_left">انعطف %1$s يسارًا</string>
+    <string name="prayer_facing_qibla">هذا اتجاه القبلة</string>
+    <string name="prayer_qibla_facts">القبلة على %1$s من الشمال · %2$s\u00A0كم إلى مكة</string>
+    <string name="prayer_from_north">%1$s من الشمال</string>
+    <string name="prayer_to_makkah">%1$s\u00A0كم إلى مكة</string>
+    <string name="prayer_accuracy_good">دقة البوصلة: جيدة</string>
+    <string name="prayer_accuracy_fair">دقة البوصلة: متوسطة</string>
+    <string name="prayer_accuracy_low">دقة البوصلة: ضعيفة</string>
+    <string name="prayer_compass_help">إذا انحرف السهم، حرّك الهاتف على شكل الرقم ٨.</string>
+    <string name="prayer_compass_low_help">حرّك الهاتف على شكل الرقم ٨ بعيدًا عن المعادن والمغناطيس حتى تتحسن الدقة.</string>
+    <string name="prayer_no_compass_right">لا توجد بوصلة في هذا الهاتف. من جهة الشمال، انعطف %1$s يمينًا.</string>
+    <string name="prayer_no_compass_left">لا توجد بوصلة في هذا الهاتف. من جهة الشمال، انعطف %1$s يسارًا.</string>
+    <string name="prayer_near_kaaba">الكعبة قريبة منك</string>
+    <string name="prayer_near_kaaba_detail">لا يعرف التطبيق إلا موقعك التقريبي، فلا يمكنه تحديد الاتجاه من هذا القرب. اتبع علامات القبلة في المسجد أو الفندق.</string>
+    <string name="prayer_north">ش</string>
+    <string name="prayer_east">شر</string>
+    <string name="prayer_south">ج</string>
+    <string name="prayer_west">غ</string>
+</resources>
