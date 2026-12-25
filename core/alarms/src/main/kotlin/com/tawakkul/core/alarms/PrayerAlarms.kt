@@ -26,6 +26,9 @@ fun interface PhoneZone {
     fun current(): ZoneId
 }
 
+internal fun PhoneZone.sharesTheClockWith(place: Place, at: Instant) =
+    place.zone.rules.getOffset(at) == current().rules.getOffset(at)
+
 @Singleton
 @Suppress("LongParameterList")
 class PrayerAlarms @Inject constructor(
@@ -63,7 +66,7 @@ class PrayerAlarms @Inject constructor(
 
     suspend fun onTimeZoneChanged() {
         val plan = plans.first()
-        if (plan.place != null && plan.settings.isOn && !plan.place.sharesTheClock(clock.instant())) {
+        if (plan.place != null && plan.settings.isOn && !phoneZone.sharesTheClockWith(plan.place, clock.instant())) {
             announcer.askToUpdateTimes(plan.place.city)
         }
         schedule(plan)
@@ -78,12 +81,12 @@ class PrayerAlarms @Inject constructor(
             planAlarms(settings, timetable, place.zone, now)
         }
         sink.replaceAll(alarms.next, stillDue = alarms.due)
-        if (place == null || place.sharesTheClock(now)) announcer.forgetUpdateQuestion()
+        if (place == null || phoneZone.sharesTheClockWith(place, now)) announcer.forgetUpdateQuestion()
     }
 
     private fun announce(alarm: PrayerAlarm, plan: Plan, late: Duration) {
         val alerts = plan.settings.alerts(alarm.prayer)
-        val here = plan.place?.sharesTheClock(alarm.at) == true
+        val here = plan.place != null && phoneZone.sharesTheClockWith(plan.place, alarm.at)
         when (alarm.kind) {
             AlarmKind.Reminder -> if (alerts.reminderMinutes != null && clock.instant() < alarm.prayerTime) {
                 announcer.notify(alarm, withSound = here)
@@ -107,8 +110,6 @@ class PrayerAlarms @Inject constructor(
         val canPlay = audible && late <= LatestAdhan && downloads.isSaved(recording)
         if (!canPlay || !announcer.play(request)) announcer.notify(alarm, withSound = audible)
     }
-
-    private fun Place.sharesTheClock(at: Instant) = zone.rules.getOffset(at) == phoneZone.current().rules.getOffset(at)
 
     private data class Plan(val timetable: Timetable?, val place: Place?, val settings: AlertSettings)
 

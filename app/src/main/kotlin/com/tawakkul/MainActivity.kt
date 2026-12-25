@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.tawakkul.core.alarms.health.AlertHealth
 import com.tawakkul.core.alarms.notify.EXTRA_OPEN_PRAYER_TIMES
 import com.tawakkul.core.alarms.notify.EXTRA_OPEN_READER
 import com.tawakkul.core.audio.RecitationFollow
@@ -38,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var iqamaUpdates: IqamaUpdates
 
+    @Inject
+    lateinit var alertHealth: AlertHealth
+
     private val notificationTaps = Channel<Opening>(Channel.CONFLATED)
     private val openings = notificationTaps.receiveAsFlow()
 
@@ -60,6 +64,11 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         lifecycleScope.launch { places.followThePhone() }
         lifecycleScope.launch(Dispatchers.Default) { iqamaUpdates.keepFresh() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        alertHealth.lookAgain()
     }
 
     override fun onNewIntent(intent: Intent) {

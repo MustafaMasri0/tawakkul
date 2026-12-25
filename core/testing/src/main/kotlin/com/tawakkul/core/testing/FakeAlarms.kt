@@ -6,6 +6,8 @@ import com.tawakkul.core.alarms.Announcer
 import com.tawakkul.core.alarms.PrayerAlarm
 import com.tawakkul.core.alarms.Ringer
 import com.tawakkul.core.alarms.RingerState
+import com.tawakkul.core.alarms.ticks.Tick
+import com.tawakkul.core.alarms.ticks.TickAlarm
 import com.tawakkul.core.prayertimes.City
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -24,7 +26,9 @@ class FakeAlarmSink(exactAllowed: Boolean = true) : AlarmSink {
     }
 }
 
-class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer
+class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer {
+    override val isQuiet: Boolean get() = state == RingerState.Quiet
+}
 
 class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
     val played = mutableListOf<AdhanRequest>()
@@ -47,5 +51,14 @@ class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
 
     override fun forgetUpdateQuestion() {
         question = null
+    }
+}
+
+class FakeTickAlarm : TickAlarm {
+    var tick: Tick? = null
+        private set
+
+    override fun set(tick: Tick?) {
+        this.tick = tick
     }
 }

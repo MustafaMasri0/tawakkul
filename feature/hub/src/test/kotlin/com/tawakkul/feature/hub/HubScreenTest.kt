@@ -14,6 +14,7 @@ import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import java.time.LocalTime
@@ -118,6 +119,22 @@ class HubScreenTest {
         compose.onNodeWithText("Yes").performClick()
 
         assertEquals(listOf(false, true), answers)
+    }
+
+    @Test
+    fun aProblemCanBeFixedOrPutAside() {
+        val chosen = mutableListOf<String>()
+        show(
+            HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05"),
+            HubActions(onFixProblem = { chosen += "fix $it" }, onHideProblem = { chosen += "hide $it" }),
+            AlertsState(problem = AlertProblem.Notifications),
+        )
+
+        compose.onNodeWithText("Prayer alerts are off").assertIsDisplayed()
+        compose.onNodeWithText("Open settings").performClick()
+        compose.onNodeWithText("Not now").performClick()
+
+        assertEquals(listOf("fix Notifications", "hide Notifications"), chosen)
     }
 
     @Test

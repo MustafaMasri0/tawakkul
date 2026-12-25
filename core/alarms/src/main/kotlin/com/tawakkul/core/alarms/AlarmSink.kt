@@ -1,6 +1,5 @@
 package com.tawakkul.core.alarms
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -58,16 +57,9 @@ internal class SystemAlarmSink @Inject constructor(@ApplicationContext private v
         }
     }
 
-    @SuppressLint("MissingPermission")
     private fun set(alarm: PrayerAlarm) {
         val intent = AlarmReceiver.intent(context, alarm.slot).putAlarm(alarm)
-        val pending = checkNotNull(pending(intent, PendingIntent.FLAG_UPDATE_CURRENT))
-        val at = alarm.at.toEpochMilli()
-        if (canBeExact()) {
-            AlarmManagerCompat.setExactAndAllowWhileIdle(manager, AlarmManager.RTC_WAKEUP, at, pending)
-        } else {
-            AlarmManagerCompat.setAndAllowWhileIdle(manager, AlarmManager.RTC_WAKEUP, at, pending)
-        }
+        manager.setWaking(alarm.at, checkNotNull(pending(intent, PendingIntent.FLAG_UPDATE_CURRENT)))
     }
 
     private fun cancel(slot: Slot) {
@@ -81,6 +73,14 @@ internal class SystemAlarmSink @Inject constructor(@ApplicationContext private v
         PendingIntent.getBroadcast(context, 0, intent, flag or PendingIntent.FLAG_IMMUTABLE)
 
     private fun canBeExact() = AlarmManagerCompat.canScheduleExactAlarms(manager)
+}
+
+internal fun AlarmManager.setWaking(at: Instant, pending: PendingIntent) {
+    if (AlarmManagerCompat.canScheduleExactAlarms(this)) {
+        AlarmManagerCompat.setExactAndAllowWhileIdle(this, AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pending)
+    } else {
+        AlarmManagerCompat.setAndAllowWhileIdle(this, AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pending)
+    }
 }
 
 internal data class Slot(val kind: AlarmKind, val prayer: Prayer, val onEvenDay: Boolean) {
