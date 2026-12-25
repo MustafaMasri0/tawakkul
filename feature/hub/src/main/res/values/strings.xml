@@ -1,10 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hub_title">Tawakkul</string>
-    <string name="hub_prayer">Prayer times</string>
-    <string name="hub_adhkar">Adhkar</string>
-    <string name="hub_qibla">Qibla</string>
-    <string name="hub_names">Names of Allah</string>
-    <string name="hub_calendar">Hijri calendar</string>
     <string name="hub_settings">Settings</string>
+    <string name="hub_no_city_title">Prayer times need your city</string>
+    <string name="hub_no_city_body">Allow location once, or pick your city yourself. It stays on this phone.</string>
+    <string name="hub_use_location">Use my location</string>
+    <string name="hub_locating">Finding your city…</string>
+    <string name="hub_choose_city">Choose city</string>
+    <string name="hub_location_refused">Location isn\'t allowed. Choose your city instead.</string>
+    <string name="hub_location_not_found">Couldn\'t find your location. Turn on location, or choose your city.</string>
+    <string name="hub_change_city">%1$s. Change city</string>
+    <string name="hub_prayer">Prayer</string>
+    <string name="hub_adhan">Adhan</string>
+    <string name="hub_iqama">Iqama</string>
+    <string name="hub_sunrise">Sunrise</string>
+    <string name="hub_no_iqama">–</string>
+    <string name="hub_next">Next</string>
+    <string name="hub_next_tomorrow">Next · tomorrow</string>
+    <string name="hub_khutbah">Khutbah %1$s</string>
+    <string name="hub_notes">%1$s · %2$s</string>
+    <string name="hub_spoken_time">%1$s, %2$s</string>
+    <string name="hub_adhan_at">adhan %1$s</string>
+    <string name="hub_iqama_at">iqama %1$s</string>
+    <string name="hub_more_times">More times</string>
+    <string name="hub_expanded">Expanded</string>
+    <string name="hub_collapsed">Collapsed</string>
+    <string name="hub_imsak">Imsak</string>
+    <string name="hub_duha">Duha</string>
+    <string name="hub_midnight">Midnight</string>
+    <string name="hub_last_third">Last third</string>
+    <string name="hub_quran">Quran</string>
+    <string name="hub_continue_reading">Continue reading</string>
+    <string name="hub_reading_place">%1$s %2$s · page %3$s</string>
 </resources>

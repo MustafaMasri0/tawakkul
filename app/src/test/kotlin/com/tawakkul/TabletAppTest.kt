@@ -351,7 +351,7 @@ class TabletAppTest {
     private fun openHub() {
         awaitNode(hasContentDescription(English.openHub))
         compose.onNode(hasContentDescription(English.openHub)).performClick()
-        awaitNode(hasText(English.settings))
+        awaitNode(hasContentDescription(English.settings))
     }
 
     private fun opensFeaturesBesideTheReader(name: String, words: Words) {
@@ -360,11 +360,11 @@ class TabletAppTest {
         capture(name)
 
         compose.onNode(hasContentDescription(words.openHub)).performClick()
-        awaitNode(hasText(words.settings))
+        awaitNode(hasText(words.continueReading))
         assertTrue(isShown(reader))
         capture("${name}_hub")
 
-        compose.onNode(hasText(words.settings)).performClick()
+        compose.onNode(hasContentDescription(words.settings)).performClick()
         awaitNode(hasContentDescription(words.back))
         assertTrue(isShown(reader))
         capture("${name}_settings")
@@ -398,6 +398,7 @@ class TabletAppTest {
         val contents: String,
         val openHub: String,
         val settings: String,
+        val continueReading: String,
         val back: String,
         val close: String,
         val copy: String,
@@ -432,6 +433,7 @@ class TabletAppTest {
             contents = "Open contents",
             openHub = "Open the Tawakkul page",
             settings = "Settings",
+            continueReading = "Continue reading",
             back = "Back",
             close = "Close the panel",
             copy = "Copy",
@@ -455,6 +457,7 @@ class TabletAppTest {
             contents = "افتح الفهرس",
             openHub = "افتح صفحة توكّل",
             settings = "الإعدادات",
+            continueReading = "متابعة القراءة",
             back = "رجوع",
             close = "إغلاق اللوحة",
             copy = "نسخ",

@@ -8,8 +8,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationService
+import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.feature.player.MobileDataQuestion
 import com.tawakkul.feature.player.OfflineSnackbar
@@ -18,11 +20,15 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var follow: RecitationFollow
+
+    @Inject
+    lateinit var places: PlaceRepository
 
     private val recitationTaps = Channel<Unit>(Channel.CONFLATED)
     private val recitationRequests = recitationTaps.receiveAsFlow()
@@ -40,6 +46,11 @@ class MainActivity : AppCompatActivity() {
                 MobileDataQuestion()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { places.followThePhone() }
     }
 
     override fun onNewIntent(intent: Intent) {

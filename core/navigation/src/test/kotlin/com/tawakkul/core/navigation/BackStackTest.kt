@@ -150,4 +150,22 @@ class BackStackTest {
 
         assertEquals(listOf(ReaderRoute(), reader), backStack)
     }
+
+    @Test
+    fun continuingReturnsToTheReadingPosition() {
+        val backStack = mutableListOf<NavKey>(ReaderRoute(), HubRoute, SettingsRoute)
+
+        backStack.continueReading { "new" }
+
+        assertEquals(listOf(ReaderRoute()), backStack)
+    }
+
+    @Test
+    fun continuingLeavesAPlaceOpenedFromSearch() {
+        val backStack = mutableListOf(ReaderRoute(), SearchRoute("a"), ReaderRoute(VerseKey(2, 255)), HubRoute)
+
+        backStack.continueReading { "new" }
+
+        assertEquals(listOf(ReaderRoute(jump = "new")), backStack)
+    }
 }

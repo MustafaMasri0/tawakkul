@@ -77,4 +77,6 @@
     <string name="reader_back_to_recitation">العودة إلى التلاوة</string>
     <string name="reader_open_player">%1$s. افتح المشغّل</string>
     <string name="reader_waiting_for_internet">في انتظار الاتصال</string>
+    <string name="reader_set_prayer_times">ضبط مواقيت الصلاة</string>
+    <string name="reader_next_prayer">%1$s · %2$s</string>
 </resources>

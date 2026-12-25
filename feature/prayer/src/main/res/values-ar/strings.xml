@@ -2,4 +2,13 @@
 <resources>
     <string name="prayer_prayer_title">مواقيت الصلاة</string>
     <string name="prayer_qibla_title">القبلة</string>
+    <string name="prayer_choose_city">اختيار المدينة</string>
+    <string name="prayer_clear">مسح</string>
+    <string name="prayer_use_location">استخدام موقعي</string>
+    <string name="prayer_use_location_detail">يتحدّث تلقائيًا عند السفر.</string>
+    <string name="prayer_locating">جارٍ تحديد مدينتك…</string>
+    <string name="prayer_location_refused">لم يُسمح بالوصول إلى الموقع. يمكن البحث عن المدينة بدلًا من ذلك.</string>
+    <string name="prayer_location_not_found">تعذّر تحديد الموقع. شغّل خدمة الموقع أو ابحث عن المدينة.</string>
+    <string name="prayer_city_area">%1$s، %2$s</string>
+    <string name="prayer_no_city">لا توجد مدينة بهذا الاسم. تحقّق من كتابته أو جرّب مدينة أكبر قريبة.</string>
 </resources>

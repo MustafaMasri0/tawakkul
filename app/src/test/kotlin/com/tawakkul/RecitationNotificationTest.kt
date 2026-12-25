@@ -30,7 +30,7 @@ class RecitationNotificationTest {
         val openHub = hasContentDescription("Open the Tawakkul page")
         awaitNode(openHub)
         compose.onNode(openHub).performClick()
-        awaitNode(hasText("Settings"))
+        awaitNode(hasContentDescription("Settings"))
 
         compose.activityRule.scenario.onActivity {
             it.follow.stop()

@@ -1,0 +1,19 @@
+{
+  "countries": [
+    {
+      "country": "SA",
+      "iqama": { "fajr": 25, "dhuhr": 20, "asr": 20, "maghrib": 10, "isha": 20 },
+      "source": "https://x.com/Saudi_Moia/status/1406558753340772361"
+    },
+    {
+      "country": "QA",
+      "iqama": { "fajr": 20, "dhuhr": 20, "asr": 20, "maghrib": 10, "isha": 20 },
+      "source": "https://al-sharq.com/article/12/07/2021/"
+    },
+    {
+      "country": "AE",
+      "khutbah": "12:45",
+      "source": "https://gulfnews.com/uae/uae-changes-friday-prayer-and-sermon-time-starting-2026-1.500374090"
+    }
+  ]
+}

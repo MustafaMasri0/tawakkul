@@ -5,4 +5,15 @@
     <string name="designsystem_close_panel">Close the panel</string>
     <string name="designsystem_megabytes">%1$s MB</string>
     <string name="designsystem_gigabytes">%1$s GB</string>
+    <string name="designsystem_prayer_fajr">Fajr</string>
+    <string name="designsystem_prayer_dhuhr">Dhuhr</string>
+    <string name="designsystem_prayer_jumuah">Jumu\'ah</string>
+    <string name="designsystem_prayer_asr">Asr</string>
+    <string name="designsystem_prayer_maghrib">Maghrib</string>
+    <string name="designsystem_prayer_isha">Isha</string>
+    <string name="designsystem_time_left">%1$s in %2$s</string>
+    <string name="designsystem_hours_minutes">%1$s\u00A0h %2$s\u00A0min</string>
+    <string name="designsystem_hours">%1$s\u00A0h</string>
+    <string name="designsystem_minutes">%1$s\u00A0min</string>
+    <string name="designsystem_seconds">%1$s\u00A0s</string>
 </resources>

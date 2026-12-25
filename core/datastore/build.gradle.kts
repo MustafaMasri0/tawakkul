@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.core.model)
+    api(projects.core.prayertimes)
     api(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)

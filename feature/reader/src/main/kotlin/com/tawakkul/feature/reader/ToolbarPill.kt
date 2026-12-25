@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.clockTime
+import com.tawakkul.core.designsystem.component.countdownTo
 import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PlayerRoute
@@ -81,10 +84,28 @@ internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarAc
             onClick = { actions.onOpen(liveState.destination) },
             modifier = Modifier.widthIn(max = pillWidth()),
         ) {
+            Icon(
+                painter = painterResource(DesignR.drawable.designsystem_ic_schedule),
+                contentDescription = null,
+                modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
+            )
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             PillLabel(liveState.label)
         }
     }
 }
+
+private val LiveState.label: String
+    @Composable
+    get() = when (this) {
+        LiveState.SetPrayerTimes -> stringResource(R.string.reader_set_prayer_times)
+
+        is LiveState.NextPrayer -> {
+            val name = prayerName(prayer, isJumuah)
+            countdown?.let { countdownTo(name, it) }
+                ?: stringResource(R.string.reader_next_prayer, name, clockTime(time))
+        }
+    }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

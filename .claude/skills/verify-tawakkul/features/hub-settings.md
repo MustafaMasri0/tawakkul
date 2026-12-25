@@ -1,10 +1,11 @@
 # Hub and settings
 
-The Tawakkul page, called the hub, leads to prayer times, adhkar and settings. Settings holds the reading options and the credits.
+The Tawakkul page, called the hub, shows prayer times, Continue reading and the way to settings. Settings holds the reading options and the credits.
 
 ## Sub-features
 
-- `hub-open` opens the hub and its six entries.
+- `hub-open` opens the hub, with the city card until a city is set.
+- `prayer-city` finds a city and shows its times on the page and in the pill.
 - `settings-volume` turns pages with the volume buttons.
 - `settings-awake` keeps the screen on while reading.
 - `settings-credits` shows the sources of fonts, text and translations.
@@ -18,7 +19,8 @@ The Tawakkul page, called the hub, leads to prayer times, adhkar and settings. S
 Preconditions: baseline.
 
 - **Volume keys off.** Run `verify key KEYCODE_VOLUME_DOWN`, then `verify wait "Al-Fatihah, page 1"`. The page does not turn.
-- **Open the hub.** Run `verify tap "Open the Tawakkul page"`, then `verify wait "Hijri calendar"`.
+- **Open the hub.** Run `verify tap "Open the Tawakkul page"`, then `verify wait "Prayer times need your city"`.
+- **Choose a city.** Run `verify tap "Choose city"`, type `riyadh` and tap "Riyadh". `verify wait "Riyadh. Change city"`; the list has an Iqama column, which Amman's does not.
 - **Turn on volume keys.** Run `verify tap "Settings"` and `verify tap "Turn pages with volume buttons"`. `verify see` marks it `selected`.
 - **Use them.** Run `verify key KEYCODE_BACK` twice and `verify key KEYCODE_VOLUME_DOWN`, then `verify wait "Al-Baqarah, page 2"`. `KEYCODE_VOLUME_UP` goes back.
 - **Persistence.** Run `verify restart` and turn a page with the volume key again.
@@ -26,5 +28,5 @@ Preconditions: baseline.
 
 ## Gotchas
 
-- The other five entries open "Coming soon" screens. Reaching one proves navigation only.
+- Prayer rows open nothing until the alerts are built.
 - Volume keys act on the reader only, not while the hub or a sheet is open.

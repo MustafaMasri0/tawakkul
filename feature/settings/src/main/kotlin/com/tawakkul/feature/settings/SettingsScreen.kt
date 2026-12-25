@@ -55,6 +55,8 @@ private val Credits = listOf(
     Credit(R.string.settings_credit_mushaf_title, R.string.settings_credit_mushaf_detail),
     Credit(R.string.settings_credit_data_title, R.string.settings_credit_data_detail),
     Credit(R.string.settings_credit_translations_title, R.string.settings_credit_translations_detail),
+    Credit(R.string.settings_credit_prayer_title, R.string.settings_credit_prayer_detail),
+    Credit(R.string.settings_credit_cities_title, R.string.settings_credit_cities_detail),
 )
 
 @Composable

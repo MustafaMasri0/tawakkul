@@ -16,17 +16,26 @@ class BackupRulesTest {
         )
 
         rules.forEach { (file, sections) ->
-            sections.forEach { section -> assertEquals(section, BACKED_UP, included(file, section)) }
+            sections.forEach { section -> assertEquals(section, BACKED_UP, paths(file, section, "include")) }
         }
     }
 
-    private fun included(file: String, section: String): Set<String> {
+    @Test
+    fun theCityNeverGoesToTheCloud() {
+        val place = setOf("file/datastore/prayer_place.preferences_pb")
+
+        assertEquals(place, paths("backup_rules", "full-backup-content", "exclude"))
+        assertEquals(place, paths("data_extraction_rules", "cloud-backup", "exclude"))
+        assertEquals(emptySet<String>(), paths("data_extraction_rules", "device-transfer", "exclude"))
+    }
+
+    private fun paths(file: String, section: String, rule: String): Set<String> {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
             File("src/main/res/xml/$file.xml"),
         )
-        val includes = (document.getElementsByTagName(section).item(0) as Element).getElementsByTagName("include")
-        return (0 until includes.length)
-            .map { includes.item(it) as Element }
+        val rules = (document.getElementsByTagName(section).item(0) as Element).getElementsByTagName(rule)
+        return (0 until rules.length)
+            .map { rules.item(it) as Element }
             .mapTo(mutableSetOf()) { "${it.getAttribute("domain")}/${it.getAttribute("path")}" }
     }
 

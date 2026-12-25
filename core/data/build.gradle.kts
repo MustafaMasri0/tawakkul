@@ -5,15 +5,19 @@ plugins {
 
 android {
     testOptions.unitTests.isIncludeAndroidResources = true
+    sourceSets.getByName("main").assets.directories.add("../../data")
 }
 
 dependencies {
     api(projects.core.model)
     api(projects.core.navigation)
+    api(projects.core.prayertimes)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
+    implementation(libs.androidx.core.ktx)
     api(libs.kotlinx.coroutines.core)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

@@ -14,6 +14,7 @@ appcompat = "1.8.0"
 coreKtx = "1.20.0"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
+adhan = "0.0.7"
 junit = "4.13.2"
 room = "2.8.5"
 robolectric = "4.18.1"
@@ -59,6 +60,8 @@ hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hil
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+adhan = { module = "com.batoulapps.adhan:adhan2", version.ref = "adhan" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }

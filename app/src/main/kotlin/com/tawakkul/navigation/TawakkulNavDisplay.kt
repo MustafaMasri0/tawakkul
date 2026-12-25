@@ -15,6 +15,7 @@ import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.SidePanel
+import com.tawakkul.core.navigation.continueReading
 import com.tawakkul.core.navigation.open
 import com.tawakkul.core.navigation.returnToReader
 import com.tawakkul.feature.adhkar.adhkarEntry
@@ -25,6 +26,7 @@ import com.tawakkul.feature.hub.hubEntry
 import com.tawakkul.feature.names.namesEntry
 import com.tawakkul.feature.onboarding.onboardingEntry
 import com.tawakkul.feature.player.playerEntry
+import com.tawakkul.feature.prayer.cityEntry
 import com.tawakkul.feature.prayer.prayerEntry
 import com.tawakkul.feature.prayer.qiblaEntry
 import com.tawakkul.feature.reader.readerEntry
@@ -54,12 +56,13 @@ fun TawakkulNavDisplay(recitationRequests: Flow<Unit>, modifier: Modifier = Modi
         entryProvider =
             entryProvider {
                 readerEntry(navigator, panel)
-                hubEntry(navigator, onBack)
+                hubEntry(navigator, onBack, onContinueReading = { backStack.continueReading() })
                 contentsEntry(navigator, onBack)
                 searchEntry(navigator, onBack)
                 playerEntry(navigator, onBack, onReadAlong = { backStack.returnToReader() })
                 prayerEntry(onBack)
                 qiblaEntry(onBack)
+                cityEntry(onBack)
                 adhkarEntry(onBack)
                 namesEntry(onBack)
                 calendarEntry(onBack)

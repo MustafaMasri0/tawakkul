@@ -3,12 +3,13 @@ package com.tawakkul.feature.reader
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.model.PageColour
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.LiveState
-import com.tawakkul.core.navigation.PrayerRoute
+import java.time.LocalTime
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -98,7 +99,7 @@ class ReaderStatesScreenshotTest {
         val state = realReaderState(42, ReadingSettings(pageColour = colour)).copy(
             highlight = VerseKey(2, 255),
             backTo = verseOn(7, VerseKey(2, 38)),
-            liveState = LiveState(if (language == "ar") "المغرب ١٧:٣٥" else "Maghrib · 17:35", PrayerRoute),
+            liveState = LiveState.NextPrayer(Prayer.Maghrib, isJumuah = false, LocalTime.of(17, 35), countdown = null),
         )
         captureRoboImage("build/outputs/roborazzi/reader_jump_live_${colour.name.lowercase()}_$language.png") {
             InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) }

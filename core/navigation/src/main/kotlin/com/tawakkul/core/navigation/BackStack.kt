@@ -20,6 +20,13 @@ fun MutableList<NavKey>.returnToReader() {
     if (isEmpty()) add(ReaderRoute())
 }
 
+fun MutableList<NavKey>.continueReading(newId: () -> String = { UUID.randomUUID().toString() }) {
+    returnToReader()
+    if ((last() as ReaderRoute).verse == null) return
+    clear()
+    add(ReaderRoute(jump = newId()))
+}
+
 private val List<NavKey>.panelStart: Int get() = size - takeLastWhile { it is PanelRoute }.size
 
 private fun MutableList<NavKey>.moveReader(route: ReaderRoute, newId: () -> String): Boolean {
