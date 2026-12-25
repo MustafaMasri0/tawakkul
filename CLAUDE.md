@@ -37,7 +37,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - A bug that was there before the PR also becomes a GitHub issue. Don't fix it in that PR or hold up the merge for it. Only crashes and lost data must be fixed before the feature's last PR.
 - Every feature adds a few whole-app tests: open the app as a person would and go through its main flows, without an emulator. Change an old one only when its behaviour changes on purpose.
 - What those tests can't prove, such as real audio, the notification or airplane mode, goes in a short emulator script in `benchmarks/.../checks/`. It runs on GitHub weekly and on a feature's last PR, with the `feature-check` label.
-- `/verify-tawakkul` on Mustafa's PC is only for what neither can prove, such as how something looks or feels: once per feature, on its last PR, for about 30 minutes, or for a small app fix. Never wait out real timers. If it finds a bug, fix it and recheck only that bug.
+- `/verify-tawakkul` on Mustafa's PC is only for what neither can prove, such as how something looks or feels: once per feature, on its last PR, or for a small app fix. Never wait out real timers. If it finds a bug, fix it and recheck only that bug.
 - Screenshots are for checking work only. Never commit them; share them in the conversation instead.
 - Docs stay short and open with a two-line summary. Mustafa prefers brief over thorough.
 
