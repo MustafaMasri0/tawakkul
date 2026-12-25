@@ -4,10 +4,14 @@ import com.tawakkul.core.datastore.PlaceDataSource
 import com.tawakkul.core.prayertimes.City
 import com.tawakkul.core.prayertimes.Coordinates
 import com.tawakkul.core.prayertimes.Place
+import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
+@Singleton
 internal class OfflinePlaceRepository @Inject constructor(
     private val dataSource: PlaceDataSource,
     private val cities: CityRepository,
@@ -15,12 +19,19 @@ internal class OfflinePlaceRepository @Inject constructor(
 ) : PlaceRepository {
     override val place: Flow<Place?> = dataSource.place
 
-    override suspend fun choose(city: City) = save(Place(city, city.coordinates, chosenByHand = true))
+    private val choices = AtomicInteger()
+
+    override suspend fun choose(city: City) {
+        choices.incrementAndGet()
+        save(Place(city, city.coordinates, chosenByHand = true))
+    }
 
     override suspend fun locate(): Boolean {
-        val here = locator.locate() ?: return false
-        save(placeAt(here))
-        return true
+        val choicesBefore = choices.get()
+        val found = locator.locate()?.let { placeAt(it) }
+        val choseMeanwhile = choices.get() != choicesBefore
+        if (found != null && !choseMeanwhile) save(found)
+        return found != null || choseMeanwhile
     }
 
     override suspend fun followThePhone() {
@@ -32,7 +43,8 @@ internal class OfflinePlaceRepository @Inject constructor(
         }
     }
 
-    private suspend fun placeAt(here: Coordinates) = Place(cities.nearest(here), here, chosenByHand = false)
+    private suspend fun placeAt(here: Coordinates) =
+        Place(cities.nearest(here, ZoneId.systemDefault()), here, chosenByHand = false)
 
     private suspend fun save(place: Place) = saveIfPossible(TAG) { dataSource.save(place) }
 

@@ -78,6 +78,26 @@ class PrayerTimesJourneyTest {
         assertTrue(isShown(hasText("Continue reading")))
     }
 
+    @Test
+    fun aCityPickedWhileLocationIsSearchingStays() {
+        allowLocation()
+        tap(setPrayerTimes)
+        tap(hasText("Use my location"))
+        awaitNode(hasText("Finding your city…"))
+        tap(hasText("Choose city"))
+        awaitNode(hasSetTextAction())
+        compose.onNode(hasSetTextAction()).performTextInput("riyad")
+        tap(hasText("Riyadh"))
+        val inRiyadh = hasContentDescription("Riyadh. Change city")
+        awaitNode(inRiyadh)
+
+        phoneIsAt(25.29, 51.53)
+        val replaced = runCatching { awaitNode(inDoha) }.isSuccess
+
+        assertFalse("Doha replaced the chosen Riyadh", replaced)
+        assertTrue(isShown(inRiyadh))
+    }
+
     private fun allowLocation() {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
         shadowOf(app.getSystemService(LocationManager::class.java)).run {

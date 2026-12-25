@@ -7,11 +7,13 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.tawakkul.core.prayertimes.Coordinates
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Duration
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.math.round
@@ -47,16 +49,18 @@ internal class NetworkLocator @Inject constructor(@param:ApplicationContext priv
     }
 
     @RequiresPermission(ACCESS_COARSE_LOCATION)
-    private fun LocationManager.lastKnown(): Location? = allProviders
-        .filterNot { it == LocationManager.GPS_PROVIDER }
+    private fun LocationManager.lastKnown(): Location? = Providers
+        .filter(allProviders::contains)
         .mapNotNull { getLastKnownLocation(it) }
-        .maxByOrNull(Location::getTime)
+        .filter { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos <= RECENT_NANOS }
+        .maxByOrNull(Location::getElapsedRealtimeNanos)
 
     private fun Double.rounded() = round(this * HUNDREDTHS) / HUNDREDTHS
 
     private companion object {
         const val TIMEOUT_MILLIS = 20_000L
         const val HUNDREDTHS = 100
+        val RECENT_NANOS: Long = Duration.ofMinutes(30).toNanos()
 
         val Providers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)

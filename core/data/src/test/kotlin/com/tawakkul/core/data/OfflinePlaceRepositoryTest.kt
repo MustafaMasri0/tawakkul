@@ -23,6 +23,7 @@ class OfflinePlaceRepositoryTest {
     val folder = TemporaryFolder()
 
     private var here: Coordinates? = null
+    private var whileSearching: suspend () -> Unit = {}
 
     @Test
     fun staysEmptyWhenThePhoneCannotBeFound() = runTest {
@@ -91,6 +92,17 @@ class OfflinePlaceRepositoryTest {
         assertEquals(Cities.Amman, places.place.first()?.city)
     }
 
+    @Test
+    fun aCityChosenWhileSearchingStays() = runTest {
+        val places = places()
+        here = Amman
+        whileSearching = { places.choose(Cities.Riyadh) }
+
+        assertTrue(places.locate())
+
+        assertEquals(Cities.Riyadh, places.place.first()?.city)
+    }
+
     private fun TestScope.places() = OfflinePlaceRepository(
         PlaceDataSource(
             PreferenceDataStoreFactory.create(scope = backgroundScope) {
@@ -98,7 +110,10 @@ class OfflinePlaceRepositoryTest {
             },
         ),
         FakeCityRepository(),
-        locator = { here },
+        locator = {
+            whileSearching()
+            here
+        },
     )
 
     private companion object {

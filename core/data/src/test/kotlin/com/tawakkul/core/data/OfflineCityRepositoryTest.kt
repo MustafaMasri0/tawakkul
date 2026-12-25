@@ -34,6 +34,12 @@ class OfflineCityRepositoryTest {
             "إسطنبول" to "Istanbul",
             "sao paulo" to "São Paulo",
             "  Cairo " to "Cairo",
+            "الخرطوم" to "Khartoum",
+            "Al Khobar" to "Khobar",
+            "Al Taif" to "Ta'if",
+            "أبو ظبي" to "Abu Dhabi",
+            "Abudhabi" to "Abu Dhabi",
+            "كوالا لمبور" to "Kuala Lumpur",
         )
 
         assertEquals(typed, typed.mapValues { (query, _) -> cities.search(query).firstOrNull()?.nameEnglish })
@@ -55,11 +61,38 @@ class OfflineCityRepositoryTest {
 
     @Test
     fun namesTheNearestCityWithItsCountryAndZone() = runTest {
-        val city = cities.nearest(Coordinates(25.29, 51.53))
+        val city = cities.nearest(Coordinates(25.29, 51.53), ZoneId.of("Asia/Qatar"))
 
         assertEquals("Doha", city.nameEnglish)
         assertEquals("QA", city.country)
         assertEquals(ZoneId.of("Asia/Qatar"), city.zone)
+    }
+
+    @Test
+    fun nearABorderTheCityIsInThePhonesCountry() = runTest {
+        val valenca = cities.nearest(Coordinates(42.03, -8.64), ZoneId.of("Europe/Lisbon"))
+        val vilaReal = cities.nearest(Coordinates(37.19, -7.42), ZoneId.of("Europe/Lisbon"))
+        val taba = cities.nearest(Coordinates(29.49, 34.90), ZoneId.of("Africa/Cairo"))
+
+        assertEquals(listOf("PT", "PT", "EG"), listOf(valenca, vilaReal, taba).map { it.country })
+        assertEquals(ZoneId.of("Europe/Lisbon"), valenca.zone)
+    }
+
+    @Test
+    fun theNearestCityStaysWhenThePhonesZoneSaysLittle() = runTest {
+        val phones = mapOf(
+            "Ramallah" to (Coordinates(31.90, 35.20) to "Asia/Jerusalem"),
+            "Jerusalem" to (Coordinates(31.77, 35.22) to "Asia/Jerusalem"),
+            "Pristina" to (Coordinates(42.67, 21.17) to "Europe/Belgrade"),
+            "Detroit" to (Coordinates(42.33, -83.05) to "America/New_York"),
+            "Amman" to (Coordinates(31.96, 35.95) to "GMT+03:00"),
+            "Dubai" to (Coordinates(25.08, 55.31) to "Europe/London"),
+        )
+
+        assertEquals(
+            phones.keys.toList(),
+            phones.values.map { (here, zone) -> cities.nearest(here, ZoneId.of(zone)).nameEnglish },
+        )
     }
 
     @Test
