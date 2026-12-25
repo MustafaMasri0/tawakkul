@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.tawakkul.core.alarms.di.AlarmScope
+import com.tawakkul.core.alarms.ticks.MinuteTicks
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -35,13 +36,37 @@ class PhoneChangesReceiver : BroadcastReceiver() {
     lateinit var alarms: PrayerAlarms
 
     @Inject
+    lateinit var ticks: MinuteTicks
+
+    @Inject
     @AlarmScope
     lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
         finishLater(scope) {
             if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) alarms.onTimeZoneChanged() else alarms.schedule()
+            ticks.tick()
         }
+    }
+}
+
+@AndroidEntryPoint
+class TickReceiver : BroadcastReceiver() {
+    @Inject
+    lateinit var ticks: MinuteTicks
+
+    @Inject
+    @AlarmScope
+    lateinit var scope: CoroutineScope
+
+    override fun onReceive(context: Context, intent: Intent) = finishLater(scope) { ticks.tick() }
+
+    internal companion object {
+        const val ACTION_TICK = "com.tawakkul.tick"
+        const val ACTION_LATE_TICK = "com.tawakkul.late_tick"
+
+        fun intent(context: Context, action: String): Intent =
+            Intent(context, TickReceiver::class.java).setAction(action)
     }
 }
 
