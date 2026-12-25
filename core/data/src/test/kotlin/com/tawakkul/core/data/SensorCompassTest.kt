@@ -124,9 +124,8 @@ class SensorCompassTest {
         watching.cancel()
     }
 
-    @Suppress("DEPRECATION")
     private fun send(sensor: Sensor, values: FloatArray, accuracy: Int = SensorManager.SENSOR_STATUS_ACCURACY_HIGH) {
-        val event = SensorEventBuilder.newBuilder().setSensor(sensor).setValues(values).setAccuracy(accuracy).build()
+        val event = SensorEventBuilder.newBuilder(sensor, values).setAccuracy(accuracy).build()
         shadowOf(manager).sendSensorEventToListeners(event)
     }
 

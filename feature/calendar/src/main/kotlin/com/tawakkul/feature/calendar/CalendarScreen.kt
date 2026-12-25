@@ -2,6 +2,7 @@ package com.tawakkul.feature.calendar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -99,11 +100,13 @@ internal fun CalendarScreen(state: CalendarUiState, actions: CalendarActions, mo
 @Composable
 private fun MonthButtons(actions: CalendarActions) {
     val chevron = painterResource(DesignR.drawable.designsystem_ic_chevron_right)
-    IconButton(onClick = actions.onPreviousMonth) {
-        Icon(chevron, stringResource(R.string.calendar_previous_month), Modifier.rotate(HALF_TURN))
-    }
-    IconButton(onClick = actions.onNextMonth) {
-        Icon(chevron, stringResource(R.string.calendar_next_month))
+    Row {
+        IconButton(onClick = actions.onPreviousMonth) {
+            Icon(chevron, stringResource(R.string.calendar_previous_month), Modifier.rotate(HALF_TURN))
+        }
+        IconButton(onClick = actions.onNextMonth) {
+            Icon(chevron, stringResource(R.string.calendar_next_month))
+        }
     }
 }
 

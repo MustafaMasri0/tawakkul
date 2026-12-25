@@ -2,6 +2,7 @@ package com.tawakkul.feature.prayer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,7 +85,7 @@ internal fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modi
 }
 
 @Composable
-private fun WithCompass(state: QiblaUiState.Ready, guide: QiblaGuide.Compass) {
+private fun ColumnScope.WithCompass(state: QiblaUiState.Ready, guide: QiblaGuide.Compass) {
     val rounded = (guide.turn / SPOKEN_STEP.toFloat()).roundToInt() * SPOKEN_STEP
     val spoken = if (guide.isFacing) turnText(0) else turnText(rounded.takeIf { it != 0 } ?: guide.turn)
     Headline(
@@ -99,19 +100,16 @@ private fun WithCompass(state: QiblaUiState.Ready, guide: QiblaGuide.Compass) {
     Accuracy(guide.accuracy)
     Note(
         stringResource(
-            if (guide.accuracy ==
-                CompassAccuracy.Low
-            ) {
-                R.string.prayer_compass_low_help
-            } else {
-                R.string.prayer_compass_help
+            when (guide.accuracy) {
+                CompassAccuracy.Low -> R.string.prayer_compass_low_help
+                else -> R.string.prayer_compass_help
             },
         ),
     )
 }
 
 @Composable
-private fun WithoutCompass(state: QiblaUiState.Ready) {
+private fun ColumnScope.WithoutCompass(state: QiblaUiState.Ready) {
     Headline(
         text = stringResource(R.string.prayer_from_north, degrees(state.degrees)),
         detail = stringResource(R.string.prayer_to_makkah, kilometers(state.kilometers)),
@@ -128,7 +126,7 @@ private fun WithoutCompass(state: QiblaUiState.Ready) {
 }
 
 @Composable
-private fun NearTheKaaba() {
+private fun ColumnScope.NearTheKaaba() {
     Headline(
         text = stringResource(R.string.prayer_near_kaaba),
         detail = stringResource(R.string.prayer_near_kaaba_detail),
@@ -136,7 +134,7 @@ private fun NearTheKaaba() {
 }
 
 @Composable
-private fun Headline(text: String, detail: String, modifier: Modifier = Modifier) {
+private fun ColumnScope.Headline(text: String, detail: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineMedium,

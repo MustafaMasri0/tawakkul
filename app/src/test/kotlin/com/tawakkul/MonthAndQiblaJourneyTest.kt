@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -49,13 +50,13 @@ class MonthAndQiblaJourneyTest {
         assertEquals(asr, spoken("Asr"))
 
         repeat(3) { tap(hasContentDescription("Next month")) }
-        awaitNode(isSelected() and hasContentDescription(" 1 ", substring = true))
+        awaitNode(isSelected() and hasContentDescription(" 1, ", substring = true))
         assertNotEquals(asr, spoken("Asr"))
 
         repeat(3) { tap(hasContentDescription("Previous month")) }
         awaitNode(isSelected() and hasContentDescription(", today", substring = true))
         tap(hasText("Hijri"))
-        awaitNode(isSelected() and hasText("Hijri"))
+        awaitNode(isOn() and hasText("Hijri"))
         assertEquals(asr, spoken("Asr"))
 
         goBack()
@@ -79,7 +80,7 @@ class MonthAndQiblaJourneyTest {
         awaitNode(hasText("Turn 1", substring = true) and hasText("° left", substring = true))
 
         repeat(40) {
-            send(magnet, floatArrayOf(28f, -11f, -30f))
+            send(magnet, floatArrayOf(26f, -15f, -30f))
             send(gravity, floatArrayOf(0f, 0f, 9.8f))
         }
         awaitNode(hasText("You're facing the Qibla"))
@@ -99,11 +100,11 @@ class MonthAndQiblaJourneyTest {
         awaitNode(hasText("Face north, then turn 116° left.", substring = true))
     }
 
-    @Suppress("DEPRECATION")
     private fun send(sensor: Sensor, values: FloatArray) {
-        val event = SensorEventBuilder.newBuilder().setSensor(
+        val event = SensorEventBuilder.newBuilder(
             sensor,
-        ).setValues(values).setAccuracy(SensorManager.SENSOR_STATUS_ACCURACY_HIGH).build()
+            values,
+        ).setAccuracy(SensorManager.SENSOR_STATUS_ACCURACY_HIGH).build()
         shadowOf(sensors).sendSensorEventToListeners(event)
     }
 

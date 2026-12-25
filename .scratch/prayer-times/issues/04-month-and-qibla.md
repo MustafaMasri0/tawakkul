@@ -1,6 +1,6 @@
 # Month and Qibla
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 4, stories 31–33)
 Blocked by: 01; 02 for the Hijri adjustment
 
