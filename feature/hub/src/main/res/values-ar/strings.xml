@@ -29,6 +29,8 @@
     <string name="hub_duha">الضحى</string>
     <string name="hub_midnight">منتصف الليل</string>
     <string name="hub_last_third">الثلث الأخير</string>
+    <string name="hub_qibla">القبلة</string>
+    <string name="hub_month">هذا الشهر</string>
     <string name="hub_quran">القرآن</string>
     <string name="hub_continue_reading">متابعة القراءة</string>
     <string name="hub_reading_place">%1$s %2$s · الصفحة %3$s</string>

@@ -1,6 +1,7 @@
 package com.tawakkul.core.data.di
 
 import com.tawakkul.core.data.CityRepository
+import com.tawakkul.core.data.Compass
 import com.tawakkul.core.data.GitHubIqamaSource
 import com.tawakkul.core.data.IqamaSource
 import com.tawakkul.core.data.LiveStateSource
@@ -15,6 +16,7 @@ import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerLiveState
 import com.tawakkul.core.data.PrayerSettingsRepository
 import com.tawakkul.core.data.PrayerTimesRepository
+import com.tawakkul.core.data.SensorCompass
 import com.tawakkul.core.data.TimetableRepository
 import dagger.Binds
 import dagger.Module
@@ -30,6 +32,9 @@ internal interface PrayerModule {
 
     @Binds
     fun locator(locator: NetworkLocator): Locator
+
+    @Binds
+    fun compass(compass: SensorCompass): Compass
 
     @Binds
     fun placeRepository(repository: OfflinePlaceRepository): PlaceRepository

@@ -40,7 +40,7 @@ import com.tawakkul.core.model.Prayer
 import java.time.Instant
 
 @Composable
-internal fun PrayerList(times: PrayerTimes.Ready, modifier: Modifier = Modifier) {
+internal fun PrayerList(times: PrayerTimes.Ready, links: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val showsIqama = times.iqama != null
     Surface(
         shape = MaterialTheme.shapes.largeIncreased.copy(
@@ -63,6 +63,7 @@ internal fun PrayerList(times: PrayerTimes.Ready, modifier: Modifier = Modifier)
                 }
             }
             MoreTimes(times)
+            links()
         }
     }
 }

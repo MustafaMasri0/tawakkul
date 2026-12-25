@@ -7,6 +7,8 @@ internal data class HubActions(
     val onBack: () -> Unit = {},
     val onUseLocation: () -> Unit = {},
     val onChooseCity: () -> Unit = {},
+    val onOpenQibla: () -> Unit = {},
+    val onOpenMonth: () -> Unit = {},
     val onContinueReading: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
 )

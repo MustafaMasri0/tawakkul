@@ -6,4 +6,5 @@
     <dimen name="designsystem_panel_sheet_height">600dp</dimen>
     <dimen name="designsystem_chip_spacing">8dp</dimen>
     <dimen name="designsystem_number_size">40dp</dimen>
+    <dimen name="designsystem_group_padding">4dp</dimen>
 </resources>
