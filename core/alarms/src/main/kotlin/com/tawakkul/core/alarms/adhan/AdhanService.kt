@@ -3,7 +3,6 @@ package com.tawakkul.core.alarms.adhan
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
@@ -49,12 +48,7 @@ class AdhanService : Service() {
 
     private fun play(request: AdhanRequest) {
         release()
-        ServiceCompat.startForeground(
-            this,
-            PrayerNotifications.PRAYER_ID,
-            notifications.adhan(request.alarm),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        startForeground(PrayerNotifications.PRAYER_ID, notifications.adhan(request.alarm))
         val recitation = recitations.get()
         if (recitation.playback.value?.status?.isActive == true) recitation.pause()
         volumeKeys = VolumeKeys(this, ::stop)

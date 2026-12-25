@@ -117,7 +117,7 @@ class AdhanJourneyTest {
 
         val service = ring()
         awaitNode(hasContentDescription("Play"))
-        assertEquals(Player.STATE_READY, recitation.player().playbackState)
+        waitUntil { recitation.player().playbackState == Player.STATE_READY }
         assertFalse(recitation.player().playWhenReady)
         service.press(checkNotNull(shadowOf(service.get()).lastForegroundNotification).actions.single().actionIntent)
         shadowOf(Looper.getMainLooper()).idle()
