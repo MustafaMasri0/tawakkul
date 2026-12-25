@@ -55,6 +55,7 @@ class WidgetCheck : AppCheck() {
             host.stopListening()
             host.deleteHost()
         }
+        shell("cmd locale set-app-locales $PACKAGE --user 0 --locales")
         shell("cmd power set-mode 0")
         shell("dumpsys battery reset")
         shell("appops set $PACKAGE SCHEDULE_EXACT_ALARM default")
@@ -109,6 +110,16 @@ class WidgetCheck : AppCheck() {
         setTheClock(asr.minusMillis(MILLIS_BEFORE))
 
         assertTrue("Still on ${texts()}. ${alarms()}", waitUntil { texts().first() == "Maghrib" })
+    }
+
+    @Test
+    fun runsFromTheRightWhenOnlyTheAppIsInArabic() {
+        shell("cmd locale set-app-locales $PACKAGE --user 0 --locales ar")
+        moveToTheEndOfTheMinute()
+
+        assertTrue("Not in Arabic: ${texts()}", waitUntil { texts().firstOrNull() == "العصر" })
+        val start = widget.findViewById<View>(android.R.id.background).layoutDirection
+        assertEquals(View.LAYOUT_DIRECTION_RTL, start)
     }
 
     private fun placeTheWidget() {

@@ -56,6 +56,14 @@ class HubScreenshotTest(private val language: String, private val mode: ReadingM
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun largestTextOnThe12HourClock() {
+        ShadowSettings.set24HourTimeFormat(false)
+        RuntimeEnvironment.setFontScale(2f)
+        capture("largest_text", HubFixtures.times(Cities.Riyadh, "2026-12-26T01:10", iqama = true))
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h1300dp-xhdpi")
     fun largeTextOnASmallPhone() {
         RuntimeEnvironment.setFontScale(1.8f)

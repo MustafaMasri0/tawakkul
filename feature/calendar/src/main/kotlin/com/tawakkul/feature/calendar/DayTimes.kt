@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import com.tawakkul.core.designsystem.component.FittedText
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.hijriDate
 import com.tawakkul.core.designsystem.component.prayerName
@@ -135,6 +136,6 @@ private fun TimeRow(name: String, adhan: String, iqama: String?, spoken: String,
 
 @Composable
 private fun EndText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) =
-    FittedText(text, style, color, modifier, TextAlign.End)
+    FittedText(text, style, modifier, color, TextAlign.End)
 
 private const val NAME_WEIGHT = 1.4f

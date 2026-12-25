@@ -3,6 +3,7 @@ package com.tawakkul.widgets
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import androidx.core.content.ContextCompat
 import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.ticks.MinuteWatcher
@@ -42,7 +43,7 @@ class PrayerWidgets @Inject constructor(
     private suspend fun draw() = drawing.withLock {
         val placed = placed()
         if (placed.isEmpty()) return@withLock
-        val localized = ContextCompat.getContextForLanguage(context)
+        val localized = ContextCompat.getContextForLanguage(context).facingItsLanguage()
         val state = widgetState(timetables.timetable.first(), clock.instant(), canCountDown(), localized)
         val views = WidgetViews(localized)
         val manager = AppWidgetManager.getInstance(context)
@@ -57,6 +58,10 @@ class PrayerWidgets @Inject constructor(
             manager.getAppWidgetIds(ComponentName(context, kind.provider)).map { it to kind }
         }.toMap()
     }
+
+    private fun Context.facingItsLanguage(): Context = createConfigurationContext(
+        Configuration(resources.configuration).apply { setLayoutDirection(locales[0]) },
+    )
 
     private suspend fun canCountDown(): Boolean = sink.exactAllowed.first() && !batterySaver.holdsBackTicks.first()
 }

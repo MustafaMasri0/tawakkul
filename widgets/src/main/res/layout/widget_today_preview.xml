@@ -4,236 +4,276 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_preview_panel"
-    android:baselineAligned="false"
-    android:orientation="horizontal"
-    android:padding="@dimen/widget_panel_narrow">
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/widget_panel_side"
+    android:paddingTop="@dimen/widget_panel_top"
+    android:paddingBottom="@dimen/widget_panel_side">
 
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_header_height"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/widget_header_side">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            style="@style/WidgetPreviewText"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/widget_sample_city"
+            android:textColor="@color/widget_on_surface"
+            android:textSize="@dimen/widget_text_label" />
+
+        <TextView
+            style="@style/WidgetPreviewText"
+            android:text="@string/widget_sample_date"
+            android:textColor="@color/widget_on_surface_variant"
+            android:textSize="@dimen/widget_text_label"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_marginTop="@dimen/widget_cell_lower"
+            android:layout_weight="1">
 
-            <ImageView
-                style="@style/WidgetPreviewArchTop"
-                android:importantForAccessibility="no"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
-            <ImageView
-                style="@style/WidgetPreviewArchFoot"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_foot_small"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
-        </LinearLayout>
+                <ImageView
+                    style="@style/WidgetPreviewArchTop"
+                    android:importantForAccessibility="no"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
+                <ImageView
+                    style="@style/WidgetPreviewArchFoot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_foot_small"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/widget_cell_foot">
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/designsystem_prayer_fajr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_small" />
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_fajr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_body" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:gravity="bottom|center_horizontal"
-            android:orientation="vertical"
-            android:paddingBottom="@dimen/widget_cell_foot">
+            android:layout_marginStart="@dimen/widget_gap"
+            android:layout_marginTop="@dimen/widget_cell_lower"
+            android:layout_weight="1">
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/designsystem_prayer_fajr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_small" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/widget_sample_fajr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_body" />
-        </LinearLayout>
-    </FrameLayout>
+                <ImageView
+                    style="@style/WidgetPreviewArchTop"
+                    android:importantForAccessibility="no"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
 
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/widget_gap"
-        android:layout_weight="1">
+                <ImageView
+                    style="@style/WidgetPreviewArchFoot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_foot_small"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
+            </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/widget_cell_foot">
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/designsystem_prayer_dhuhr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_small" />
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_dhuhr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_body" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_marginStart="@dimen/widget_gap"
+            android:layout_marginTop="@dimen/widget_cell_lower"
+            android:layout_weight="1">
 
-            <ImageView
-                style="@style/WidgetPreviewArchTop"
-                android:importantForAccessibility="no"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
-            <ImageView
-                style="@style/WidgetPreviewArchFoot"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_foot_small"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
-        </LinearLayout>
+                <ImageView
+                    style="@style/WidgetPreviewArchTop"
+                    android:importantForAccessibility="no"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
+                <ImageView
+                    style="@style/WidgetPreviewArchFoot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_foot_small"
+                    android:tint="@color/widget_surface_container_highest"
+                    tools:ignore="UseAppTint" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/widget_cell_foot">
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/designsystem_prayer_asr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_small" />
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_asr"
+                    android:textColor="@color/widget_on_surface_variant"
+                    android:textSize="@dimen/widget_text_body" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="@dimen/widget_big_width"
             android:layout_height="match_parent"
-            android:gravity="bottom|center_horizontal"
-            android:orientation="vertical"
-            android:paddingBottom="@dimen/widget_cell_foot">
+            android:layout_marginStart="@dimen/widget_gap">
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/designsystem_prayer_dhuhr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_small" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/widget_sample_dhuhr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_body" />
-        </LinearLayout>
-    </FrameLayout>
+                <ImageView
+                    style="@style/WidgetPreviewArchTop"
+                    android:importantForAccessibility="no"
+                    android:tint="@color/widget_primary"
+                    tools:ignore="UseAppTint" />
 
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/widget_gap"
-        android:layout_weight="1">
+                <ImageView
+                    style="@style/WidgetPreviewArchFoot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_foot_small"
+                    android:tint="@color/widget_primary"
+                    tools:ignore="UseAppTint" />
+            </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/widget_cell_foot">
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/designsystem_prayer_maghrib"
+                    android:textColor="@color/widget_on_primary"
+                    android:textSize="@dimen/widget_text_label" />
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_maghrib"
+                    android:textColor="@color/widget_on_primary"
+                    android:textSize="@dimen/widget_text_medium" />
+
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_countdown"
+                    android:textColor="@color/widget_on_primary"
+                    android:textSize="@dimen/widget_text_small" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_marginStart="@dimen/widget_gap"
+            android:layout_marginTop="@dimen/widget_cell_lower"
+            android:layout_weight="1">
 
-            <ImageView
-                style="@style/WidgetPreviewArchTop"
-                android:importantForAccessibility="no"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
-            <ImageView
-                style="@style/WidgetPreviewArchFoot"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_foot_small"
-                android:tint="@color/widget_surface_container_highest"
-                tools:ignore="UseAppTint" />
-        </LinearLayout>
+                <ImageView
+                    style="@style/WidgetPreviewArchTop"
+                    android:importantForAccessibility="no"
+                    android:tint="@color/widget_secondary_container"
+                    tools:ignore="UseAppTint" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="bottom|center_horizontal"
-            android:orientation="vertical"
-            android:paddingBottom="@dimen/widget_cell_foot">
+                <ImageView
+                    style="@style/WidgetPreviewArchFoot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_foot_small"
+                    android:tint="@color/widget_secondary_container"
+                    tools:ignore="UseAppTint" />
+            </LinearLayout>
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/designsystem_prayer_asr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_small" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/widget_cell_foot">
 
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/widget_sample_asr"
-                android:textColor="@color/widget_on_surface_variant"
-                android:textSize="@dimen/widget_text_body" />
-        </LinearLayout>
-    </FrameLayout>
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/designsystem_prayer_isha"
+                    android:textColor="@color/widget_on_secondary_container"
+                    android:textSize="@dimen/widget_text_small" />
 
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/widget_gap"
-        android:layout_weight="1">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
-            <ImageView
-                style="@style/WidgetPreviewArchTop"
-                android:importantForAccessibility="no"
-                android:tint="@color/widget_primary"
-                tools:ignore="UseAppTint" />
-
-            <ImageView
-                style="@style/WidgetPreviewArchFoot"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_foot_small"
-                android:tint="@color/widget_primary"
-                tools:ignore="UseAppTint" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="bottom|center_horizontal"
-            android:orientation="vertical"
-            android:paddingBottom="@dimen/widget_cell_foot">
-
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/designsystem_prayer_maghrib"
-                android:textColor="@color/widget_on_primary"
-                android:textSize="@dimen/widget_text_small" />
-
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/widget_sample_maghrib"
-                android:textColor="@color/widget_on_primary"
-                android:textSize="@dimen/widget_text_body" />
-        </LinearLayout>
-    </FrameLayout>
-
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/widget_gap"
-        android:layout_weight="1">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
-            <ImageView
-                style="@style/WidgetPreviewArchTop"
-                android:importantForAccessibility="no"
-                android:tint="@color/widget_secondary_container"
-                tools:ignore="UseAppTint" />
-
-            <ImageView
-                style="@style/WidgetPreviewArchFoot"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_foot_small"
-                android:tint="@color/widget_secondary_container"
-                tools:ignore="UseAppTint" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="bottom|center_horizontal"
-            android:orientation="vertical"
-            android:paddingBottom="@dimen/widget_cell_foot">
-
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/designsystem_prayer_isha"
-                android:textColor="@color/widget_on_secondary_container"
-                android:textSize="@dimen/widget_text_small" />
-
-            <TextView
-                style="@style/WidgetPreviewText"
-                android:text="@string/widget_sample_isha"
-                android:textColor="@color/widget_on_secondary_container"
-                android:textSize="@dimen/widget_text_body" />
-        </LinearLayout>
-    </FrameLayout>
+                <TextView
+                    style="@style/WidgetPreviewText"
+                    android:text="@string/widget_sample_isha"
+                    android:textColor="@color/widget_on_secondary_container"
+                    android:textSize="@dimen/widget_text_body" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

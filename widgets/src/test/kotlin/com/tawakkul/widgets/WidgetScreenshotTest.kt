@@ -108,8 +108,11 @@ class WidgetScreenshotTest(private val language: String, private val look: Strin
     @Test
     fun inThePicker() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        save("picker_next", View.inflate(context, R.layout.widget_next_preview, null), 172 to 200)
-        save("picker_today", View.inflate(context, R.layout.widget_today_preview, null), 360 to 92)
+        val next = View.inflate(context, R.layout.widget_next_preview, null)
+        val today = View.inflate(context, R.layout.widget_today_preview, null)
+        listOf(next, today).forEach { it.layoutDirection = context.resources.configuration.layoutDirection }
+        save("picker_next", next, 172 to 200)
+        save("picker_today", today, 360 to 200)
     }
 
     private fun capture(

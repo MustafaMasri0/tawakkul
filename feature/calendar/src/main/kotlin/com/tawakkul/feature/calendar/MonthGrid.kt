@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,9 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import com.tawakkul.core.designsystem.component.FittedText
 import com.tawakkul.core.designsystem.component.hijriDate
 import com.tawakkul.core.designsystem.component.localizedNumber
 import java.time.DayOfWeek
@@ -138,28 +135,6 @@ private fun DayNumbers(day: CalendarDay, state: CalendarUiState.Ready, isStrong:
 }
 
 @Composable
-internal fun FittedText(
-    text: String,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    textAlign: TextAlign = TextAlign.Center,
-) {
-    Text(
-        text = text,
-        autoSize = TextAutoSize.StepBased(
-            minFontSize = MaterialTheme.typography.labelSmall.fontSize * SMALLEST,
-            maxFontSize = style.fontSize,
-        ),
-        maxLines = 1,
-        style = style.copy(fontFeatureSettings = TABULAR_NUMBERS),
-        color = color,
-        textAlign = textAlign,
-        modifier = modifier,
-    )
-}
-
-@Composable
 private fun spokenDay(day: CalendarDay, hijriDays: Int, isToday: Boolean): String {
     val date = stringResource(
         R.string.calendar_spoken,
@@ -171,5 +146,3 @@ private fun spokenDay(day: CalendarDay, hijriDays: Int, isToday: Boolean): Strin
 
 private val DaysInWeek = DayOfWeek.entries.size
 private const val SHORT_MONTH = "LLL"
-private const val SMALLEST = 0.6f
-private const val TABULAR_NUMBERS = "tnum"

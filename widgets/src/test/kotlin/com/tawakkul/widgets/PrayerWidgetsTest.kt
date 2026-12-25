@@ -3,6 +3,9 @@ package com.tawakkul.widgets
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
@@ -17,6 +20,7 @@ import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.SettableClock
 import java.time.LocalTime
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -169,6 +173,25 @@ class PrayerWidgetsTest {
         widgets.onMinute()
 
         assertTrue("12 Rajab" in texts(id))
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun arabicRunsFromTheRightEvenWhenThePhoneDoesNot() = runTest {
+        app.applicationInfo.flags = app.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        val halfArabic = Configuration(app.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag("ar"))
+            setLayoutDirection(Locale.ENGLISH)
+        }
+        val arabicApp = object : ContextWrapper(app) {
+            override fun getResources() = app.createConfigurationContext(halfArabic).resources
+        }
+        val id = place(WidgetKind.Today)
+
+        PrayerWidgets(arabicApp, timetables, sink, clock, BatterySaver(app)).onMinute()
+
+        val background = views(id).first { it.id == android.R.id.background }
+        assertEquals(View.LAYOUT_DIRECTION_RTL, background.layoutDirection)
     }
 
     @Test
