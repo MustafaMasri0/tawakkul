@@ -41,7 +41,9 @@ class SilentModeCheck : PrayerCheck() {
         setTheClock(start.minusSeconds(SECONDS_BEFORE))
         assertTrue("It did not go quiet", waitUntil { isQuiet() })
 
-        shell("cmd notification disallow_dnd $PACKAGE")
+        shell("am start -W -a android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS -d package:$PACKAGE")
+        find(By.checkable(true)).click()
+        find(By.res("android:id/button1")).click()
 
         assertTrue("It stayed quiet", waitUntil { !isQuiet() })
     }
