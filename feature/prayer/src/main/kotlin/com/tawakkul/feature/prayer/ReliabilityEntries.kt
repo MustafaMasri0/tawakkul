@@ -31,6 +31,7 @@ fun EntryProviderScope<NavKey>.reliabilityEntries(navigator: Navigator, onBack: 
                     if (it && viewModel.needsPermission()) allow()
                 },
                 onAllow = allow,
+                onAllowExact = { openPhoneSettings(PhoneSetting.ExactAlarms) },
                 onMinutesChange = viewModel::onMinutesChange,
             ),
         )

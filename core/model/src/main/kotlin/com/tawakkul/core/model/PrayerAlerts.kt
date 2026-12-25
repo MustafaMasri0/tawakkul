@@ -27,6 +27,7 @@ data class SilentMode(
     val isOn: Boolean = false,
     val minutes: Int = MINUTES,
     val lastStart: Instant? = null,
+    val lastPrayer: Prayer? = null,
     val until: Instant? = null,
 ) {
     companion object {
@@ -38,7 +39,7 @@ data class SilentMode(
 
 data class Countdown(val isOn: Boolean = false, val hiddenUntil: Instant? = null)
 
-enum class AlertProblem { Notifications, Battery, ExactAlarms, Clock, AlarmVolume }
+enum class AlertProblem { Notifications, SomeNotifications, Battery, ExactAlarms, Clock, AlarmVolume }
 
 data class AlertSettings(
     val adhanAnswered: Boolean = false,

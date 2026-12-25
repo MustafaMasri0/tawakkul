@@ -1,5 +1,6 @@
 package com.tawakkul.feature.prayer
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItemDefaults
@@ -23,7 +24,24 @@ internal fun SilentModeScreen(state: SilentModeUiState, actions: SilentModeActio
             SilentModeUiState.NoCity -> item { ChooseCityItem(actions.onOpenCity) }
 
             is SilentModeUiState.Ready -> {
-                if (state.isOn && !state.isAllowed) item { PermissionCard(actions.onAllow) }
+                if (state.isOn && !state.isAllowed) {
+                    item {
+                        PermissionCard(
+                            title = R.string.prayer_silent_mode_permission,
+                            body = R.string.prayer_silent_mode_permission_body,
+                            onAllow = actions.onAllow,
+                        )
+                    }
+                }
+                if (state.isOn && state.mayBeLate) {
+                    item {
+                        PermissionCard(
+                            title = R.string.prayer_silent_mode_late,
+                            body = R.string.prayer_silent_mode_late_body,
+                            onAllow = actions.onAllowExact,
+                        )
+                    }
+                }
                 item {
                     SwitchItem(
                         title = stringResource(R.string.prayer_silent_mode_title),
@@ -43,10 +61,10 @@ internal fun SilentModeScreen(state: SilentModeUiState, actions: SilentModeActio
 }
 
 @Composable
-private fun PermissionCard(onAllow: () -> Unit) {
+private fun PermissionCard(@StringRes title: Int, @StringRes body: Int, onAllow: () -> Unit) {
     QuestionCard(
-        title = stringResource(R.string.prayer_silent_mode_permission),
-        body = stringResource(R.string.prayer_silent_mode_permission_body),
+        title = stringResource(title),
+        body = stringResource(body),
         modifier = Modifier.padding(bottom = dimensionResource(R.dimen.prayer_margin)),
     ) {
         Button(onClick = onAllow) { Text(stringResource(DesignR.string.designsystem_allow)) }

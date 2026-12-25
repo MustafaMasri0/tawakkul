@@ -139,13 +139,19 @@ private class Check(
     @StringRes val fix: Int = DesignR.string.designsystem_allow,
 )
 
+private fun notifications(problem: AlertProblem, @StringRes whenWrong: Int) = Check(
+    problem = problem,
+    icon = R.drawable.prayer_ic_notifications,
+    text = Line(R.string.prayer_health_notifications, R.string.prayer_health_notifications_detail),
+    whenWrong = whenWrong,
+)
+
 private fun HealthReport.checks() = listOfNotNull(
-    Check(
-        problem = AlertProblem.Notifications,
-        icon = R.drawable.prayer_ic_notifications,
-        text = Line(R.string.prayer_health_notifications, R.string.prayer_health_notifications_detail),
-        whenWrong = R.string.prayer_health_notifications_off,
-    ),
+    if (AlertProblem.SomeNotifications in problems) {
+        notifications(AlertProblem.SomeNotifications, R.string.prayer_health_some_notifications_off)
+    } else {
+        notifications(AlertProblem.Notifications, R.string.prayer_health_notifications_off)
+    },
     Check(
         problem = AlertProblem.ExactAlarms,
         icon = R.drawable.prayer_ic_alarm,

@@ -63,6 +63,9 @@ class AlertHealthTest {
         phone.phone = PhoneState(showsNotifications = false)
         assertEquals(listOf(AlertProblem.Notifications), problems())
 
+        phone.phone = PhoneState(hidesSomeNotifications = true)
+        assertEquals(listOf(AlertProblem.SomeNotifications), problems())
+
         phone.phone = PhoneState(restrictsBattery = true)
         assertEquals(listOf(AlertProblem.Battery), problems())
 

@@ -10,6 +10,7 @@ import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.SilentMode
 import com.tawakkul.core.prayertimes.Timetable
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,31 +58,45 @@ class PrayerSilence @Inject constructor(
 
     private suspend fun SilentMode.startedBy(now: Instant, timetable: Timetable, settings: AlertSettings): SilentMode {
         if (!isOn || until != null) return this
-        val last = lastStart?.takeIf { it <= now }
-        val start = last?.let {
-            timetable.silentStarts(now, settings).lastOrNull { it > last && it <= now && now < it + length }
-        }
+        val hasStarted = lastStart?.let { it <= now } == true
+        val starts = timetable.silentStarts(now, settings).filter { it.at <= now }
+        val start = starts.lastOrNull { isNew(it) && now < it.at + length }
         return when {
-            last == null -> copy(lastStart = now)
+            !hasStarted -> copy(lastStart = now, lastPrayer = starts.last().prayer)
 
             start == null -> this
 
-            !maySilence(timetable, now) -> copy(lastStart = start)
+            !maySilence(timetable, now) -> copy(lastStart = start.at, lastPrayer = start.prayer)
 
-            else -> copy(lastStart = start, until = start + length).also {
+            else -> copy(lastStart = start.at, lastPrayer = start.prayer, until = start.at + length).also {
                 save(it)
                 silencer.silence()
             }
         }
     }
 
+    private fun SilentMode.isNew(start: SilentStart): Boolean {
+        val last = lastStart ?: return true
+        return start.at > last && (start.prayer != lastPrayer || start.at > last + SamePrayer)
+    }
+
     private fun maySilence(timetable: Timetable, now: Instant) =
         silencer.isAllowed && !ringer.isQuiet && phoneZone.sharesTheClockWith(timetable.place, now)
 
     private fun SilentMode.nextChange(now: Instant, timetable: Timetable?, settings: AlertSettings): Instant? =
-        until ?: if (isOn) timetable?.silentStarts(now, settings)?.first { it > now } else null
+        until ?: if (isOn) timetable?.silentStarts(now, settings)?.first { it.at > now && isNew(it) }?.at else null
 
     private suspend fun save(mode: SilentMode) = settings.update { latest ->
-        latest.copy(silentMode = latest.silentMode.copy(lastStart = mode.lastStart, until = mode.until))
+        latest.copy(
+            silentMode = latest.silentMode.copy(
+                lastStart = mode.lastStart,
+                lastPrayer = mode.lastPrayer,
+                until = mode.until,
+            ),
+        )
+    }
+
+    private companion object {
+        val SamePrayer: Duration = Duration.ofHours(3)
     }
 }

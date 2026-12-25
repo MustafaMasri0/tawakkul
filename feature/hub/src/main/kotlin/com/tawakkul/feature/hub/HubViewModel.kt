@@ -87,10 +87,8 @@ class HubViewModel @Inject constructor(
 
     private fun alertsState(settings: AlertSettings, report: HealthReport) = AlertsState(
         asksAboutTheAdhan = !settings.adhanAnswered,
-        on = if (AlertProblem.Notifications in report.problems) {
-            emptySet()
-        } else {
-            Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn }
+        on = Prayer.entries.filterTo(mutableSetOf()) {
+            settings.alerts(it).isOn && it !in report.phone.hiddenPrayers
         },
         problem = report.problems.firstOrNull { it !in settings.hiddenProblems }.takeIf { settings.isOn },
     )

@@ -51,4 +51,6 @@
     <string name="hub_clock_body">تبقى التنبيهات صامتة حتى تُضبط مدينتك، كي لا يُرفع الأذان في غير وقته.</string>
     <string name="hub_volume_off">لن تسمع الأذان</string>
     <string name="hub_volume_off_body">يُرفع الأذان بمستوى صوت المنبّه، وهو الآن مكتوم.</string>
+    <string name="hub_some_notifications_off">بعض تنبيهات الصلاة متوقف</string>
+    <string name="hub_some_notifications_off_body">نوع من إشعارات توكّل مغلق في إعدادات الهاتف، فلا تظهر بعض التنبيهات.</string>
 </resources>

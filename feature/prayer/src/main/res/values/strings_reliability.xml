@@ -49,4 +49,7 @@
     <string name="prayer_health_vivo_steps">Open Settings, Battery, Background power consumption, and allow Tawakkul to use more power.</string>
     <string name="prayer_health_unused">If you don\'t open Tawakkul for months</string>
     <string name="prayer_health_unused_detail">Android can pause it. In Tawakkul\'s app settings, turn off the option for unused apps.</string>
+    <string name="prayer_health_some_notifications_off">Some alerts can\'t show</string>
+    <string name="prayer_silent_mode_late">Silent mode may start late</string>
+    <string name="prayer_silent_mode_late_body">Android needs your permission to act at the exact time. Allow alarms and reminders for Tawakkul.</string>
 </resources>

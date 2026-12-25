@@ -49,4 +49,7 @@
     <string name="prayer_health_vivo_steps">افتح إعدادات البطارية، ثم استهلاك الطاقة في الخلفية، واسمح لتوكّل باستهلاك أكبر.</string>
     <string name="prayer_health_unused">إن مرّت أشهر دون فتح توكّل</string>
     <string name="prayer_health_unused_detail">قد يوقفه أندرويد مؤقتًا. أوقف خيار التطبيقات غير المستخدمة في إعدادات تطبيق توكّل.</string>
+    <string name="prayer_health_some_notifications_off">بعض التنبيهات لا يظهر</string>
+    <string name="prayer_silent_mode_late">قد يتأخر الوضع الصامت</string>
+    <string name="prayer_silent_mode_late_body">يحتاج أندرويد إلى إذنك ليبدأ الصمت في دقيقته. اسمح لتوكّل بالمنبّهات والتذكيرات.</string>
 </resources>

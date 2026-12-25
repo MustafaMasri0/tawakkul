@@ -1,5 +1,6 @@
 package com.tawakkul.core.alarms.countdown
 
+import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
@@ -10,9 +11,11 @@ import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakeCountdownDisplay
+import com.tawakkul.core.testing.FakePhoneChecks
 import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakePrayerTimesRepository
 import com.tawakkul.core.testing.SettableClock
+import com.tawakkul.core.testing.alertHealth
 import java.time.Duration
 import java.time.LocalDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +38,9 @@ class CountdownWatcherTest {
     private val sink = FakeAlarmSink()
     private val display = FakeCountdownDisplay()
     private val clock = SettableClock(riyadhAt("16:00"))
-    private val watcher = CountdownWatcher(settings, places, prayerTimes, sink, display, clock)
+    private val phone = FakePhoneChecks()
+    private val health = alertHealth(settings, places, checks = phone)
+    private val watcher = CountdownWatcher(settings, places, health, prayerTimes, sink, display, clock)
 
     @Test
     fun itCountsDownToTheNextPrayer() = runTest {
@@ -80,6 +85,18 @@ class CountdownWatcherTest {
         watcher.onMinute()
         places.place.value = null
         assertNull(display.shown)
+    }
+
+    @Test
+    fun itStartsOnceNotificationsAreAllowed() = runTest(UnconfinedTestDispatcher()) {
+        phone.phone = PhoneState(showsNotifications = false)
+        val watching = mutableListOf<Boolean>()
+        backgroundScope.launch { watcher.isWatching.collect(watching::add) }
+
+        phone.phone = PhoneState()
+        health.lookAgain()
+
+        assertEquals(listOf(false, true), watching)
     }
 
     private suspend fun at(time: String) {

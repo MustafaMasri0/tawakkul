@@ -48,6 +48,7 @@ class AlertSettingsDataSourceTest {
                 isOn = true,
                 minutes = 35,
                 lastStart = Instant.ofEpochSecond(100),
+                lastPrayer = Prayer.Asr,
                 until = Instant.ofEpochSecond(200),
             ),
             countdown = Countdown(isOn = true, hiddenUntil = Instant.ofEpochSecond(300)),

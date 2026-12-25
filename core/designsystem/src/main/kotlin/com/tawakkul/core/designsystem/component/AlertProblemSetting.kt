@@ -4,7 +4,7 @@ import com.tawakkul.core.model.AlertProblem
 
 val AlertProblem.setting: PhoneSetting?
     get() = when (this) {
-        AlertProblem.Notifications -> PhoneSetting.Notifications
+        AlertProblem.Notifications, AlertProblem.SomeNotifications -> PhoneSetting.Notifications
         AlertProblem.Battery -> PhoneSetting.App
         AlertProblem.ExactAlarms -> PhoneSetting.ExactAlarms
         AlertProblem.AlarmVolume -> PhoneSetting.Sound

@@ -7,6 +7,7 @@ import com.tawakkul.core.model.PrayerAlerts
 import com.tawakkul.core.model.SilentMode
 import com.tawakkul.core.prayertimes.IqamaTimes
 import com.tawakkul.core.prayertimes.Place
+import com.tawakkul.core.prayertimes.Timetable
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakePhoneSilencer
@@ -16,6 +17,8 @@ import com.tawakkul.core.testing.FakeRinger
 import com.tawakkul.core.testing.FakeSilenceAlarm
 import com.tawakkul.core.testing.FakeTimetableRepository
 import com.tawakkul.core.testing.SettableClock
+import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -194,6 +197,53 @@ class PrayerSilenceTest {
             assertEquals(0, silencer.silenced)
             assertEquals(riyadhAt("2026-12-26T19:02"), alarm.at)
         }
+    }
+
+    @Test
+    fun movingTheIqamaAfterThePrayerDoesNotSilenceAgain() = test { silence ->
+        silence.at("17:22")
+        silence.at("17:42")
+        clock.now = riyadhAt("2026-12-26T17:45")
+
+        calculation.update { it.copy(mosqueIqama = mapOf(Prayer.Maghrib to 15)) }
+        assertEquals(RingerState.Normal, ringer.state)
+
+        calculation.update { it.copy(mosqueIqama = mapOf(Prayer.Maghrib to 40)) }
+        assertEquals(riyadhAt("2026-12-26T19:02"), alarm.at)
+    }
+
+    @Test
+    fun movingTheIqamaDuringThePrayerItWasTurnedOnInDoesNotSilence() {
+        clock.now = riyadhAt("2026-12-26T17:25")
+        test {
+            clock.now = riyadhAt("2026-12-26T17:28")
+
+            calculation.update { it.copy(mosqueIqama = mapOf(Prayer.Maghrib to 15)) }
+
+            assertEquals(RingerState.Normal, ringer.state)
+        }
+    }
+
+    @Test
+    fun theSamePrayerIsSilentAgainTheNextDay() = test { silence ->
+        silence.at("17:22")
+        silence.at("17:42")
+        clock.now = riyadhAt("2026-12-27T17:24")
+
+        silence.update()
+
+        assertEquals(2, silencer.silenced)
+    }
+
+    @Test
+    fun aKhutbahAtOrBeforeTheAdhanWaitsUntilTheAdhanIsHeard() = test { silence ->
+        clock.now = riyadhAt("2027-01-01T11:00")
+        calculation.update { it.copy(mosqueKhutbah = LocalTime.of(11, 30)) }
+        silence.update()
+
+        val adhan = Timetable(checkNotNull(places.place.value), calculation.settings.value, iqama)
+            .day(LocalDate.parse("2027-01-01")).adhan.getValue(Prayer.Dhuhr)
+        assertEquals(adhan + Duration.ofSeconds(15), alarm.at)
     }
 
     @Test

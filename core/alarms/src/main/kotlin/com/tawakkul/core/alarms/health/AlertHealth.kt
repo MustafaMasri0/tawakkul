@@ -60,6 +60,7 @@ class AlertHealth @Inject constructor(
             city = place?.city,
             problems = listOfNotNull(
                 AlertProblem.Notifications.takeUnless { phone.showsNotifications },
+                AlertProblem.SomeNotifications.takeIf { phone.showsNotifications && phone.hidesSomeNotifications },
                 AlertProblem.Battery.takeIf { phone.restrictsBattery },
                 AlertProblem.ExactAlarms.takeUnless { exactAllowed },
                 AlertProblem.Clock.takeUnless { sharesTheClock },

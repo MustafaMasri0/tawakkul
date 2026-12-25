@@ -7,6 +7,7 @@ internal class SilentModeActions(
     val onOpenCity: () -> Unit = {},
     val onTurn: (Boolean) -> Unit = {},
     val onAllow: () -> Unit = {},
+    val onAllowExact: () -> Unit = {},
     val onMinutesChange: (Int) -> Unit = {},
 )
 

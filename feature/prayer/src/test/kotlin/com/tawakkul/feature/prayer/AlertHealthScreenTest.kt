@@ -34,7 +34,8 @@ class AlertHealthScreenTest {
 
     @Test
     fun everyProblemHasItsOwnButton() {
-        show(HealthReport(isOn = true, isAudible = true, city = Cities.Riyadh, problems = AlertProblem.entries))
+        val problems = AlertProblem.entries - AlertProblem.SomeNotifications
+        show(HealthReport(isOn = true, isAudible = true, city = Cities.Riyadh, problems = problems))
 
         listOf(
             "Allow: Notifications",
@@ -44,7 +45,17 @@ class AlertHealthScreenTest {
             "Turn up: Alarm volume",
         ).forEach { compose.onNodeWithContentDescription(it).performClick() }
 
-        assertEquals(AlertProblem.entries, fixed)
+        assertEquals(problems, fixed)
+    }
+
+    @Test
+    fun oneBlockedKindIsToldApart() {
+        show(HealthReport(isOn = true, problems = listOf(AlertProblem.SomeNotifications)))
+
+        compose.onNodeWithText("Some alerts can't show").assertExists()
+        compose.onNodeWithContentDescription("Allow: Notifications").performClick()
+
+        assertEquals(listOf(AlertProblem.SomeNotifications), fixed)
     }
 
     @Test

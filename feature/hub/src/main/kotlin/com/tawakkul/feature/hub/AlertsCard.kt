@@ -70,6 +70,9 @@ private val AlertProblem.text: ProblemText
         AlertProblem.Notifications ->
             ProblemText(R.string.hub_notifications_off, R.string.hub_notifications_off_body)
 
+        AlertProblem.SomeNotifications ->
+            ProblemText(R.string.hub_some_notifications_off, R.string.hub_some_notifications_off_body)
+
         AlertProblem.Battery -> ProblemText(R.string.hub_restricted, R.string.hub_restricted_body)
 
         AlertProblem.ExactAlarms -> ProblemText(R.string.hub_late, R.string.hub_late_body)

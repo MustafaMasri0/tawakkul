@@ -46,6 +46,7 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
             isOn = this[SILENT_MODE] ?: false,
             minutes = this[SILENT_MINUTES] ?: SilentMode.MINUTES,
             lastStart = this[SILENT_LAST_START]?.let(Instant::ofEpochMilli),
+            lastPrayer = this[SILENT_LAST_PRAYER]?.let { name -> Prayer.entries.find { it.name == name } },
             until = this[SILENT_UNTIL]?.let(Instant::ofEpochMilli),
         ),
         countdown = Countdown(
@@ -71,6 +72,7 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
         this[SILENT_MODE] = settings.silentMode.isOn
         this[SILENT_MINUTES] = settings.silentMode.minutes
         setOrRemove(SILENT_LAST_START, settings.silentMode.lastStart?.toEpochMilli())
+        setOrRemove(SILENT_LAST_PRAYER, settings.silentMode.lastPrayer?.name)
         setOrRemove(SILENT_UNTIL, settings.silentMode.until?.toEpochMilli())
         this[COUNTDOWN] = settings.countdown.isOn
         setOrRemove(COUNTDOWN_HIDDEN_UNTIL, settings.countdown.hiddenUntil?.toEpochMilli())
@@ -100,6 +102,7 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
         val SILENT_MODE = booleanPreferencesKey("silent_mode")
         val SILENT_MINUTES = intPreferencesKey("silent_minutes")
         val SILENT_LAST_START = longPreferencesKey("silent_last_start")
+        val SILENT_LAST_PRAYER = stringPreferencesKey("silent_last_prayer")
         val SILENT_UNTIL = longPreferencesKey("silent_until")
         val COUNTDOWN = booleanPreferencesKey("countdown")
         val COUNTDOWN_HIDDEN_UNTIL = longPreferencesKey("countdown_hidden_until")

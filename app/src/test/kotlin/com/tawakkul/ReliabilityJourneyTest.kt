@@ -3,6 +3,7 @@ package com.tawakkul
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
@@ -158,14 +159,68 @@ class ReliabilityJourneyTest {
         awaitNode(hasContentDescription("Al-Fatihah, page 1", substring = true))
     }
 
-    private fun chooseRiyadhAndSayYes() {
+    @Test
+    fun theCountdownAppearsOnceNotificationsAreAllowed() {
+        withoutExactAlarms()
+        shadowOf(notifications).setNotificationsEnabled(false)
+        chooseRiyadhAndSay("No thanks")
+        tap(hasContentDescription("Settings"))
+        scrollTo(countdownSwitch)
+        tap(countdownSwitch)
+        awaitNode(countdownSwitch and isOn())
+        assertStaysAway()
+
+        comeBackAfter { shadowOf(notifications).setNotificationsEnabled(true) }
+
+        waitUntil { notifications.activeNotifications.isNotEmpty() }
+    }
+
+    @Test
+    fun mutingOnlyRemindersKeepsTheAdhanBells() {
+        chooseRiyadhAndSayYes()
+        tap(hasStateDescription("Alerts on") and hasContentDescription("Fajr", substring = true))
+        tap(hasText("Iqama reminder"))
+        goBack()
+        comeBackAfter {
+            notifications.createNotificationChannel(
+                NotificationChannel("Reminders", "Prayer reminders", NotificationManager.IMPORTANCE_NONE),
+            )
+        }
+
+        awaitNode(hasText("Some prayer alerts are off"))
+        assertTrue(isShown(hasStateDescription("Alerts on") and hasContentDescription("Fajr", substring = true)))
+    }
+
+    @Test
+    fun silentModeWarnsThatItMayComeLate() {
+        withoutExactAlarms()
+        shadowOf(notifications).setNotificationPolicyAccessGranted(true)
+        chooseRiyadhAndSay("No thanks")
+        tap(hasContentDescription("Settings"))
+        scrollTo(hasText("Automatic silent mode"))
+        tap(hasText("Automatic silent mode"))
+        tap(hasText("Automatic silent mode") and isToggleable())
+
+        awaitNode(hasText("Silent mode may start late"))
+        tap(hasText("Allow"))
+        assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, openedPage())
+    }
+
+    private fun withoutExactAlarms() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        app.sendBroadcast(Intent(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED))
+    }
+
+    private fun chooseRiyadhAndSayYes() = chooseRiyadhAndSay("Yes")
+
+    private fun chooseRiyadhAndSay(answer: String) {
         tap(hasText("Set prayer times"))
         tap(hasText("Choose city"))
         awaitNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("riyad")
         tap(hasText("Riyadh"))
         awaitNode(hasText("Hear the adhan at prayer times?"))
-        tap(hasText("Yes"))
+        tap(hasText(answer))
         waitUntil { !isShown(hasText("Hear the adhan at prayer times?")) }
     }
 

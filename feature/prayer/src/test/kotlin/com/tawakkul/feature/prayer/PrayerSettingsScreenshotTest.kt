@@ -106,7 +106,10 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
 
     @Test
     fun silentModeNotAllowed() = capture("silent_mode_not_allowed") {
-        SilentModeScreen(SilentModeUiState.Ready(isOn = true, minutes = 10, isAllowed = false), SilentModeActions())
+        SilentModeScreen(
+            SilentModeUiState.Ready(isOn = true, minutes = 10, isAllowed = false, mayBeLate = true),
+            SilentModeActions(),
+        )
     }
 
     @Test
@@ -161,7 +164,7 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
             isOn = true,
             isAudible = true,
             city = Cities.Riyadh,
-            problems = AlertProblem.entries,
+            problems = AlertProblem.entries - AlertProblem.SomeNotifications,
             waitsForTheVoice = true,
             isQuietNow = true,
             phone = PhoneState(maker = PhoneMaker.Samsung, pausesUnusedApps = true),

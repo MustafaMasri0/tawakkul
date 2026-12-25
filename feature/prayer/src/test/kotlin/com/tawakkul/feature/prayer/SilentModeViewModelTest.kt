@@ -3,6 +3,7 @@ package com.tawakkul.feature.prayer
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.SilentMode
 import com.tawakkul.core.testing.Cities
+import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakePhoneSilencer
 import com.tawakkul.core.testing.FakePlaceRepository
@@ -27,8 +28,9 @@ class SilentModeViewModelTest {
         AlertSettings(silentMode = SilentMode(lastStart = Instant.EPOCH)),
     )
     private val silencer = FakePhoneSilencer(allowed = false)
+    private val alarms = FakeAlarmSink()
     private val places = FakePlaceRepository()
-    private val viewModel by lazy { SilentModeViewModel(settings, silencer, places) }
+    private val viewModel by lazy { SilentModeViewModel(settings, silencer, places, alarms) }
 
     @Test
     fun itNeedsACityAndPermission() = runTest(main.dispatcher) {
@@ -46,6 +48,13 @@ class SilentModeViewModelTest {
         viewModel.onMinutesChange(25)
         runCurrent()
         assertEquals(SilentModeUiState.Ready(isOn = true, minutes = 25, isAllowed = true), viewModel.uiState.value)
+
+        alarms.exactAllowed.value = false
+        runCurrent()
+        assertEquals(
+            SilentModeUiState.Ready(isOn = true, minutes = 25, isAllowed = true, mayBeLate = true),
+            viewModel.uiState.value,
+        )
     }
 
     @Test

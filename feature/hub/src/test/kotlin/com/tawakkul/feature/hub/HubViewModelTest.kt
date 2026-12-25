@@ -108,7 +108,7 @@ class HubViewModelTest {
 
     @Test
     fun blockedNotificationsShowEveryPrayerAsOff() = runTest(main.dispatcher) {
-        phone.phone = PhoneState(showsNotifications = false)
+        phone.phone = PhoneState(showsNotifications = false, hiddenPrayers = Prayer.entries.toSet())
         val viewModel = viewModel()
 
         viewModel.onAdhanAnswer(yes = true)
@@ -117,6 +117,17 @@ class HubViewModelTest {
         phone.phone = PhoneState()
         viewModel.onShown()
         assertEquals(AlertsState(on = Prayer.entries.toSet()), viewModel.ready.alerts)
+    }
+
+    @Test
+    fun blockingOneKindOnlyTurnsOffTheBellsItSilences() = runTest(main.dispatcher) {
+        phone.phone = PhoneState(hidesSomeNotifications = true, hiddenPrayers = setOf(Prayer.Asr))
+        val viewModel = viewModel()
+
+        viewModel.onAdhanAnswer(yes = true)
+
+        val heard = Prayer.entries.toSet() - Prayer.Asr
+        assertEquals(AlertsState(on = heard, problem = AlertProblem.SomeNotifications), viewModel.ready.alerts)
     }
 
     @Test

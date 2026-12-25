@@ -42,13 +42,26 @@ class SystemPhoneChecksTest {
 
     @Test
     fun turningOneKindOffMattersOnlyIfAnAlertUsesIt() {
-        shadowOf(notifications).setNotificationsEnabled(true)
-        val none = NotificationManager.IMPORTANCE_NONE
-        notifications.createNotificationChannel(NotificationChannel(AlertChannel.Adhan.name, "Adhan", none))
+        turnOff(AlertChannel.Silent)
+        assertEquals(PhoneState(), checks.check(adhan).copy(alarmVolumeIsOff = false, pausesUnusedApps = false))
 
-        assertFalse(checks.check(adhan).showsNotifications)
-        val silent = AlertSettings(prayers = mapOf(Prayer.Fajr to PrayerAlerts(PrayerSound.Silent)))
-        assertTrue(checks.check(silent).showsNotifications)
+        val silent = AlertSettings(prayers = adhan.prayers + (Prayer.Asr to PrayerAlerts(PrayerSound.Silent)))
+        val phone = checks.check(silent)
+        assertTrue(phone.showsNotifications)
+        assertTrue(phone.hidesSomeNotifications)
+        assertEquals(setOf(Prayer.Asr), phone.hiddenPrayers)
+    }
+
+    @Test
+    fun turningOnlyRemindersOffKeepsTheAdhan() {
+        turnOff(AlertChannel.Reminders)
+        val both = PrayerAlerts(PrayerSound.Adhan, reminderMinutes = 15)
+
+        val phone = checks.check(AlertSettings(prayers = mapOf(Prayer.Fajr to both)))
+
+        assertTrue(phone.showsNotifications)
+        assertTrue(phone.hidesSomeNotifications)
+        assertEquals(emptySet<Prayer>(), phone.hiddenPrayers)
     }
 
     @Test
@@ -81,5 +94,11 @@ class SystemPhoneChecksTest {
 
         assertEquals(PhoneMaker.entries, makers.dropLast(1))
         assertNull(makers.last())
+    }
+
+    private fun turnOff(channel: AlertChannel) {
+        shadowOf(notifications).setNotificationsEnabled(true)
+        val none = NotificationManager.IMPORTANCE_NONE
+        notifications.createNotificationChannel(NotificationChannel(channel.name, channel.name, none))
     }
 }

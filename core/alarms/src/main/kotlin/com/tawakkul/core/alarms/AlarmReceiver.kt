@@ -18,12 +18,18 @@ class AlarmReceiver : BroadcastReceiver() {
     lateinit var alarms: PrayerAlarms
 
     @Inject
+    lateinit var ticks: MinuteTicks
+
+    @Inject
     @AlarmScope
     lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
         val alarm = intent.alarm() ?: return
-        finishLater(scope) { alarms.onAlarm(alarm) }
+        finishLater(scope) {
+            alarms.onAlarm(alarm)
+            ticks.tick()
+        }
     }
 
     companion object {

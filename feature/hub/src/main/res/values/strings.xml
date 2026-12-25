@@ -51,4 +51,6 @@
     <string name="hub_clock_body">Alerts stay silent until your city is right, so old times never ring.</string>
     <string name="hub_volume_off">You won\'t hear the adhan</string>
     <string name="hub_volume_off_body">The adhan uses the alarm volume, and it\'s turned all the way down.</string>
+    <string name="hub_some_notifications_off">Some prayer alerts are off</string>
+    <string name="hub_some_notifications_off_body">A kind of Tawakkul notification is off in your phone\'s settings, so some alerts can\'t show.</string>
 </resources>

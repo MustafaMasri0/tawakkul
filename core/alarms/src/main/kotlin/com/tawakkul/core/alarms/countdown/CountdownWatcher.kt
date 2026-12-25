@@ -1,6 +1,7 @@
 package com.tawakkul.core.alarms.countdown
 
 import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.alarms.health.AlertHealth
 import com.tawakkul.core.alarms.ticks.MinuteWatcher
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
@@ -24,14 +25,16 @@ interface CountdownDisplay {
 class CountdownWatcher @Inject constructor(
     private val settings: AlertSettingsRepository,
     places: PlaceRepository,
+    health: AlertHealth,
     private val prayerTimes: PrayerTimesRepository,
     private val sink: AlarmSink,
     private val display: CountdownDisplay,
     private val clock: Clock,
 ) : MinuteWatcher {
     override val isWatching: Flow<Boolean> =
-        combine(settings.settings, places.place) { settings, place -> settings.countdown.isOn && place != null }
-            .distinctUntilChanged()
+        combine(settings.settings, places.place, health.report) { settings, place, report ->
+            settings.countdown.isOn && place != null && report.phone.showsNotifications
+        }.distinctUntilChanged()
             .onEach { if (!it) display.hide() }
 
     override suspend fun onMinute() {

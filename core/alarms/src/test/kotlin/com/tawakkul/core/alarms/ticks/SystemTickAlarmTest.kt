@@ -46,5 +46,14 @@ class SystemTickAlarmTest {
         assertEquals(emptyList<Long>(), times())
     }
 
+    @Test
+    fun aLateTickHasAShortWindow() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+
+        alarm.set(Tick.Late(minute + Duration.ofHours(4)))
+
+        assertEquals(Duration.ofMinutes(10).toMillis(), manager.scheduledAlarms.single().windowLengthMs)
+    }
+
     private fun times() = manager.scheduledAlarms.map { it.triggerAtMs }.sorted()
 }

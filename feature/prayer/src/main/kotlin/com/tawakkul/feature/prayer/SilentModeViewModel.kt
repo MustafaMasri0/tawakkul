@@ -2,6 +2,7 @@ package com.tawakkul.feature.prayer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.silence.PhoneSilencer
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
@@ -19,13 +20,24 @@ class SilentModeViewModel @Inject constructor(
     private val settings: AlertSettingsRepository,
     private val silencer: PhoneSilencer,
     places: PlaceRepository,
+    alarms: AlarmSink,
 ) : ViewModel() {
     val uiState: StateFlow<SilentModeUiState> =
-        combine(settings.settings, silencer.allowed, places.place) { settings, isAllowed, place ->
+        combine(
+            settings.settings,
+            silencer.allowed,
+            places.place,
+            alarms.exactAllowed,
+        ) { settings, isAllowed, place, isExact ->
             if (place == null) {
                 SilentModeUiState.NoCity
             } else {
-                SilentModeUiState.Ready(settings.silentMode.isOn, settings.silentMode.minutes, isAllowed)
+                SilentModeUiState.Ready(
+                    isOn = settings.silentMode.isOn,
+                    minutes = settings.silentMode.minutes,
+                    isAllowed = isAllowed,
+                    mayBeLate = !isExact,
+                )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SilentModeUiState.Loading)
 
@@ -49,5 +61,6 @@ sealed interface SilentModeUiState {
 
     data object NoCity : SilentModeUiState
 
-    data class Ready(val isOn: Boolean, val minutes: Int, val isAllowed: Boolean) : SilentModeUiState
+    data class Ready(val isOn: Boolean, val minutes: Int, val isAllowed: Boolean, val mayBeLate: Boolean = false) :
+        SilentModeUiState
 }

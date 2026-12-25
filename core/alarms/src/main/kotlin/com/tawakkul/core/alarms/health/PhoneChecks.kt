@@ -15,6 +15,8 @@ import javax.inject.Inject
 
 data class PhoneState(
     val showsNotifications: Boolean = true,
+    val hidesSomeNotifications: Boolean = false,
+    val hiddenPrayers: Set<Prayer> = emptySet(),
     val restrictsBattery: Boolean = false,
     val alarmVolumeIsOff: Boolean = false,
     val pausesUnusedApps: Boolean = false,
@@ -49,7 +51,9 @@ internal class SystemPhoneChecks @Inject constructor(@ApplicationContext private
     private val notifications = NotificationManagerCompat.from(context)
 
     override fun check(settings: AlertSettings) = PhoneState(
-        showsNotifications = notifications.areNotificationsEnabled() && settings.channels().none(::isBlocked),
+        showsNotifications = notifications.areNotificationsEnabled(),
+        hidesSomeNotifications = settings.channels().any(::isBlocked),
+        hiddenPrayers = settings.hiddenPrayers(),
         restrictsBattery = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             context.getSystemService<ActivityManager>()?.isBackgroundRestricted == true,
         alarmVolumeIsOff = context.getSystemService<AudioManager>()?.getStreamVolume(AudioManager.STREAM_ALARM) == 0,
@@ -57,6 +61,17 @@ internal class SystemPhoneChecks @Inject constructor(@ApplicationContext private
             !context.packageManager.isAutoRevokeWhitelisted,
         maker = PhoneMaker.of(Build.MANUFACTURER),
     )
+
+    private fun AlertSettings.hiddenPrayers(): Set<Prayer> = when {
+        !notifications.areNotificationsEnabled() -> Prayer.entries.toSet()
+
+        isBlocked(AlertChannel.Silent) -> Prayer.entries.filterTo(mutableSetOf()) {
+            alerts(it).sound ==
+                PrayerSound.Silent
+        }
+
+        else -> emptySet()
+    }
 
     private fun isBlocked(channel: AlertChannel) = notifications.getNotificationChannelCompat(channel.name)
         ?.importance == NotificationManagerCompat.IMPORTANCE_NONE

@@ -79,7 +79,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - If the phone's clock differs from the city's, alerts are silent until the times are updated, so old times never ring.
 - Automatic silent mode is off by default: silent at the iqama for 20 minutes (10 to 60), then back. Without an iqama it starts 5 minutes after the adhan. Alarms still ring, and turning it on never silences a prayer already under way.
 - The Tawakkul page shows one problem at a time: notifications, battery, exact alarms, time zone, alarm volume. "Not now" hides it until it is solved and happens again; Settings › Notification health check always lists everything.
-- With notifications blocked, every bell on the Tawakkul page shows off.
+- With notifications blocked, every bell on the Tawakkul page shows off. With only one kind blocked, such as reminders, the card says some alerts are off and only the bells it silences go off.
 - Advice for a phone's maker appears only on Samsung, Xiaomi, Huawei, Honor, Oppo, realme, OnePlus and vivo phones. A silent phone or a voice still downloading is a note, not a problem.
 - The next prayer in notifications is off by default. Swiped away, it returns after the next adhan. Tapping it opens the reader.
 - The Qibla has no map view for now. A phone without a compass shows degrees from north.

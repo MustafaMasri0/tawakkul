@@ -37,12 +37,12 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
 
             is Tick.Exact -> {
                 setExact(tick.at, exact)
-                manager.set(AlarmManager.RTC, (tick.at + PermissionLossCheck).toEpochMilli(), fallback)
+                setSoonAfter(tick.at + PermissionLossCheck, fallback)
             }
 
             is Tick.Late -> {
                 manager.cancel(exact)
-                manager.set(AlarmManager.RTC, tick.at.toEpochMilli(), fallback)
+                setSoonAfter(tick.at, fallback)
             }
         }
     }
@@ -57,10 +57,14 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
         manager.cancel(tick)
     }
 
+    private fun setSoonAfter(at: Instant, tick: PendingIntent) =
+        manager.setWindow(AlarmManager.RTC, at.toEpochMilli(), Window.toMillis(), tick)
+
     private fun pending(action: String): PendingIntent =
         PendingIntent.getBroadcast(context, 0, TickReceiver.intent(context, action), PendingIntent.FLAG_IMMUTABLE)
 
     private companion object {
+        val Window: Duration = Duration.ofMinutes(10)
         val PermissionLossCheck: Duration = Duration.ofMinutes(15)
     }
 }
