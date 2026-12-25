@@ -28,7 +28,7 @@ class PrayerCalendar(private val place: Place, private val calculation: Calculat
                 Prayer.Dhuhr to today.dhuhr.adjusted(Prayer.Dhuhr),
                 Prayer.Asr to today.asr.adjusted(Prayer.Asr),
                 Prayer.Maghrib to today.maghrib.adjusted(Prayer.Maghrib),
-                Prayer.Isha to today.isha.adjusted(Prayer.Isha),
+                Prayer.Isha to minOf(today.isha.adjusted(Prayer.Isha), nextFajr),
             ),
             sunrise = today.sunrise,
             imsak = fajr - ImsakBeforeFajr,
@@ -45,9 +45,10 @@ class PrayerCalendar(private val place: Place, private val calculation: Calculat
         val tomorrow = day(date.plusDays(1))
         val shown = if (now < yesterday.adhan.getValue(Prayer.Isha)) yesterday else today
         val night = if (now < today.adhan.getValue(Prayer.Fajr)) yesterday else today
-        val next = listOf(yesterday, today, tomorrow).firstNotNullOf { day ->
-            day.adhan.entries.firstOrNull { it.value > now }?.let { NextPrayer(it.key, it.value, day.date) }
-        }
+        val next = listOf(yesterday, today, tomorrow)
+            .flatMap { day -> day.adhan.map { NextPrayer(it.key, it.value, day.date) } }
+            .filter { it.time > now }
+            .minWith(compareBy(NextPrayer::time, NextPrayer::prayer))
         val fajr = day(maxOf(shown.date, next.date))
         return ShownTimes(
             today = shown.copy(

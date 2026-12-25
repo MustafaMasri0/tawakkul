@@ -98,6 +98,35 @@ class TimetableTest {
     }
 
     @Test
+    fun fajrStillComesNextWhenTheShortNightEndsBeforeIsha() {
+        val usual = PrayerSettings(CalculationMethod.MuslimWorldLeague, farNorth = FarNorthRule.MiddleOfTheNight)
+        val skipped = farNorth.flatMap { place ->
+            listOf(usual, usual.moveAdhan(Prayer.Fajr, -5)).flatMap { settings ->
+                val timetable = Timetable(place, settings, IqamaTimes.None)
+                year.filterNot { date ->
+                    val fajr = timetable.day(date).adhan.getValue(Prayer.Fajr)
+                    timetable.at(fajr.minusSeconds(60)).next == NextPrayer(Prayer.Fajr, fajr, date)
+                }
+            }
+        }
+
+        assertEquals(emptyList<LocalDate>(), skipped)
+    }
+
+    @Test
+    fun everyMethodKeepsTheRealSunrise() {
+        val wrong = farNorth.flatMap { place ->
+            val real = Timetable(place, PrayerSettings(CalculationMethod.MuslimWorldLeague), IqamaTimes.None)
+            listOf(CalculationMethod.Tehran, CalculationMethod.Jafari).flatMap { method ->
+                val timetable = Timetable(place, PrayerSettings(method), IqamaTimes.None)
+                year.filterNot { timetable.day(it).sunrise == real.day(it).sunrise }
+            }
+        }
+
+        assertEquals(emptyList<LocalDate>(), wrong)
+    }
+
+    @Test
     fun changesStayWithinSensibleLimits() {
         val settings = PrayerSettings().moveAdhan(Prayer.Fajr, 99).moveHijri(-9).withMosqueIqama(Prayer.Isha, 99)
 
@@ -107,6 +136,15 @@ class TimetableTest {
         )
         assertEquals(PrayerSettings(), PrayerSettings().moveAdhan(Prayer.Asr, 2).moveAdhan(Prayer.Asr, -2))
     }
+
+    private val year = (0L..364L).map { LocalDate.parse("2026-01-01").plusDays(it) }
+
+    private val farNorth = listOf(
+        place("GB", "Europe/London", Coordinates(51.51, -0.13)),
+        place("SE", "Europe/Stockholm", Coordinates(59.33, 18.07)),
+        place("NO", "Europe/Oslo", Coordinates(59.91, 10.75)),
+        place("FI", "Europe/Helsinki", Coordinates(60.17, 24.94)),
+    )
 
     private fun Timetable.iqamaMinutes(prayer: Prayer, date: LocalDate): Long = day(date).let {
         Duration.between(it.adhan[prayer], iqama(it)?.get(prayer)).toMinutes()
