@@ -22,4 +22,13 @@
     <string name="settings_credit_cities_detail">City names and places from GeoNames, under the Creative Commons Attribution 4.0 licence.</string>
     <string name="settings_credit_prayer_title">Prayer times</string>
     <string name="settings_credit_prayer_detail">Worked out on this phone with Adhan by Batoul Apps, under the MIT licence.</string>
+    <string name="settings_prayer_title">Prayer</string>
+    <string name="settings_calculation">Location and calculation</string>
+    <string name="settings_calculation_detail">%1$s · %2$s · %3$s</string>
+    <string name="settings_iqama">Iqama times</string>
+    <string name="settings_iqama_mosque">My mosque\'s times</string>
+    <string name="settings_iqama_country">Country default · %1$s</string>
+    <string name="settings_iqama_none">No published times</string>
+    <string name="settings_iqama_none_in">No published times in %1$s</string>
+    <string name="settings_no_city">No city yet</string>
 </resources>

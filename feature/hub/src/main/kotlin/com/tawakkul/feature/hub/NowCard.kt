@@ -1,7 +1,5 @@
 package com.tawakkul.feature.hub
 
-import android.icu.text.SimpleDateFormat
-import android.icu.util.TimeZone
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,13 +31,12 @@ import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.countdownTo
+import com.tawakkul.core.designsystem.component.hijriDate
 import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.localizedDigits
 import com.tawakkul.core.designsystem.component.prayerName
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -66,7 +63,7 @@ internal fun NowCard(times: PrayerTimes.Ready, onChangeCity: () -> Unit, modifie
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = dimensionResource(R.dimen.hub_line_gap)),
             )
-            Text(localizedDigits(date.hijri(locale)), style = MaterialTheme.typography.bodyMedium)
+            Text(hijriDate(times.hijriDate), style = MaterialTheme.typography.bodyMedium)
             CityButton(times.place.city.name(isArabicUi()), onChangeCity)
             Countdown(countdownTo(prayerName(times.next.prayer, times.next.isJumuah), times.countdown))
         }
@@ -117,10 +114,3 @@ private fun Countdown(text: String) {
 
 private fun LocalDate.gregorian(locale: Locale): String =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(this)
-
-private fun LocalDate.hijri(locale: Locale): String {
-    val ummAlQura = Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("ca", "islamic-umalqura").build()
-    val format = SimpleDateFormat("d MMMM y", ummAlQura)
-    format.timeZone = TimeZone.GMT_ZONE
-    return format.format(Date.from(atStartOfDay(ZoneOffset.UTC).toInstant()))
-}

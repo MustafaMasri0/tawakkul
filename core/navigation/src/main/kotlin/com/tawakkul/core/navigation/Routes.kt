@@ -42,6 +42,18 @@ data object PrayerRoute : PanelRoute
 data object CityRoute : PanelRoute
 
 @Serializable
+data object CalculationRoute : PanelRoute
+
+@Serializable
+data class CalculationChoiceRoute(val choice: CalculationChoice) : PanelRoute
+
+@Serializable
+enum class CalculationChoice { Method, Asr, FarNorth }
+
+@Serializable
+data object IqamaRoute : PanelRoute
+
+@Serializable
 data object QiblaRoute : PanelRoute
 
 @Serializable

@@ -83,6 +83,12 @@ private val OurAngles = mapOf(
 private fun angles(fajr: Double, isha: Double, maghrib: Double? = null) =
     Angles(CalculationParameters(fajrAngle = fajr, ishaAngle = isha, method = Preset.OTHER), maghrib)
 
+data class Twilight(val fajr: Double, val isha: Double, val ishaMinutes: Int)
+
+val CalculationMethod.twilight: Twilight
+    get() = (OurAngles[this]?.parameters ?: Presets.getValue(this).parameters)
+        .run { Twilight(fajrAngle, ishaAngle, ishaInterval) }
+
 private val LocalDate.isInRamadan: Boolean
     get() = HijrahDate.from(this).get(ChronoField.MONTH_OF_YEAR) == RAMADAN
 

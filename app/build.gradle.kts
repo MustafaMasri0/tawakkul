@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.work.runtime)
 
     testImplementation(projects.core.database)
     testImplementation(libs.junit)

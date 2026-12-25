@@ -29,8 +29,14 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ScreenTopBar
+import com.tawakkul.core.designsystem.component.asrName
+import com.tawakkul.core.designsystem.component.countryName
+import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.methodName
+import com.tawakkul.core.navigation.CalculationRoute
 import com.tawakkul.core.navigation.DownloadsRoute
+import com.tawakkul.core.navigation.IqamaRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SettingsRoute
 import com.tawakkul.core.navigation.panelEntry
@@ -45,6 +51,8 @@ fun EntryProviderScope<NavKey>.settingsEntry(navigator: Navigator, onBack: () ->
             onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
             onVolumeKeysTurnPagesChange = viewModel::onVolumeKeysTurnPagesChange,
             onOpenDownloads = { navigator.navigate(DownloadsRoute) },
+            onOpenCalculation = { navigator.navigate(CalculationRoute) },
+            onOpenIqama = { navigator.navigate(IqamaRoute) },
         )
     }
 }
@@ -66,6 +74,8 @@ internal fun SettingsScreen(
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenCalculation: () -> Unit,
+    onOpenIqama: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -93,6 +103,9 @@ internal fun SettingsScreen(
                 }
                 item { SectionHeader(R.string.settings_listening_title) }
                 item { RecitersItem(state.recitation, state.savedSurahs, onOpenDownloads) }
+                item { SectionHeader(R.string.settings_prayer_title) }
+                item { LinkItem(R.string.settings_calculation, calculationDetail(state.prayer), onOpenCalculation) }
+                item { LinkItem(R.string.settings_iqama, iqamaDetail(state.prayer), onOpenIqama) }
             }
             item { SectionHeader(R.string.settings_about_title) }
             items(Credits) { credit ->
@@ -128,27 +141,53 @@ private fun SectionHeader(@StringRes title: Int) {
 @Composable
 private fun RecitersItem(recitation: Recitation, savedSurahs: Int, onOpen: () -> Unit) {
     val name = stringResource(recitation.reciter)
+    val detail = if (savedSurahs == 0) {
+        name
+    } else {
+        stringResource(
+            R.string.settings_reciter_downloads,
+            name,
+            localizedNumber(savedSurahs),
+            localizedNumber(SURAHS),
+        )
+    }
+    LinkItem(R.string.settings_reciters, detail, onOpen)
+}
+
+@Composable
+private fun LinkItem(@StringRes title: Int, detail: String, onOpen: () -> Unit) {
     ListItem(
         onClick = onOpen,
-        supportingContent = {
-            Text(
-                if (savedSurahs == 0) {
-                    name
-                } else {
-                    stringResource(
-                        R.string.settings_reciter_downloads,
-                        name,
-                        localizedNumber(savedSurahs),
-                        localizedNumber(SURAHS),
-                    )
-                },
-            )
-        },
+        supportingContent = { Text(detail) },
         trailingContent = {
             Icon(painter = painterResource(DesignR.drawable.designsystem_ic_chevron_right), contentDescription = null)
         },
     ) {
-        Text(stringResource(R.string.settings_reciters))
+        Text(stringResource(title))
+    }
+}
+
+@Composable
+private fun calculationDetail(prayer: PrayerSummary?): String = if (prayer == null) {
+    stringResource(R.string.settings_no_city)
+} else {
+    stringResource(
+        R.string.settings_calculation_detail,
+        prayer.city.name(isArabicUi()),
+        methodName(prayer.calculation.method),
+        asrName(prayer.calculation.asr),
+    )
+}
+
+@Composable
+private fun iqamaDetail(prayer: PrayerSummary?): String {
+    val country = prayer?.city?.country.orEmpty()
+    return when {
+        prayer == null -> stringResource(R.string.settings_no_city)
+        prayer.iqama == IqamaOrigin.Mosque -> stringResource(R.string.settings_iqama_mosque)
+        country.isEmpty() -> stringResource(R.string.settings_iqama_none)
+        prayer.iqama == IqamaOrigin.Country -> stringResource(R.string.settings_iqama_country, countryName(country))
+        else -> stringResource(R.string.settings_iqama_none_in, countryName(country))
     }
 }
 

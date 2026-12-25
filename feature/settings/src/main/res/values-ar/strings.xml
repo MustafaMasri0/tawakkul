@@ -22,4 +22,13 @@
     <string name="settings_credit_cities_detail">أسماء المدن ومواقعها من GeoNames، بترخيص المشاع الإبداعي نَسب المصنَّف 4.0.</string>
     <string name="settings_credit_prayer_title">مواقيت الصلاة</string>
     <string name="settings_credit_prayer_detail">تُحسب على هذا الهاتف بمكتبة Adhan من Batoul Apps، بترخيص MIT.</string>
+    <string name="settings_prayer_title">الصلاة</string>
+    <string name="settings_calculation">الموقع وطريقة الحساب</string>
+    <string name="settings_calculation_detail">%1$s · %2$s · %3$s</string>
+    <string name="settings_iqama">أوقات الإقامة</string>
+    <string name="settings_iqama_mosque">توقيت مسجدي</string>
+    <string name="settings_iqama_country">الافتراضي في %1$s</string>
+    <string name="settings_iqama_none">لا توجد أوقات معلنة</string>
+    <string name="settings_iqama_none_in">لا توجد أوقات معلنة في %1$s</string>
+    <string name="settings_no_city">لم تُحدَّد المدينة بعد</string>
 </resources>
