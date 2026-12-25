@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -115,7 +114,6 @@ private fun Header(showsIqama: Boolean) {
 @Composable
 private fun TimeRow(name: String, adhan: String, iqama: String?, spoken: String, note: String? = null) {
     val style = MaterialTheme.typography.bodyLarge
-    val time = style.copy(fontFeatureSettings = TABULAR_NUMBERS)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.calendar_column_gap)),
@@ -130,23 +128,13 @@ private fun TimeRow(name: String, adhan: String, iqama: String?, spoken: String,
             Text(name, style = style)
             if (note != null) Text(note, style = MaterialTheme.typography.labelMedium)
         }
-        EndText(adhan, time, column)
-        if (iqama != null) EndText(iqama, time, column, MaterialTheme.colorScheme.onSurfaceVariant)
+        EndText(adhan, style, column)
+        if (iqama != null) EndText(iqama, style, column, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun EndText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
-    Text(
-        text = text,
-        autoSize = TextAutoSize.StepBased(maxFontSize = style.fontSize),
-        maxLines = 1,
-        style = style,
-        color = color,
-        textAlign = TextAlign.End,
-        modifier = modifier,
-    )
-}
+private fun EndText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) =
+    FittedText(text, style, color, modifier, TextAlign.End)
 
 private const val NAME_WEIGHT = 1.4f
-private const val TABULAR_NUMBERS = "tnum"

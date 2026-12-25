@@ -39,7 +39,7 @@ class CalendarViewModel @Inject constructor(timetables: TimetableRepository, pri
         val shown = uiState.value as? CalendarUiState.Ready ?: return
         val month = CalendarMonth.around(dayIn(shown.month), shown.system, shown.month.hijriDays)
         val hasToday = shown.today in month.first..month.last
-        onChooseDay(if (hasToday) shown.today else month.first)
+        choice.update { it.copy(day = if (hasToday) null else month.first) }
     }
 
     private fun uiState(timetable: Timetable, choice: Choice): CalendarUiState {

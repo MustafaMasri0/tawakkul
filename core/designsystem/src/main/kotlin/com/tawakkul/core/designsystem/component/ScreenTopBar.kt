@@ -74,7 +74,7 @@ private fun Title(title: String, subtitle: String?) {
     }
 }
 
-private fun TextStyle.shrinking() = TextAutoSize.StepBased(maxFontSize = fontSize)
+private fun TextStyle.shrinking() = TextAutoSize.StepBased(minFontSize = fontSize * SMALLEST, maxFontSize = fontSize)
 
 @Composable
 fun ClosePanelButton(panel: PanelBar, modifier: Modifier = Modifier) {
@@ -86,4 +86,5 @@ fun ClosePanelButton(panel: PanelBar, modifier: Modifier = Modifier) {
     }
 }
 
+private const val SMALLEST = 0.6f
 private const val LARGEST_TWO_LINE_SCALE = 1.2f

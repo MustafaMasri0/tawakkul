@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -37,10 +38,11 @@ class CalendarViewModelTest {
 
     private val places = FakePlaceRepository(Place(Cities.Riyadh, Cities.Riyadh.coordinates, chosenByHand = true))
     private val settings = FakePrayerSettingsRepository()
+    private val clock = SettableClock(Instant.parse("2026-12-19T22:00:00Z"))
     private val viewModel by lazy {
         CalendarViewModel(
             FakeTimetableRepository(places, settings, published),
-            SettableClock(Instant.parse("2026-12-19T22:00:00Z")),
+            clock,
         )
     }
 
@@ -122,6 +124,24 @@ class CalendarViewModelTest {
         viewModel.onChooseDay(date("2026-12-25"))
         assertEquals(LocalTime.of(12, 45), ready().selected.khutbah)
         assertNull(ready().selected.iqama)
+    }
+
+    @Test
+    fun comingBackTomorrowAfterLookingAheadOpensOnTomorrow() = runTest(main.dispatcher) {
+        val evening = backgroundScope.launch { viewModel.uiState.collect {} }
+        ready()
+        viewModel.onNextMonth()
+        ready()
+        viewModel.onPreviousMonth()
+        assertEquals(date("2026-12-20"), ready().selected.date)
+        evening.cancel()
+        clock.advance(Duration.ofHours(24))
+        advanceTimeBy(Duration.ofHours(24).toMillis())
+
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        assertEquals(date("2026-12-21"), ready().today)
+        assertEquals(date("2026-12-21"), ready().selected.date)
     }
 
     private fun watching(test: suspend TestScope.() -> Unit) = runTest(main.dispatcher) {

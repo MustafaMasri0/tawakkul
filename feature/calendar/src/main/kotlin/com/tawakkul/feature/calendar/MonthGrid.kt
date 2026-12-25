@@ -138,7 +138,13 @@ private fun DayNumbers(day: CalendarDay, state: CalendarUiState.Ready, isStrong:
 }
 
 @Composable
-private fun FittedText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun FittedText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center,
+) {
     Text(
         text = text,
         autoSize = TextAutoSize.StepBased(
@@ -148,7 +154,7 @@ private fun FittedText(text: String, style: TextStyle, color: Color, modifier: M
         maxLines = 1,
         style = style.copy(fontFeatureSettings = TABULAR_NUMBERS),
         color = color,
-        textAlign = TextAlign.Center,
+        textAlign = textAlign,
         modifier = modifier,
     )
 }
