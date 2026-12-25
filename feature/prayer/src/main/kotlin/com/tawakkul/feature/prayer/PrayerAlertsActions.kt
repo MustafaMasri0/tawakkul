@@ -13,4 +13,6 @@ internal data class PrayerAlertsActions(
     val onReminderChange: (Boolean) -> Unit = {},
     val onReminderMinutesChange: (Int) -> Unit = {},
     val onIqamaReminderChange: (Boolean) -> Unit = {},
+    val onOpenIqama: () -> Unit = {},
+    val onOpenCalculation: () -> Unit = {},
 )

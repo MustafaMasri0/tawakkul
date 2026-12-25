@@ -25,6 +25,8 @@
     <string name="prayer_alerts_iqama">الإقامة</string>
     <string name="prayer_alerts_iqama_reminder">تذكير الإقامة</string>
     <string name="prayer_alerts_iqama_reminder_detail">عند إقامة الصلاة</string>
+    <string name="prayer_alerts_mosque_detail">حدّد أوقات الإقامة في مسجدك</string>
+    <string name="prayer_alerts_adjust_detail">إن اختلف توقيت مسجدك ببضع دقائق</string>
     <string name="prayer_voice_downloaded">تم التنزيل</string>
     <string name="prayer_voice_note">للظهر والعصر والمغرب والعشاء. وللفجر أذانه الخاص.</string>
     <string name="prayer_voice_fajr_note">للفجر فقط، وفيه «الصلاة خير من النوم».</string>

@@ -25,6 +25,8 @@
     <string name="prayer_alerts_iqama">Iqama</string>
     <string name="prayer_alerts_iqama_reminder">Iqama reminder</string>
     <string name="prayer_alerts_iqama_reminder_detail">When the congregation stands</string>
+    <string name="prayer_alerts_mosque_detail">Set your mosque\'s iqama times</string>
+    <string name="prayer_alerts_adjust_detail">If your mosque differs by a few minutes</string>
     <string name="prayer_voice_downloaded">Downloaded</string>
     <string name="prayer_voice_note">For Dhuhr, Asr, Maghrib and Isha. Fajr has its own adhan.</string>
     <string name="prayer_voice_fajr_note">For Fajr only, with “prayer is better than sleep”.</string>

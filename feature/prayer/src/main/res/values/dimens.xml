@@ -7,4 +7,6 @@
     <dimen name="prayer_group_gap">14dp</dimen>
     <dimen name="prayer_control_gap">8dp</dimen>
     <dimen name="prayer_circle">40dp</dimen>
+    <dimen name="prayer_gap">8dp</dimen>
+    <dimen name="prayer_stepper_value">64dp</dimen>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.abs
 
 private val ArabicDigits: Locale = Locale.forLanguageTag("ar-u-nu-arab")
 
@@ -30,6 +31,19 @@ fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].isArabic
 @Composable
 @ReadOnlyComposable
 fun localizedNumber(value: Int): String = formatNumber(value, LocalConfiguration.current.locales[0])
+
+@Composable
+@ReadOnlyComposable
+fun signedNumber(value: Int): String {
+    val sign = if (value > 0) {
+        "+"
+    } else if (value < 0) {
+        "\u2212"
+    } else {
+        ""
+    }
+    return sign + localizedNumber(abs(value))
+}
 
 @Composable
 @ReadOnlyComposable

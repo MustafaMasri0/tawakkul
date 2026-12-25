@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_calculation_title">Location and calculation</string>
+    <string name="prayer_needs_city">Prayer times need your city first.</string>
+    <string name="prayer_city_chosen">Chosen by you. Tap to change it.</string>
+    <string name="prayer_method">Calculation method</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_far_north">Far-north rule</string>
+    <string name="prayer_automatic">Automatic</string>
+    <string name="prayer_automatic_choice">Automatic · %1$s</string>
+    <string name="prayer_usual_in">The usual choice in %1$s</string>
+    <string name="prayer_usual_here">The usual choice for your city</string>
+    <string name="prayer_method_angles">Fajr %1$s° · Isha %2$s°</string>
+    <string name="prayer_method_minutes">Fajr %1$s° · Isha %2$s min after Maghrib</string>
+    <string name="prayer_asr_standard">Standard (Shafi\'i, Maliki, Hanbali)</string>
+    <string name="prayer_asr_hanafi">Hanafi</string>
+    <string name="prayer_asr_standard_detail">When a shadow is as long as the object</string>
+    <string name="prayer_asr_hanafi_detail">Later, when a shadow is twice as long</string>
+    <string name="prayer_far_north_middle">Middle of the night</string>
+    <string name="prayer_far_north_seventh">Seventh of the night</string>
+    <string name="prayer_far_north_angle">Twilight angle</string>
+    <string name="prayer_far_north_own">Set by your calculation method</string>
+    <string name="prayer_far_north_automatic_detail">A seventh of the night far from the equator, the middle of the night elsewhere</string>
+    <string name="prayer_far_north_middle_detail">Fajr is never before the middle of the night, and Isha never after it</string>
+    <string name="prayer_far_north_seventh_detail">Isha is within the first seventh of the night, and Fajr within the last</string>
+    <string name="prayer_far_north_angle_detail">The part of the night follows the angles of your calculation method</string>
+    <string name="prayer_adjust_title">Adjust adhan times</string>
+    <string name="prayer_adjust_note">If your mosque differs by a few minutes. The iqama moves with the adhan.</string>
+    <string name="prayer_minutes">%1$s\u00A0min</string>
+    <string name="prayer_minute_earlier">%1$s one minute earlier</string>
+    <string name="prayer_minute_later">%1$s one minute later</string>
+    <string name="prayer_hijri_title">Hijri date</string>
+    <string name="prayer_hijri_detail">Move it if your country started the month on another day.</string>
+    <string name="prayer_day_earlier">One day earlier</string>
+    <string name="prayer_day_later">One day later</string>
+</resources>

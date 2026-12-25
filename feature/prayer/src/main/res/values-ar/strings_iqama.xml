@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_iqama_title">أوقات الإقامة</string>
+    <string name="prayer_use_mosque">استخدم توقيت مسجدي</string>
+    <string name="prayer_mosque_note">فعّل الصلاة لتحديد إقامتها بنفسك.</string>
+    <string name="prayer_iqama_detail">%1$s · %2$s · %3$s</string>
+    <string name="prayer_khutbah_detail">%1$s · %2$s</string>
+    <string name="prayer_after_adhan">بعد الأذان بـ\u00A0%1$s\u00A0د</string>
+    <string name="prayer_my_mosque">مسجدي</string>
+    <string name="prayer_country_default">الافتراضي في %1$s</string>
+    <string name="prayer_published_time">الوقت المعلن</string>
+    <string name="prayer_no_published_time">لا يوجد وقت معلن</string>
+    <string name="prayer_no_published_time_in">لا يوجد وقت معلن في %1$s</string>
+    <string name="prayer_minutes_after">إقامة %1$s، الدقائق بعد الأذان</string>
+    <string name="prayer_minute_less">تقديم إقامة %1$s دقيقة</string>
+    <string name="prayer_minute_more">تأخير إقامة %1$s دقيقة</string>
+    <string name="prayer_jumuah_title">الجمعة</string>
+    <string name="prayer_khutbah">وقت الخطبة</string>
+    <string name="prayer_change_khutbah">تغيير الوقت</string>
+    <string name="prayer_save">حفظ</string>
+    <string name="prayer_cancel">إلغاء</string>
+</resources>

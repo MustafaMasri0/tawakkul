@@ -27,6 +27,7 @@ import com.tawakkul.feature.hub.hubEntry
 import com.tawakkul.feature.names.namesEntry
 import com.tawakkul.feature.onboarding.onboardingEntry
 import com.tawakkul.feature.player.playerEntry
+import com.tawakkul.feature.prayer.calculationEntries
 import com.tawakkul.feature.prayer.cityEntry
 import com.tawakkul.feature.prayer.prayerEntry
 import com.tawakkul.feature.prayer.qiblaEntry
@@ -69,6 +70,7 @@ fun TawakkulNavDisplay(openings: Flow<Opening>, modifier: Modifier = Modifier) {
                 prayerEntry(navigator, onBack)
                 qiblaEntry(onBack)
                 cityEntry(onBack)
+                calculationEntries(navigator, onBack)
                 adhkarEntry(onBack)
                 namesEntry(onBack)
                 calendarEntry(onBack)

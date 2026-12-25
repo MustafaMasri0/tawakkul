@@ -83,6 +83,9 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Duha starts 15 minutes after sunrise and Imsak 10 minutes before Fajr. Where the sun doesn't rise or set, times come from the nearest latitude where it does.
 - The page's title has no app icon while the icon is a placeholder.
 - Countdowns show hours and minutes, and seconds only in the last minute.
+- Calculation settings are Automatic until chosen, following the country. A chosen method stays when travelling.
+- Each adhan moves by up to 30 minutes and takes its iqama with it. The Hijri date moves by up to 2 days, which also moves Umm al-Qura's Ramadan Isha.
+- "Use my mosque's time" starts at the country's iqama, or 10 minutes where none is published, and goes up to 60.
 - The month shows both dates and each day's times. Occasions come with the Hijri calendar feature.
 
 ### Tablets and foldables

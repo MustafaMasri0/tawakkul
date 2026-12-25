@@ -10,8 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -74,15 +71,8 @@ internal fun PrayerAlertsScreen(
                 SectionTitle(R.string.prayer_alerts_at_the_time)
                 SoundGroup(state.alerts.sound, actions.onSoundChange)
                 AtTheTime(state, actions)
-                if (state.times.hasIqama) {
-                    SectionTitle(R.string.prayer_alerts_iqama)
-                    SwitchItem(
-                        title = R.string.prayer_alerts_iqama_reminder,
-                        detail = R.string.prayer_alerts_iqama_reminder_detail,
-                        checked = state.alerts.iqamaReminder,
-                        onCheckedChange = actions.onIqamaReminderChange,
-                    )
-                }
+                SectionTitle(R.string.prayer_alerts_iqama)
+                IqamaRows(state, actions)
             }
         }
     }
@@ -194,6 +184,36 @@ private fun AtTheTime(state: PrayerAlertsUiState.Ready, actions: PrayerAlertsAct
 }
 
 @Composable
+private fun IqamaRows(state: PrayerAlertsUiState.Ready, actions: PrayerAlertsActions) {
+    val before = if (state.times.hasIqama) 1 else 0
+    val count = before + 2
+    if (state.times.hasIqama) {
+        SwitchItem(
+            title = R.string.prayer_alerts_iqama_reminder,
+            detail = R.string.prayer_alerts_iqama_reminder_detail,
+            checked = state.alerts.iqamaReminder,
+            onCheckedChange = actions.onIqamaReminderChange,
+            index = 0,
+            count = count,
+        )
+    }
+    LinkItem(
+        title = stringResource(R.string.prayer_use_mosque),
+        detail = stringResource(R.string.prayer_alerts_mosque_detail),
+        index = before,
+        count = count,
+        onClick = actions.onOpenIqama,
+    )
+    LinkItem(
+        title = stringResource(R.string.prayer_adjust_title),
+        detail = stringResource(R.string.prayer_alerts_adjust_detail),
+        index = before + 1,
+        count = count,
+        onClick = actions.onOpenCalculation,
+    )
+}
+
+@Composable
 private fun VoiceItem(
     state: PrayerAlertsUiState.Ready,
     index: Int,
@@ -204,7 +224,7 @@ private fun VoiceItem(
     SegmentedListItem(
         onClick = onOpen,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = itemColors(),
         supportingContent = { Text(stringResource(state.muezzin.label)) },
         trailingContent = { SampleButton(state.muezzin, state.isSampling, state.canSample, onToggleSample) },
     ) { Text(stringResource(voiceTitle(state.prayer))) }
@@ -246,23 +266,27 @@ private fun MinutesItem(minutes: Int, index: Int, count: Int, onChange: (Int) ->
     val length = stringResource(DesignR.string.designsystem_minutes, localizedNumber(minutes))
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = itemColors(),
         trailingContent = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.prayer_control_gap)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepButton(
-                    icon = R.drawable.prayer_ic_fewer,
-                    label = R.string.prayer_alerts_later,
-                    enabled = minutes > PrayerAlerts.ReminderRange.first,
-                    onClick = { onChange(minutes - step) },
+                    button = StepperButton(
+                        label = stringResource(R.string.prayer_alerts_later),
+                        enabled = minutes > PrayerAlerts.ReminderRange.first,
+                        onClick = { onChange(minutes - step) },
+                    ),
+                    icon = R.drawable.prayer_ic_remove,
                 )
                 StepButton(
-                    icon = R.drawable.prayer_ic_more,
-                    label = R.string.prayer_alerts_earlier,
-                    enabled = minutes < PrayerAlerts.ReminderRange.last,
-                    onClick = { onChange(minutes + step) },
+                    button = StepperButton(
+                        label = stringResource(R.string.prayer_alerts_earlier),
+                        enabled = minutes < PrayerAlerts.ReminderRange.last,
+                        onClick = { onChange(minutes + step) },
+                    ),
+                    icon = R.drawable.prayer_ic_add,
                 )
             }
         },
@@ -271,13 +295,6 @@ private fun MinutesItem(minutes: Int, index: Int, count: Int, onChange: (Int) ->
             text = stringResource(R.string.prayer_alerts_reminder_time, length),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-    }
-}
-
-@Composable
-private fun StepButton(icon: Int, @StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick, enabled = enabled) {
-        Icon(painterResource(icon), contentDescription = stringResource(label))
     }
 }
 

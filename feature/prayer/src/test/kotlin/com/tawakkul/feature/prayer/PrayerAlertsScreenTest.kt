@@ -38,6 +38,7 @@ class PrayerAlertsScreenTest {
     val compose = createComposeRule()
 
     private val times = AlertTimes(false, LocalTime.of(17, 12), LocalTime.of(17, 22), khutbah = null, hasIqama = true)
+    private val opened = mutableListOf<String>()
     private var alerts by mutableStateOf(PrayerAlerts())
 
     @Before
@@ -74,11 +75,15 @@ class PrayerAlertsScreenTest {
     }
 
     @Test
-    fun withoutIqamaTimesThereIsNoIqamaReminder() {
+    fun withoutIqamaTimesThereIsNoIqamaReminderButTheMosqueCanBeSet() {
         show(times.copy(iqama = null, hasIqama = false))
 
         compose.onNodeWithText("Adhan 17:12", substring = true).assertExists()
         compose.onNodeWithText("Iqama reminder").assertDoesNotExist()
+
+        compose.onNodeWithText("Use my mosque's time").performClick()
+        compose.onNodeWithText("Adjust adhan times").performClick()
+        assertEquals(listOf("iqama", "calculation"), opened)
     }
 
     @Test
@@ -119,6 +124,8 @@ class PrayerAlertsScreenTest {
                     onReminderChange = { alerts = alerts.copy(reminderMinutes = if (it) 15 else null) },
                     onReminderMinutesChange = { alerts = alerts.copy(reminderMinutes = it) },
                     onIqamaReminderChange = { alerts = alerts.copy(iqamaReminder = it) },
+                    onOpenIqama = { opened += "iqama" },
+                    onOpenCalculation = { opened += "calculation" },
                 ),
             )
         }

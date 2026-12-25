@@ -9,6 +9,8 @@ import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.navigation.AdhanVoiceRoute
+import com.tawakkul.core.navigation.CalculationRoute
+import com.tawakkul.core.navigation.IqamaRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.panelEntry
@@ -43,6 +45,8 @@ fun EntryProviderScope<NavKey>.prayerEntry(navigator: Navigator, onBack: () -> U
                     if (it) askForNotifications()
                     viewModel.onIqamaReminderChange(it)
                 },
+                onOpenIqama = { navigator.navigate(IqamaRoute) },
+                onOpenCalculation = { navigator.navigate(CalculationRoute) },
             ),
         )
     }
