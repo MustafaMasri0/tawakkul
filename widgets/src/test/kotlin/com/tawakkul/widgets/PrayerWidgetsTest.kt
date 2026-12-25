@@ -49,10 +49,7 @@ class PrayerWidgetsTest {
     private var nextId = 1
 
     @Before
-    fun prepareThePhone() {
-        ShadowSettings.set24HourTimeFormat(true)
-        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
-    }
+    fun useThe24HourClock() = ShadowSettings.set24HourTimeFormat(true)
 
     @Test
     fun aPlacedWidgetIsWatchedUntilItIsRemoved() = runTest {

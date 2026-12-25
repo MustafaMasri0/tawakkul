@@ -81,7 +81,7 @@ private fun NextStack(state: WidgetState.Ready, size: DpSize, kit: WidgetKit, li
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         WidgetText(state.next.name, name, color)
         WidgetText(state.next.time, time, color)
-        CountdownText(state.countdown, countdown, color, kit)
+        CountdownText(state.countdown, countdown, R.color.widget_on_primary, kit)
     }
 }
 
@@ -106,7 +106,7 @@ private fun NextRow(state: WidgetState.Ready, size: DpSize, kit: WidgetKit) {
     ) {
         Column(GlanceModifier.defaultWeight()) {
             WidgetText(state.next.name, name, color)
-            if (state.countdown != null) CountdownText(state.countdown, countdown, color, kit)
+            if (state.countdown != null) CountdownText(state.countdown, countdown, R.color.widget_on_primary, kit)
         }
         WidgetText(state.next.time, time, color)
     }

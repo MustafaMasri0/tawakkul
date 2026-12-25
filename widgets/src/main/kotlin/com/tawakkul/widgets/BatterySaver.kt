@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -28,8 +27,7 @@ class BatterySaver @Inject constructor(@ApplicationContext private val context: 
                 trySend(power.isPowerSaveMode)
             }
         }
-        val changes = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+        context.registerReceiver(receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
         trySend(power.isPowerSaveMode)
         awaitClose { context.unregisterReceiver(receiver) }
     }.conflate()

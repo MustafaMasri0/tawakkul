@@ -1,13 +1,12 @@
 package com.tawakkul.widgets
 
-import android.annotation.SuppressLint
 import android.os.Build
 import android.os.SystemClock
 import android.util.TypedValue
 import android.widget.RemoteViews
+import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.glance.ColorFilter
@@ -15,7 +14,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.appwidget.AndroidRemoteViews
-import androidx.glance.color.DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
@@ -60,7 +58,7 @@ internal fun Block(
 }
 
 @Composable
-private fun Backdrop(@DrawableRes shape: Int, color: ColorProvider, modifier: GlanceModifier) {
+private fun Backdrop(@DrawableRes shape: Int, color: ColorProvider, modifier: GlanceModifier = GlanceModifier) {
     Image(
         provider = ImageProvider(shape),
         contentDescription = null,
@@ -82,14 +80,14 @@ internal fun WidgetText(
 }
 
 @Composable
-internal fun CountdownText(countdown: Countdown?, size: TextUnit, color: ColorProvider, kit: WidgetKit) {
+internal fun CountdownText(countdown: Countdown?, size: TextUnit, @ColorRes color: Int, kit: WidgetKit) {
     if (countdown is Countdown.Seconds) {
         AndroidRemoteViews(
-            remoteViews = seconds(countdown, size, color as DayNightColorProvider, kit),
+            remoteViews = seconds(countdown, size, color, kit),
             modifier = GlanceModifier.wrapContentSize(),
         )
     } else {
-        WidgetText(countdown.text(kit), size, color)
+        WidgetText(countdown.text(kit), size, kit.color(color))
     }
 }
 
@@ -99,17 +97,16 @@ internal fun Countdown?.text(kit: WidgetKit): String = when (this) {
     is Countdown.Seconds -> kit.context.getString(R.string.widget_in, LONGEST_SECONDS)
 }
 
-@SuppressLint("NewApi")
-private fun seconds(countdown: Countdown.Seconds, size: TextUnit, color: DayNightColorProvider, kit: WidgetKit) =
+private fun seconds(countdown: Countdown.Seconds, size: TextUnit, @ColorRes color: Int, kit: WidgetKit) =
     RemoteViews(kit.context.packageName, R.layout.widget_seconds).apply {
         val endsAt = SystemClock.elapsedRealtime() + countdown.left.toMillis()
         setChronometer(R.id.widget_seconds, endsAt, kit.context.getString(R.string.widget_in), true)
         setChronometerCountDown(R.id.widget_seconds, true)
         setTextViewTextSize(R.id.widget_seconds, TypedValue.COMPLEX_UNIT_SP, size.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setColorInt(R.id.widget_seconds, "setTextColor", color.day.toArgb(), color.night.toArgb())
+            setColor(R.id.widget_seconds, "setTextColor", color)
         } else {
-            setTextColor(R.id.widget_seconds, color.getColor(kit.context).toArgb())
+            setTextColor(R.id.widget_seconds, kit.context.getColor(color))
         }
     }
 

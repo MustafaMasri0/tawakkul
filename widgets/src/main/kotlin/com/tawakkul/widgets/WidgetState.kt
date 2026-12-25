@@ -99,14 +99,19 @@ private fun countdown(left: Duration, context: Context): Countdown {
 internal fun WidgetState.Ready.place(kit: WidgetKit): String =
     if (isTomorrow) kit.context.getString(R.string.widget_tomorrow) else city
 
-internal fun WidgetState.spoken(kind: WidgetKind, context: Context): String {
-    if (this !is WidgetState.Ready) return context.getString(R.string.widget_no_city)
-    val countdown = countdown as? Countdown.Minutes
-    val nextOne = context.spokenList(listOfNotNull(next.name, next.time, countdown?.text))
-    val spokenNext = context.getString(R.string.widget_spoken_next, nextOne)
-    if (kind == WidgetKind.NextPrayer) return spokenNext
+internal fun WidgetState.spoken(kind: WidgetKind, context: Context): String = when (this) {
+    WidgetState.NoCity -> context.getString(R.string.widget_no_city)
+    is WidgetState.Ready -> if (kind == WidgetKind.NextPrayer) spokenNext(context) else spokenDay(context)
+}
+
+private fun WidgetState.Ready.spokenNext(context: Context): String {
+    val left = (countdown as? Countdown.Minutes)?.text
+    return context.getString(R.string.widget_spoken_next, context.spokenList(listOfNotNull(next.name, next.time, left)))
+}
+
+private fun WidgetState.Ready.spokenDay(context: Context): String {
     val day = context.getString(R.string.widget_tomorrow).takeIf { isTomorrow }
-    return context.spokenList(listOfNotNull(spokenNext, day) + prayers.flatMap { listOf(it.name, it.time) })
+    return context.spokenList(listOfNotNull(spokenNext(context), day) + prayers.flatMap { listOf(it.name, it.time) })
 }
 
 private fun Context.spokenList(parts: List<String>): String =

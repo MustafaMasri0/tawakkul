@@ -1,6 +1,6 @@
 # Home screen widgets
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 6, stories 37–40)
 Blocked by: 01; 03 for the exact alarm permission
 
