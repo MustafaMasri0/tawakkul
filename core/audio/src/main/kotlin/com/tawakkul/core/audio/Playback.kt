@@ -59,8 +59,9 @@ data class RecitedPart(
     val basmala: Boolean = false,
     val words: List<TimedWords> = emptyList(),
 ) {
-    internal fun wordsAt(position: Long): WordRange? =
-        words.lastOrNull { it.start <= position }?.let { WordRange(verse, it.positions) }
+    internal fun wordsAt(position: Long): WordRange? = words.lastOrNull {
+        it.start <= position
+    }?.takeUnless { it.positions.isEmpty() }?.let { WordRange(verse, it.positions) }
 
     internal fun startOf(word: Int): Long = words.firstOrNull { word in it.positions }?.start ?: 0L
 }

@@ -27,9 +27,10 @@ RECITATIONS = {
     "Saood_ash-Shuraym_128kbps": 10,
     "Hani_Rifai_192kbps": 5,
 }
-SPLIT_IN_DATABASE = {(2, 181): 4, (8, 6): 5, (13, 37): 9}
+SPLIT_IN_DATABASE = {(2, 181): 3, (8, 6): 4, (13, 37): 8}
 JOINED_IN_DATABASE = {(37, 130): 4}
 SHORTEST_WORD = 60
+LONG_GAP = 1500
 LARGEST_GROUP = 3
 CLOSE = 250
 ENOUGH_CLOSE = 0.6
@@ -132,6 +133,8 @@ def with_every_word(rows, count):
         if place is None:
             return None
         a, b, start, end = rows[place]
+        if word > b and place + 1 < len(rows):
+            end = max(end, rows[place + 1][2])
         rows[place] = (min(a, word), max(b, word), start, end)
     return rows if all(b - a < LARGEST_GROUP for a, b, _, _ in rows) else None
 
@@ -195,20 +198,25 @@ def misplaced(folder, timed, lengths):
     return {verse for (_, verse, _, _), spoken in zip(doubtful, outside) if spoken > UNEXPLAINED}
 
 
-def encoded(rows):
+def encoded(rows, length):
     tokens = []
     before, reached = 0, 0
-    for a, b, start, _ in rows or []:
+    rows = rows or []
+    for index, (a, b, start, end) in enumerate(rows):
         at = start // 10
         words = "" if a == b == reached + 1 else f"@{a}" if a == b else f"@{a}-{b}"
         tokens.append(f"{at - before}{words}")
         before, reached = at, b
+        after = rows[index + 1][2] if index + 1 < len(rows) else length
+        if after - end > LONG_GAP:
+            tokens.append(f"{end // 10 - before}@")
+            before = end // 10
     return " ".join(tokens)
 
 
-def table(timed):
+def table(timed, lengths):
     return "".join(
-        "|".join(encoded(timed[surah, ayah]) for ayah in range(1, count + 1)) + "\n"
+        "|".join(encoded(timed[surah, ayah], lengths[surah, ayah]) for ayah in range(1, count + 1)) + "\n"
         for surah, count in enumerate(VERSES, 1)
     )
 
@@ -236,7 +244,7 @@ def time_words(folder, counts, cache):
     untimed = [f"{surah}:{ayah}" for (surah, ayah), rows in timed.items() if not rows]
     repeats = sum(steps_back(rows) for rows in timed.values() if rows)
     print(f"{folder}: {repeats} verses with repeated words, {len(untimed)} without word timings: {' '.join(untimed)}")
-    return table(timed)
+    return table(timed, lengths)
 
 
 def main():

@@ -14,6 +14,7 @@ import com.tawakkul.core.testing.FakeNetworkMonitor
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeRecitationDownloads
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +37,7 @@ import org.robolectric.shadows.ShadowSystemClock
 @Config(sdk = [35])
 class RecitedWordsTest {
     private val device = FakePlayer()
+    private var connection = CompletableDeferred(Unit)
     private val settings = FakeListeningSettingsRepository()
     private lateinit var controls: ListeningControls
     private lateinit var player: SessionRecitationPlayer
@@ -143,6 +145,23 @@ class RecitedWordsTest {
         assertEquals(VerseKey(112, 4), playback.passage.last)
     }
 
+    @Test
+    fun aWordTappedWhileThePlayerConnectsIsKept() = listening {
+        idle()
+        connection = CompletableDeferred()
+        player.play(VerseKey(112, 2), VerseKey(112, 4))
+        idle()
+
+        player.moveTo(VerseKey(112, 3), word = 2)
+        idle()
+        connection.complete(Unit)
+        idle()
+
+        assertEquals("112:3", device.currentMediaItem?.mediaId)
+        assertEquals(playback.part.words[1].start, device.currentPosition)
+        assertEquals(VerseKey(112, 2) to VerseKey(112, 4), playback.passage.run { first to last })
+    }
+
     private val playback: Playback get() = checkNotNull(player.playback.value)
 
     private fun play(from: VerseKey, to: VerseKey? = null) {
@@ -180,7 +199,10 @@ class RecitedWordsTest {
         controls = ListeningControls(settings, backgroundScope)
         player = SessionRecitationPlayer(
             object : PlayerConnection {
-                override suspend fun connect(onLost: () -> Unit): Player = VersePlayer(device)
+                override suspend fun connect(onLost: () -> Unit): Player {
+                    connection.await()
+                    return VersePlayer(device)
+                }
 
                 override fun release() = Unit
             },

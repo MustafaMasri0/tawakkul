@@ -35,9 +35,13 @@ internal fun timedWords(line: String): List<TimedWords> {
     var last = 0
     return line.split(' ').filter(String::isNotEmpty).map { entry ->
         val (wait, words) = entry.split('@').let { it.first() to it.getOrNull(1) }
-        val positions = words?.split('-')?.map(String::toInt)?.let { it.first()..it.last() } ?: (last + 1..last + 1)
+        val positions = when {
+            words == null -> last + 1..last + 1
+            words.isEmpty() -> IntRange.EMPTY
+            else -> words.split('-').map(String::toInt).let { it.first()..it.last() }
+        }
         start += wait.toLong() * MILLIS_PER_UNIT
-        last = positions.last
+        if (!positions.isEmpty()) last = positions.last
         TimedWords(positions, start)
     }
 }

@@ -50,6 +50,7 @@ internal class RecitationCompanion(
 ) {
     private val onScreen = MutableStateFlow(false)
     private var starting: Job? = null
+    private var moving: Job? = null
 
     private val words: Flow<WordRange?> = settings.wordHighlight.distinctUntilChanged()
         .flatMapLatest { shown -> if (shown) player.words else flowOf(null) }
@@ -87,6 +88,7 @@ internal class RecitationCompanion(
     fun play(from: VerseKey, to: VerseKey? = null) {
         val before = player.playback.value?.passage
         starting?.cancel()
+        moving?.cancel()
         starting = scope.launch {
             player.play(from, to)
             player.playback.first { it != null && it.passage !== before && it.starts(from) }
@@ -96,7 +98,8 @@ internal class RecitationCompanion(
 
     fun moveTo(verse: VerseKey, word: Int) {
         starting?.cancel()
-        starting = scope.launch {
+        moving?.cancel()
+        moving = scope.launch {
             player.moveTo(verse, word)
             player.playback.first { it?.verse == verse && !it.part.basmala }
             if (onScreen.value) follow.start() else follow.leaveAt(verse)
@@ -112,7 +115,10 @@ internal class RecitationCompanion(
 
     fun follow() = follow.start()
 
-    fun stopFollowing() = follow.stop()
+    fun stopFollowing() {
+        moving?.cancel()
+        follow.stop()
+    }
 
     suspend fun onShown(pages: IntRange) {
         val left = follow.leftAt

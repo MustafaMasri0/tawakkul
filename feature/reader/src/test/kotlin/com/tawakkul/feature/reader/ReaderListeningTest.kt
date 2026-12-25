@@ -294,6 +294,18 @@ class ReaderListeningTest {
     }
 
     @Test
+    fun turningThePageForgetsATappedWordThatWasNeverRecited() = runTest {
+        val viewModel = reading(VerseKey(2, 3), playsAtOnce = false)
+        player.play(VerseKey(2, 3))
+        viewModel.onTapWord(VerseKey(2, 7), 2)
+        viewModel.onPageSettled(10)
+
+        player.reach(VerseKey(2, 7))
+
+        assertEquals(10, ready(viewModel).page)
+    }
+
+    @Test
     fun wordsAreOnlyTappableWhileReciting() = runTest {
         val viewModel = reading(VerseKey(2, 3))
         assertFalse(ready(viewModel).canTapWords)
@@ -307,6 +319,8 @@ class ReaderListeningTest {
 
     private class WaitingPlayer(player: RecitationPlayer) : RecitationPlayer by player {
         override fun play(from: VerseKey, to: VerseKey?, again: Boolean) = Unit
+
+        override fun moveTo(verse: VerseKey, word: Int) = Unit
     }
 
     private fun TestScope.reading(position: VerseKey, playsAtOnce: Boolean = true): ReaderViewModel {

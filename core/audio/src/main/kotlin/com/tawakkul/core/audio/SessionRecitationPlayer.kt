@@ -131,11 +131,15 @@ internal class SessionRecitationPlayer @Inject constructor(
         passages.passage(from, to, reciter.filterNotNull().first())
 
     override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
-        starting?.cancel()
-        starting = scope.launch { start(from, to, again) }
+        restart { start(from, to, again) }
     }
 
-    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean, word: Int? = null) {
+    private fun restart(start: suspend () -> Unit) {
+        starting?.cancel()
+        starting = scope.launch { start() }
+    }
+
+    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean, target: RecitedWord? = null) {
         val passage = passages.passage(from, to, reciter.filterNotNull().first())
         if (!mayPlay(passage)) return
         val items = passages.mediaItems(passage)
@@ -145,8 +149,8 @@ internal class SessionRecitationPlayer @Inject constructor(
         }
         sleepTimer.clearIfOverdue()
         conductor.adopt(controls.options.first())
-        val step = RecitedStep(if (word == null) 0 else passage.indexOf(from))
-        val position = word?.let(passage.parts[step.index]::startOf) ?: 0L
+        val step = RecitedStep(target?.let { passage.indexOf(it.verse) } ?: 0)
+        val position = target?.let { passage.parts[step.index].startOf(it.word) } ?: 0L
         conductor.announce(passage, step)
         val player = connected()
         if (reciter.value == passage.recitation) {
@@ -155,7 +159,7 @@ internal class SessionRecitationPlayer @Inject constructor(
             player.play()
         } else {
             finish()
-            start(from, to, again = true, word)
+            start(from, to, again = true, target)
         }
     }
 
@@ -207,11 +211,15 @@ internal class SessionRecitationPlayer @Inject constructor(
     override fun moveTo(verse: VerseKey, word: Int) {
         val passage = current.value?.passage
         val index = passage?.indexOf(verse) ?: -1
-        if (passage != null && index >= 0) {
-            conductor.moveTo(passage.parts[index].startOf(word)) { RecitedStep(index, rangeRound = it.rangeRound) }
-        } else {
-            starting?.cancel()
-            starting = scope.launch { start(verse, to = null, again = false, word) }
+        val target = RecitedWord(verse, word)
+        when {
+            passage == null || index < 0 -> restart { start(verse, to = null, again = false, target) }
+
+            player == null -> restart { start(passage.first, passage.last, again = true, target) }
+
+            else -> conductor.moveTo(passage.parts[index].startOf(word)) {
+                RecitedStep(index, rangeRound = it.rangeRound)
+            }
         }
     }
 
@@ -293,6 +301,8 @@ internal class SessionRecitationPlayer @Inject constructor(
         )
     }
 }
+
+private data class RecitedWord(val verse: VerseKey, val word: Int)
 
 private data class Moment(val playback: Playback, val elapsed: Long) {
     val position: Long get() = (elapsed - playback.passage.startOf(playback.index)).coerceAtLeast(0L)
