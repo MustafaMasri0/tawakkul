@@ -12,6 +12,8 @@ interface RecitationPlayer {
 
     val words: Flow<WordRange?>
 
+    val abandonedRequests: Flow<Unit>
+
     suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage
 
     fun play(from: VerseKey, to: VerseKey? = null, again: Boolean = false)

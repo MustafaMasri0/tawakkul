@@ -33,6 +33,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +92,8 @@ class ReaderViewModel @AssistedInject constructor(
             companion.recitation,
             ::Chrome,
         )
+
+    val abandonedPlays: Flow<Unit> = player.abandonedRequests
 
     val uiState: StateFlow<ReaderUiState> = combine(reading, loaded.pages, loaded.translations, chrome) {
             reading,

@@ -11,6 +11,7 @@ import com.tawakkul.core.audio.TimedWords
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.WordRange
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,8 @@ class FakeRecitationPlayer(
     override val words = MutableStateFlow<WordRange?>(null)
 
     val movedTo = mutableListOf<Pair<VerseKey, Int>>()
+
+    override val abandonedRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
         playbackOf(from, to.ayah, recitation = recitation()).passage

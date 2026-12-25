@@ -1,5 +1,6 @@
 package com.tawakkul.feature.player
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.espresso.Espresso
 import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationProgress
@@ -21,6 +23,8 @@ import com.tawakkul.core.audio.Repeats
 import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.audio.download.OfflineOffer
 import com.tawakkul.core.audio.download.SurahDownload
+import com.tawakkul.core.designsystem.component.LocalPanelBar
+import com.tawakkul.core.designsystem.component.PanelBar
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.Revelation
@@ -96,6 +100,39 @@ class PlayerScreenTest {
             ),
             done,
         )
+    }
+
+    @Test
+    @Config(qualifiers = PANEL)
+    fun thePanelShowsTheControlsWithoutThePage() {
+        showInPanel()
+
+        listOf("Previous verse", "Pause", "Next verse", "Close the panel")
+            .forEach { compose.onNodeWithContentDescription(it).performClick() }
+        compose.onNodeWithText("Change reciter").performClick()
+
+        compose.onNodeWithContentDescription("Read along in the reader").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        assertEquals(listOf("previous", "toggle", "next", "close panel", "change reciter"), done)
+    }
+
+    @Test
+    @Config(qualifiers = PANEL)
+    fun theOptionsReplaceTheControlsInThePanelAndBackReturns() {
+        showInPanel()
+
+        compose.onNodeWithText("Sleep timer").performClick()
+        compose.onNodeWithText("Repeat and timing").assertExists()
+        compose.onNodeWithText("45 min").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+
+        compose.onNodeWithText("Repeat").performClick()
+        compose.onNodeWithText("Repeat and timing").assertExists()
+        Espresso.pressBack()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+
+        assertEquals(listOf("sleep FortyFiveMinutes"), done)
     }
 
     @Test
@@ -207,6 +244,15 @@ class PlayerScreenTest {
         assertEquals("0:05", formatTime(5_900))
         assertEquals("12:40", formatTime(760_000))
         assertEquals("2:00:09", formatTime(7_209_000))
+    }
+
+    private fun showInPanel() = compose.setContent {
+        val bar = PanelBar(showsBack = false, onClose = { done += "close panel" })
+        CompositionLocalProvider(LocalPanelBar provides bar) { PlayerScreen(state(), actions, listening) }
+    }
+
+    private companion object {
+        const val PANEL = "w360dp-h700dp-xxhdpi"
     }
 
     private fun show(state: PlayerUiState) = compose.setContent { PlayerScreen(state, actions, listening) }

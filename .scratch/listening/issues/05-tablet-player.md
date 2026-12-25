@@ -1,6 +1,6 @@
 # Player on tablets
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 5, stories 50–51)
 Blocked by: 01; include 02 and 03's controls once they are in
 

@@ -37,6 +37,8 @@ internal sealed interface ReaderScroller {
 
     fun shows(spot: RecitedSpot): Boolean
 
+    suspend fun awaitRoomFor(covered: Int) = Unit
+
     suspend fun follow(spot: RecitedSpot)
 }
 

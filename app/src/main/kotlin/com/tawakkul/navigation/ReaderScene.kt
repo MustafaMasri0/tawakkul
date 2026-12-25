@@ -52,7 +52,7 @@ internal data class ReaderScene(
             if (layout == WindowLayout.SidePanel) {
                 PanelBeside(panel.readerContent ?: opened) { reader.Content() }
             } else {
-                PanelBelow(opened, onClose = panel::close) { reader.Content() }
+                PanelBelow(opened, onClose = panel::close, onHeight = { panel.sheetHeight = it }) { reader.Content() }
             }
         }
     }

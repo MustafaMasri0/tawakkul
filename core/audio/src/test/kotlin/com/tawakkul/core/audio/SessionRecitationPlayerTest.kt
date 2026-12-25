@@ -20,6 +20,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -342,6 +343,29 @@ class SessionRecitationPlayerTest {
         player.play(VerseKey(2, 255))
         idle()
         assertTrue(gate.asking.first())
+    }
+
+    @Test
+    fun aRefusedOrPausedRequestIsAbandoned() = listening {
+        val abandoned = mutableListOf<Unit>()
+        backgroundScope.launch { player.abandonedRequests.toList(abandoned) }
+        play(VerseKey(2, 255))
+        player.pause()
+        idle()
+        assertEquals(0, abandoned.size)
+
+        network.connection.value = Connection.MobileData
+        player.resume()
+        idle()
+        gate.waitForWifi()
+        idle()
+        assertEquals(1, abandoned.size)
+
+        player.resume()
+        idle()
+        player.pause()
+        idle()
+        assertEquals(2, abandoned.size)
     }
 
     @Test

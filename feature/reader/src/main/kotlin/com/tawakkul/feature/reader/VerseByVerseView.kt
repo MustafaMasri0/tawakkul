@@ -87,6 +87,8 @@ internal class VerseScroller(val listState: LazyListState, val verses: VerseInde
 
     override fun shows(spot: RecitedSpot) = listState.shows(verses.indexOf(spot.verse.key)) { 0..it }
 
+    override suspend fun awaitRoomFor(covered: Int) = listState.awaitRoomFor(covered)
+
     override suspend fun follow(spot: RecitedSpot) =
         listState.bringIntoView(verses.indexOf(spot.verse.key)) { height -> 0..height }
 
