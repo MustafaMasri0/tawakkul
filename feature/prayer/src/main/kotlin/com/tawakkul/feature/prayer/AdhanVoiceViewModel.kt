@@ -30,11 +30,12 @@ class AdhanVoiceViewModel @AssistedInject constructor(
 ) : ViewModel() {
     val uiState: StateFlow<AdhanVoiceUiState> = combine(
         settings.settings,
-        sampler.playing,
+        sampler.sample,
         downloads.saved,
+        downloads.failed,
         network.connection,
-    ) { settings, playing, saved, connection ->
-        val sample = Sample(playing, saved, isOnline = connection != Connection.Offline)
+    ) { settings, adhan, saved, failed, connection ->
+        val sample = Sample(adhan, saved, isOnline = connection != Connection.Offline)
         AdhanVoiceUiState.Ready(
             prayer = prayer,
             voices = Muezzin.entries.map {
@@ -44,8 +45,8 @@ class AdhanVoiceViewModel @AssistedInject constructor(
                     bytes = recording.bytes,
                     isChosen = it == settings.muezzin(prayer),
                     isSaved = recording in saved,
-                    isSampling = recording == playing,
-                    canSample = sample.canPlay(recording),
+                    downloadFailed = recording in failed,
+                    sample = sample.of(recording),
                 )
             },
             volume = settings.volume,
@@ -62,7 +63,7 @@ class AdhanVoiceViewModel @AssistedInject constructor(
 
     fun onToggleSample(muezzin: Muezzin) {
         val recording = AdhanRecording.of(muezzin, prayer)
-        if (sampler.playing.value == recording) sampler.stop() else sampler.play(recording)
+        if (sampler.sample.value.playing == recording) sampler.stop() else sampler.play(recording)
     }
 
     fun onVolumeChange(volume: Float) {
@@ -91,6 +92,6 @@ data class VoiceRow(
     val bytes: Long,
     val isChosen: Boolean = false,
     val isSaved: Boolean = false,
-    val isSampling: Boolean = false,
-    val canSample: Boolean = true,
+    val downloadFailed: Boolean = false,
+    val sample: SampleState = SampleState(),
 )

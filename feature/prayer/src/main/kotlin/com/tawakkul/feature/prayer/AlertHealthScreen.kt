@@ -186,7 +186,11 @@ private fun HealthReport.notes() = listOfNotNull(
     ).takeIf { isQuietNow },
     Note(
         icon = DesignR.drawable.designsystem_ic_download,
-        text = Line(R.string.prayer_health_voice, R.string.prayer_health_voice_detail),
+        text = if (voiceFailed) {
+            Line(R.string.prayer_health_voice_failed, R.string.prayer_health_voice_failed_detail)
+        } else {
+            Line(R.string.prayer_health_voice, R.string.prayer_health_voice_detail)
+        },
     ).takeIf { waitsForTheVoice },
 )
 

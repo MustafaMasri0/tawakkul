@@ -1,6 +1,7 @@
 package com.tawakkul.feature.prayer
 
 import com.tawakkul.core.alarms.adhan.AdhanRecording
+import com.tawakkul.core.alarms.adhan.AdhanSample
 import com.tawakkul.core.audio.Connection
 import com.tawakkul.core.model.Muezzin
 import com.tawakkul.core.model.Prayer
@@ -44,22 +45,34 @@ class AdhanVoiceViewModelTest {
 
         val (alafasy, aliMulla) = viewModel(Prayer.Isha).ready.voices
 
-        assertEquals(true to true, alafasy.isSaved to alafasy.canSample)
-        assertEquals(false to false, aliMulla.isSaved to aliMulla.canSample)
+        assertEquals(true to true, alafasy.isSaved to alafasy.sample.isEnabled)
+        assertEquals(false to false, aliMulla.isSaved to aliMulla.sample.isEnabled)
+    }
+
+    @Test
+    fun aFailureStaysWithItsVoice() = runTest(main.dispatcher) {
+        downloads.failed.value = setOf(AdhanRecording.AliMulla)
+        val viewModel = viewModel(Prayer.Isha)
+
+        sampler.sample.value = AdhanSample(failed = AdhanRecording.AliMulla)
+
+        val (alafasy, aliMulla) = viewModel.ready.voices
+        assertEquals(false to false, alafasy.downloadFailed to alafasy.sample.hasFailed)
+        assertEquals(true to true, aliMulla.downloadFailed to aliMulla.sample.hasFailed)
     }
 
     @Test
     fun theVolumeIsHeardInTheSampleAndKept() = runTest(main.dispatcher) {
         val viewModel = viewModel(Prayer.Isha)
         viewModel.onToggleSample(Muezzin.AliMulla)
-        assertEquals(AdhanRecording.AliMulla, sampler.playing.value)
+        assertEquals(AdhanRecording.AliMulla, sampler.sample.value.playing)
 
         viewModel.onVolumeChange(0.4f)
         assertEquals(0.4f, sampler.volume)
         assertEquals(0.4f, viewModel.ready.volume)
 
         viewModel.onHidden()
-        assertNull(sampler.playing.value)
+        assertNull(sampler.sample.value.playing)
     }
 
     private val AdhanVoiceViewModel.ready get() = uiState.value as AdhanVoiceUiState.Ready

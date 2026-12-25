@@ -38,7 +38,7 @@ annotation class AudioScope
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class RemoteAudio
+annotation class RemoteAudio
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

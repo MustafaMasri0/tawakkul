@@ -2,13 +2,17 @@ package com.tawakkul.core.alarms.adhan
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.tawakkul.core.audio.MobileDataGate
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.di.AudioScope
+import com.tawakkul.core.audio.di.RemoteAudio
 import com.tawakkul.core.data.AlertSettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -19,10 +23,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class AdhanSample(
+    val playing: AdhanRecording? = null,
+    val isLoading: Boolean = false,
+    val failed: AdhanRecording? = null,
+)
+
 interface AdhanSampler {
-    val playing: StateFlow<AdhanRecording?>
+    val sample: StateFlow<AdhanSample>
 
     fun play(recording: AdhanRecording)
 
@@ -32,20 +43,23 @@ interface AdhanSampler {
 }
 
 @Singleton
+@OptIn(UnstableApi::class)
+@Suppress("LongParameterList")
 internal class TakbirSampler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val files: AdhanFiles,
     private val settings: AlertSettingsRepository,
     private val recitations: RecitationPlayer,
     private val gate: MobileDataGate,
+    @RemoteAudio private val remote: DataSource.Factory,
     @AudioScope private val scope: CoroutineScope,
 ) : AdhanSampler {
-    private val sampled = MutableStateFlow<AdhanRecording?>(null)
+    private val sampled = MutableStateFlow(AdhanSample())
     private var player: ExoPlayer? = null
     private var starting: Job? = null
     private var interrupted = false
 
-    override val playing: StateFlow<AdhanRecording?> = sampled.asStateFlow()
+    override val sample: StateFlow<AdhanSample> = sampled.asStateFlow()
 
     override fun play(recording: AdhanRecording) {
         starting?.cancel()
@@ -58,12 +72,7 @@ internal class TakbirSampler @Inject constructor(
                 recitations.pause()
             }
             release()
-            sampled.value = recording
-            val source = saved?.let(Uri::fromFile) ?: recording.address.toUri()
-            player = adhanPlayer(context, C.USAGE_MEDIA, source, listOf(recording.takbir), volume).apply {
-                setHandleAudioBecomingNoisy(true)
-                addListener(StopAtTheEnd())
-            }
+            start(recording, saved?.let { listOf(Uri.fromFile(it)) } ?: recording.addresses.map(String::toUri), volume)
         }
     }
 
@@ -78,17 +87,45 @@ internal class TakbirSampler @Inject constructor(
         player?.volume = volume
     }
 
+    private fun start(recording: AdhanRecording, sources: List<Uri>, volume: Float) {
+        release()
+        sampled.value = AdhanSample(playing = recording, isLoading = sources.first().scheme != "file")
+        player = adhanPlayer(
+            context = context,
+            usage = C.USAGE_MEDIA,
+            source = sources.first(),
+            parts = listOf(recording.takbir),
+            loudness = volume,
+            remote = remote,
+        ).apply {
+            setHandleAudioBecomingNoisy(true)
+            addListener(SampleListener(recording, sources.drop(1)))
+        }
+    }
+
     private fun release() {
-        sampled.value = null
+        sampled.value = AdhanSample()
         player?.release()
         player = null
     }
 
-    private inner class StopAtTheEnd : Player.Listener {
+    private inner class SampleListener(private val recording: AdhanRecording, private val otherSources: List<Uri>) :
+        Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (!player.playWhenReady) interrupted = false
-            val finished = player.playbackState == Player.STATE_ENDED || player.playerError != null
-            if (finished || !player.playWhenReady) stop()
+            when {
+                player.playerError != null && otherSources.isNotEmpty() ->
+                    start(recording, otherSources, player.volume)
+
+                player.playerError != null -> {
+                    stop()
+                    sampled.value = AdhanSample(failed = recording)
+                }
+
+                player.playbackState == Player.STATE_ENDED || !player.playWhenReady -> stop()
+
+                else -> sampled.update { it.copy(isLoading = player.playbackState == Player.STATE_BUFFERING) }
+            }
         }
     }
 }

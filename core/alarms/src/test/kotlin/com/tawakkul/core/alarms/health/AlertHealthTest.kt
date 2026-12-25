@@ -91,8 +91,14 @@ class AlertHealthTest {
         val report = health.report.first()
 
         assertTrue(report.waitsForTheVoice)
+        assertFalse(report.voiceFailed)
         assertTrue(report.isQuietNow)
         assertEquals(emptyList<AlertProblem>(), report.problems)
+
+        downloads.failed.value = setOf(AdhanRecording.AlafasyFajr)
+        assertFalse(health.report.first().voiceFailed)
+        downloads.failed.value = setOf(AdhanRecording.Alafasy)
+        assertTrue(health.report.first().voiceFailed)
     }
 
     @Test

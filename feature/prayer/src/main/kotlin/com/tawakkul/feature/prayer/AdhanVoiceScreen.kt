@@ -69,7 +69,9 @@ internal fun AdhanVoiceScreen(
                 Voices(state.voices, onChoose, onToggleSample)
                 val isFajr = state.prayer == Prayer.Fajr
                 Note(if (isFajr) R.string.prayer_voice_fajr_note else R.string.prayer_voice_note)
-                if (state.voices.none { it.isChosen && it.isSaved }) Note(R.string.prayer_voice_waiting)
+                state.voices.firstOrNull { it.isChosen && !it.isSaved }?.let {
+                    Note(if (it.downloadFailed) R.string.prayer_voice_failed else R.string.prayer_voice_waiting)
+                }
                 SectionTitle(R.string.prayer_voice_volume)
                 VolumeSlider(state.volume, onVolumeChange)
             }
@@ -94,15 +96,16 @@ private fun Voices(voices: List<VoiceRow>, onChoose: (Muezzin) -> Unit, onToggle
                 ),
                 leadingContent = { VoiceCircle(voice.isChosen) },
                 trailingContent = {
-                    SampleButton(voice.muezzin, voice.isSampling, voice.canSample, { onToggleSample(voice.muezzin) })
+                    SampleButton(voice.muezzin, voice.sample, { onToggleSample(voice.muezzin) })
                 },
                 supportingContent = {
-                    Text(
-                        if (voice.isSaved) {
+                    VoiceDetail(
+                        text = if (voice.isSaved) {
                             stringResource(R.string.prayer_voice_downloaded)
                         } else {
                             localizedSize(voice.bytes)
                         },
+                        sampleFailed = voice.sample.hasFailed,
                     )
                 },
             ) { Text(stringResource(voice.muezzin.label)) }

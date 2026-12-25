@@ -16,11 +16,11 @@ import kotlinx.coroutines.ensureActive
 
 @OptIn(UnstableApi::class)
 class AudioFetcher @Inject internal constructor(@RemoteAudio private val audio: DataSource.Factory) {
-    suspend fun fetch(address: String, file: File): Long {
+    suspend fun fetch(address: String, file: File, expected: Long? = null): Long {
         val source = audio.createDataSource()
         val part = File("${file.path}.part")
         try {
-            val length = source.open(DataSpec(address.toUri()))
+            val length = source.open(address, expected)
             val copied = part.outputStream().use { source.copyTo(it) }
             if (copied == 0L || (length != C.LENGTH_UNSET.toLong() && copied != length)) {
                 throw IOException("$address is cut off")
@@ -31,6 +31,14 @@ class AudioFetcher @Inject internal constructor(@RemoteAudio private val audio: 
             source.close()
             part.delete()
         }
+    }
+
+    private fun DataSource.open(address: String, expected: Long?): Long {
+        val length = open(DataSpec(address.toUri()))
+        if (expected != null && length != C.LENGTH_UNSET.toLong() && length != expected) {
+            throw IOException("$address is a different file")
+        }
+        return length
     }
 
     private suspend fun DataSource.copyTo(output: OutputStream): Long {
