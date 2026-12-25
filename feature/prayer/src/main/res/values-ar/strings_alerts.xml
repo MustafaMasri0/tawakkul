@@ -16,6 +16,8 @@
     <string name="prayer_alerts_fajr_voice">أذان الفجر</string>
     <string name="prayer_alerts_play_sample">تشغيل مقطع بصوت %1$s</string>
     <string name="prayer_alerts_stop_sample">إيقاف المقطع</string>
+    <string name="prayer_alerts_loading_sample">جارٍ التحميل</string>
+    <string name="prayer_alerts_sample_failed">تعذّر تشغيل المقطع. حاول مجددًا أو استخدم اتصالًا آخر.</string>
     <string name="prayer_alerts_on_silent">التشغيل في الوضع الصامت</string>
     <string name="prayer_alerts_on_silent_detail">وكذلك مع الاهتزاز و«عدم الإزعاج»</string>
     <string name="prayer_alerts_reminder">تذكير قبل الوقت</string>
@@ -31,6 +33,7 @@
     <string name="prayer_voice_note">للظهر والعصر والمغرب والعشاء. وللفجر أذانه الخاص.</string>
     <string name="prayer_voice_fajr_note">للفجر فقط، وفيه «الصلاة خير من النوم».</string>
     <string name="prayer_voice_waiting">إلى أن يكتمل التنزيل، تسمع صوت الإشعارات المعتاد في هاتفك.</string>
+    <string name="prayer_voice_failed">تعذّر التنزيل، وسنعيد المحاولة لاحقًا. حتى ذلك الحين تسمع صوت الإشعارات المعتاد في هاتفك.</string>
     <string name="prayer_voice_volume">مستوى صوت الأذان</string>
     <string name="prayer_voice_volume_state">%1$s٪</string>
 </resources>

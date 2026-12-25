@@ -14,7 +14,7 @@ import javax.inject.Inject
 sealed interface Tick {
     val at: Instant
 
-    data class Exact(override val at: Instant) : Tick
+    data class Exact(override val at: Instant, val turn: Instant) : Tick
 
     data class Late(override val at: Instant) : Tick
 }
@@ -28,21 +28,25 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
 
     override fun set(tick: Tick?) {
         val exact = pending(TickReceiver.ACTION_TICK)
-        val fallback = pending(TickReceiver.ACTION_LATE_TICK)
+        val late = pending(TickReceiver.ACTION_LATE_TICK)
+        val idle = pending(TickReceiver.ACTION_IDLE_TICK)
         when (tick) {
             null -> {
                 manager.cancel(exact)
-                manager.cancel(fallback)
+                manager.cancel(late)
+                manager.cancel(idle)
             }
 
             is Tick.Exact -> {
                 setExact(tick.at, exact)
-                setSoonAfter(tick.at + PermissionLossCheck, fallback)
+                manager.cancel(late)
+                setThroughBatterySaver(minOf(tick.turn, tick.at + MissedTicksCheck), idle)
             }
 
             is Tick.Late -> {
                 manager.cancel(exact)
-                setSoonAfter(tick.at, fallback)
+                setSoonAfter(tick.at, late)
+                setThroughBatterySaver(tick.at, idle)
             }
         }
     }
@@ -60,11 +64,14 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
     private fun setSoonAfter(at: Instant, tick: PendingIntent) =
         manager.setWindow(AlarmManager.RTC, at.toEpochMilli(), Window.toMillis(), tick)
 
+    private fun setThroughBatterySaver(at: Instant, tick: PendingIntent) =
+        manager.setAndAllowWhileIdle(AlarmManager.RTC, at.toEpochMilli(), tick)
+
     private fun pending(action: String): PendingIntent =
         PendingIntent.getBroadcast(context, 0, TickReceiver.intent(context, action), PendingIntent.FLAG_IMMUTABLE)
 
     private companion object {
         val Window: Duration = Duration.ofMinutes(10)
-        val PermissionLossCheck: Duration = Duration.ofMinutes(15)
+        val MissedTicksCheck: Duration = Duration.ofMinutes(15)
     }
 }

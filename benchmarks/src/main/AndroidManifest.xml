@@ -3,4 +3,6 @@
     <queries>
         <package android:name="com.tawakkul.tawakkul" />
     </queries>
+
+    <application android:supportsRtl="true" />
 </manifest>

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -112,6 +113,25 @@ class PrayerAlertsScreenTest {
         compose.onNode(hasStateDescription("80%")).performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
         compose.onNode(hasStateDescription("30%")).assertExists()
         assertEquals(listOf(0.3f), volumes)
+    }
+
+    @Test
+    fun aSampleSaysWhenItIsLoadingAndWhenItCannotPlay() {
+        var sample by mutableStateOf(SampleState(isPlaying = true, isLoading = true))
+        compose.setContent {
+            TawakkulTheme(ReadingMode.Light) {
+                PrayerAlertsScreen(
+                    PrayerAlertsUiState.Ready(Prayer.Maghrib, times, PrayerAlerts(PrayerSound.Adhan), sample = sample),
+                    PrayerAlertsActions(),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Stop the sample").assert(hasStateDescription("Loading"))
+
+        sample = SampleState(hasFailed = true)
+
+        compose.onNodeWithText("The sample couldn't play", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Play a sample", substring = true).assertExists()
     }
 
     private fun show(shown: AlertTimes = times) = compose.setContent {

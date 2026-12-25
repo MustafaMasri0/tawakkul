@@ -10,4 +10,6 @@
     <dimen name="prayer_check_gap">4dp</dimen>
     <dimen name="prayer_gap">8dp</dimen>
     <dimen name="prayer_stepper_value">64dp</dimen>
+    <dimen name="prayer_loading">24dp</dimen>
+    <dimen name="prayer_loading_stroke">3dp</dimen>
 </resources>

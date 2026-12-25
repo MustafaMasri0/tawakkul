@@ -2,6 +2,7 @@ package com.tawakkul.feature.hub
 
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
@@ -19,11 +22,13 @@ import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSettings
@@ -57,6 +62,19 @@ class HubScreenTest {
         show(HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05", iqama = true))
 
         compose.onNodeWithContentDescription("Maghrib, Next, adhan 17:10, iqama 17:20").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun timesStayOnOneLineAtTheLargestText() {
+        ShadowSettings.set24HourTimeFormat(false)
+        RuntimeEnvironment.setFontScale(2f)
+        show(HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05", iqama = true))
+
+        listOf("Fajr", "Dhuhr", "Asr", "Isha").forEach {
+            val height = compose.onNodeWithContentDescription("$it, ", substring = true).getBoundsInRoot().height
+            assertTrue("$it is $height high", height < 72.dp)
+        }
     }
 
     @Test

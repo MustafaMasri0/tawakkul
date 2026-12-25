@@ -59,6 +59,7 @@ dependencies {
     implementation(projects.feature.reader)
     implementation(projects.feature.reciters)
     implementation(projects.feature.settings)
+    implementation(projects.widgets)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)

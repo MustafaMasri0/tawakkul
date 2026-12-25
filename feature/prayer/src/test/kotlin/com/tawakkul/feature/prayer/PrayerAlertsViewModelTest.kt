@@ -98,25 +98,25 @@ class PrayerAlertsViewModelTest {
         val viewModel = viewModel(Prayer.Fajr)
 
         viewModel.onToggleSample()
-        assertEquals(AdhanRecording.AliMullaFajr, sampler.playing.value)
-        assertTrue(viewModel.ready.isSampling)
+        assertEquals(AdhanRecording.AliMullaFajr, sampler.sample.value.playing)
+        assertTrue(viewModel.ready.sample.isPlaying)
 
         viewModel.onToggleSample()
-        assertNull(sampler.playing.value)
+        assertNull(sampler.sample.value.playing)
 
         viewModel.onToggleSample()
         viewModel.onHidden()
-        assertNull(sampler.playing.value)
+        assertNull(sampler.sample.value.playing)
     }
 
     @Test
     fun offlineOnlyADownloadedVoiceCanBeHeard() = runTest(main.dispatcher) {
         network.connection.value = Connection.Offline
         val viewModel = viewModel(Prayer.Isha)
-        assertFalse(viewModel.ready.canSample)
+        assertFalse(viewModel.ready.sample.isEnabled)
 
         downloads.saved.value = setOf(AdhanRecording.Alafasy)
-        assertTrue(viewModel.ready.canSample)
+        assertTrue(viewModel.ready.sample.isEnabled)
     }
 
     @Test

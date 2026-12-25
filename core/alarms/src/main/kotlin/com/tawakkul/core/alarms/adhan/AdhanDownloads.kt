@@ -23,10 +23,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 interface AdhanDownloads {
     val saved: Flow<Set<AdhanRecording>>
+
+    val failed: Flow<Set<AdhanRecording>>
 
     fun isSaved(recording: AdhanRecording): Boolean
 
@@ -40,11 +45,11 @@ internal class AdhanFiles @Inject constructor(@ApplicationContext private val co
 }
 
 internal fun interface AdhanFetcher {
-    suspend fun fetch(address: String, file: File): Long
+    suspend fun fetch(address: String, file: File, bytes: Long): Long
 }
 
 internal class RemoteAdhanFetcher @Inject constructor(private val audio: AudioFetcher) : AdhanFetcher {
-    override suspend fun fetch(address: String, file: File): Long = audio.fetch(address, file)
+    override suspend fun fetch(address: String, file: File, bytes: Long): Long = audio.fetch(address, file, bytes)
 }
 
 @Singleton
@@ -58,9 +63,14 @@ internal class StoredAdhanDownloads @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : AdhanDownloads {
     private val changes = MutableStateFlow(0)
+    private val failedFiles = MutableStateFlow(emptySet<String>())
+    private val running = Mutex()
 
     override val saved: Flow<Set<AdhanRecording>> =
         changes.map { AdhanRecording.entries.filterTo(mutableSetOf(), ::isSaved).toSet() }.flowOn(io)
+
+    override val failed: Flow<Set<AdhanRecording>> =
+        failedFiles.map { names -> AdhanRecording.entries.filterTo(mutableSetOf()) { it.fileName in names } }
 
     override fun isSaved(recording: AdhanRecording): Boolean = files.savedCopyOf(recording) != null
 
@@ -74,34 +84,41 @@ internal class StoredAdhanDownloads @Inject constructor(
             missing to (!onMobileData && connection != Connection.Unlimited)
         }.distinctUntilChanged().collect { (missing, needsWifi) ->
             if (missing.isNotEmpty()) {
-                scheduler.schedule(needsWifi, restart = needsWifi != scheduledForWifi)
+                scheduler.schedule(needsWifi, restart = needsWifi != scheduledForWifi || failedFiles.value.isNotEmpty())
                 scheduledForWifi = needsWifi
             }
         }
     }
 
     suspend fun run(): Boolean = withContext(io) {
-        try {
+        running.withLock {
+            val tried = mutableSetOf<String>()
             while (true) {
-                val recording = settings.settings.first().missing().firstOrNull() ?: break
-                save(recording)
-                changes.value++
+                val recording = settings.settings.first().missing().firstOrNull { it.fileName !in tried } ?: break
+                tried += recording.fileName
+                if (recording.addresses.any { save(recording, it) }) {
+                    failedFiles.update { it - recording.fileName }
+                    changes.update { it + 1 }
+                } else {
+                    failedFiles.update { it + recording.fileName }
+                }
             }
-            true
-        } catch (error: IOException) {
-            Log.w(TAG, "The adhan will be downloaded later", error)
-            false
+            tried.none { it in failedFiles.value }
         }
     }
 
-    private suspend fun save(recording: AdhanRecording) {
+    private suspend fun save(recording: AdhanRecording, address: String): Boolean {
         val file = files.file(recording)
         val whole = File("${file.path}.download")
         file.parentFile?.mkdirs()
-        try {
-            val bytes = fetcher.fetch(recording.address, whole)
-            if (bytes != recording.bytes) throw IOException("${recording.address} is a different file")
+        return try {
+            val bytes = fetcher.fetch(address, whole, recording.bytes)
+            if (bytes != recording.bytes) throw IOException("$address is a different file")
             if (!whole.renameTo(file)) throw IOException("$file could not be saved")
+            true
+        } catch (error: IOException) {
+            Log.w(TAG, "No adhan from $address", error)
+            false
         } finally {
             whole.delete()
         }

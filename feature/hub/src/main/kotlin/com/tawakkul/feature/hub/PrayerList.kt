@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.FittedText
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.Prayer
@@ -169,7 +170,7 @@ private fun TimeRow(
     alerts: RowAlerts? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val time = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_NUMBERS)
+    val time = MaterialTheme.typography.bodyLarge
     val emphasis = if (isNext) time.copy(fontWeight = FontWeight.Medium) else time
     Surface(
         color = if (isNext) colors.primaryContainer else Color.Transparent,
@@ -205,7 +206,8 @@ private fun TimeRow(
 
 @Composable
 private fun EndText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    Text(text = text, style = style, textAlign = TextAlign.End, modifier = modifier)
+    val gap = dimensionResource(R.dimen.hub_column_gap)
+    FittedText(text, style, modifier.padding(start = gap), style.color, TextAlign.End)
 }
 
 @Composable
@@ -213,4 +215,3 @@ private fun PrayerTimes.Ready.clock(time: Instant): String = clockTime(time.atZo
 
 private const val NAME_WEIGHT = 1.2f
 private const val HALF_TURN = 180f
-private const val TABULAR_NUMBERS = "tnum"

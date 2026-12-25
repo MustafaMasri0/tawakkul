@@ -74,8 +74,32 @@ class PrayerAlertsScreenshotTest(private val language: String, private val mode:
             state = AdhanVoiceUiState.Ready(
                 prayer = Prayer.Maghrib,
                 voices = listOf(
-                    VoiceRow(Muezzin.Alafasy, 1_995_676, isSaved = true, isSampling = true),
+                    VoiceRow(Muezzin.Alafasy, 1_995_676, isSaved = true, sample = SampleState(isPlaying = true)),
                     VoiceRow(Muezzin.AliMulla, 18_103_748, isChosen = true),
+                ),
+                volume = 0.8f,
+            ),
+            onBack = {},
+            onChoose = {},
+            onToggleSample = {},
+            onVolumeChange = {},
+        )
+    }
+
+    @Test
+    fun troubledVoices() = capture("troubled_voices") {
+        AdhanVoiceScreen(
+            state = AdhanVoiceUiState.Ready(
+                prayer = Prayer.Maghrib,
+                voices = listOf(
+                    VoiceRow(
+                        Muezzin.Alafasy,
+                        1_995_676,
+                        isChosen = true,
+                        downloadFailed = true,
+                        sample = SampleState(hasFailed = true),
+                    ),
+                    VoiceRow(Muezzin.AliMulla, 18_103_748),
                 ),
                 volume = 0.8f,
             ),

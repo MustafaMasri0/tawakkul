@@ -27,9 +27,12 @@ data class HealthReport(
     val city: City? = null,
     val problems: List<AlertProblem> = emptyList(),
     val waitsForTheVoice: Boolean = false,
+    val voiceFailed: Boolean = false,
     val isQuietNow: Boolean = false,
     val phone: PhoneState = PhoneState(),
 )
+
+private data class Voices(val saved: Set<AdhanRecording>, val failed: Set<AdhanRecording>)
 
 @Singleton
 @Suppress("LongParameterList")
@@ -49,11 +52,12 @@ class AlertHealth @Inject constructor(
         settings.settings,
         places.place,
         sink.exactAllowed,
-        downloads.saved,
+        combine(downloads.saved, downloads.failed, ::Voices),
         looks,
-    ) { settings, place, exactAllowed, saved, _ ->
+    ) { settings, place, exactAllowed, voices, _ ->
         val phone = checks.check(settings)
         val sharesTheClock = place == null || phoneZone.sharesTheClockWith(place, clock.instant())
+        val missing = settings.audible().map { AdhanRecording.of(settings.muezzin(it), it) } - voices.saved
         HealthReport(
             isOn = settings.isOn,
             isAudible = settings.isAudible,
@@ -66,7 +70,8 @@ class AlertHealth @Inject constructor(
                 AlertProblem.Clock.takeUnless { sharesTheClock },
                 AlertProblem.AlarmVolume.takeIf { settings.isAudible && phone.alarmVolumeIsOff },
             ),
-            waitsForTheVoice = settings.audible().any { AdhanRecording.of(settings.muezzin(it), it) !in saved },
+            waitsForTheVoice = missing.isNotEmpty(),
+            voiceFailed = missing.any { it in voices.failed },
             isQuietNow = ringer.isQuiet && settings.audible().any { !settings.alerts(it).playsOnSilent },
             phone = phone,
         )

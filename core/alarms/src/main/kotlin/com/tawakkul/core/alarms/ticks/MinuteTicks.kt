@@ -53,9 +53,16 @@ class MinuteTicks @Inject constructor(
     private data class Plan(val watching: List<MinuteWatcher>, val timetable: Timetable?, val everyMinute: Boolean) {
         fun nextTick(now: Instant): Tick? = when {
             watching.isEmpty() || timetable == null -> null
-            everyMinute -> Tick.Exact(now.truncatedTo(ChronoUnit.MINUTES).plus(1, ChronoUnit.MINUTES))
-            else -> Tick.Late(minOf(timetable.at(now).next.time, timetable.midnightAfter(now)))
+
+            everyMinute -> Tick.Exact(
+                now.truncatedTo(ChronoUnit.MINUTES).plus(1, ChronoUnit.MINUTES),
+                timetable.turnAfter(now),
+            )
+
+            else -> Tick.Late(timetable.turnAfter(now))
         }
+
+        private fun Timetable.turnAfter(now: Instant): Instant = minOf(at(now).next.time, midnightAfter(now))
 
         private fun Timetable.midnightAfter(now: Instant): Instant =
             now.atZone(place.zone).toLocalDate().plusDays(1).atStartOfDay(place.zone).toInstant()

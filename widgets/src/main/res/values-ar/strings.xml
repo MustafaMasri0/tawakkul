@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_name">الصلاة التالية</string>
+    <string name="widget_next_description">الصلاة التالية ووقتها والوقت المتبقي لها.</string>
+    <string name="widget_today_name">صلوات اليوم</string>
+    <string name="widget_today_description">الصلوات الخمس مع تمييز الصلاة التالية.</string>
+    <string name="widget_in">بعد %1$s</string>
+    <string name="widget_tomorrow">غدًا</string>
+    <string name="widget_sunrise">الشروق</string>
+    <string name="widget_adhan">الأذان</string>
+    <string name="widget_iqama">الإقامة</string>
+    <string name="widget_iqama_at">الإقامة %1$s</string>
+    <string name="widget_no_iqama">–</string>
+    <string name="widget_no_city">تحديد المدينة</string>
+    <string name="widget_no_city_reason">لعرض مواقيت الصلاة</string>
+    <string name="widget_spoken_next">الصلاة التالية: %1$s</string>
+    <string name="widget_spoken_pair">%1$s، %2$s</string>
+    <string name="widget_sample_city">عمّان</string>
+    <string name="widget_sample_date">١١ رجب</string>
+    <string name="widget_sample_countdown">بعد ١\u00A0س ٣٠\u00A0د</string>
+    <string name="widget_sample_fajr">٠٦:٠٤</string>
+    <string name="widget_sample_dhuhr">١٢:٣٤</string>
+    <string name="widget_sample_asr">١٥:١٧</string>
+    <string name="widget_sample_maghrib">١٧:٣٥</string>
+    <string name="widget_sample_isha">١٨:٥٨</string>
+</resources>

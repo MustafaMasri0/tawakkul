@@ -225,8 +225,8 @@ private fun VoiceItem(
         onClick = onOpen,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = itemColors(),
-        supportingContent = { Text(stringResource(state.muezzin.label)) },
-        trailingContent = { SampleButton(state.muezzin, state.isSampling, state.canSample, onToggleSample) },
+        supportingContent = { VoiceDetail(stringResource(state.muezzin.label), state.sample.hasFailed) },
+        trailingContent = { SampleButton(state.muezzin, state.sample, onToggleSample) },
     ) { Text(stringResource(voiceTitle(state.prayer))) }
 }
 

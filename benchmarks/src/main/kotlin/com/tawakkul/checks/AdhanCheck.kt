@@ -61,8 +61,22 @@ class AdhanCheck : PrayerCheck() {
         assertFalse("It rang on Do Not Disturb", isRinging())
     }
 
+    @Test
+    fun theNotificationStaysWhenTheAdhanEnds() {
+        waitForTheAdhan()
+        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+
+        assertTrue("It never ended", device.wait({ !isRinging() }, LONGEST_ADHAN_MILLIS) == true)
+
+        assertTrue("Its notification is gone", shell("cmd notification list").contains(PACKAGE))
+    }
+
     private fun waitForTheAdhan() = setTheClock(nextAdhan.minusSeconds(SECONDS_BEFORE))
 
     private fun isRinging() = shell("dumpsys audio").lineSequence()
         .any { "USAGE_ALARM" in it && "state:started" in it }
+
+    private companion object {
+        const val LONGEST_ADHAN_MILLIS = 360_000L
+    }
 }

@@ -16,6 +16,8 @@
     <string name="prayer_alerts_fajr_voice">Fajr adhan</string>
     <string name="prayer_alerts_play_sample">Play a sample of %1$s</string>
     <string name="prayer_alerts_stop_sample">Stop the sample</string>
+    <string name="prayer_alerts_loading_sample">Loading</string>
+    <string name="prayer_alerts_sample_failed">The sample couldn\'t play. Try again, or use another connection.</string>
     <string name="prayer_alerts_on_silent">Play on silent</string>
     <string name="prayer_alerts_on_silent_detail">Also on vibrate and Do Not Disturb</string>
     <string name="prayer_alerts_reminder">Reminder before</string>
@@ -31,6 +33,7 @@
     <string name="prayer_voice_note">For Dhuhr, Asr, Maghrib and Isha. Fajr has its own adhan.</string>
     <string name="prayer_voice_fajr_note">For Fajr only, with “prayer is better than sleep”.</string>
     <string name="prayer_voice_waiting">Until it\'s downloaded, you\'ll hear the phone\'s own notification sound.</string>
+    <string name="prayer_voice_failed">It couldn\'t be downloaded. We\'ll try again later. Until then, you\'ll hear the phone\'s own notification sound.</string>
     <string name="prayer_voice_volume">Adhan volume</string>
     <string name="prayer_voice_volume_state">%1$s%%</string>
 </resources>

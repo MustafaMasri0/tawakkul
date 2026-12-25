@@ -35,6 +35,8 @@
     <string name="prayer_health_quiet_detail">يصمت الأذان أيضًا، إلا في الصلوات المضبوطة على الأذان مع الوضع الصامت.</string>
     <string name="prayer_health_voice">الأذان بانتظار التنزيل</string>
     <string name="prayer_health_voice_detail">يُنزَّل عبر Wi-Fi، وحتى ذلك الحين تسمع نغمة الهاتف.</string>
+    <string name="prayer_health_voice_failed">تعذّر تنزيل الأذان</string>
+    <string name="prayer_health_voice_failed_detail">سنعيد المحاولة لاحقًا، وحتى ذلك الحين تسمع نغمة الهاتف.</string>
     <string name="prayer_health_advice">إن بقيت التنبيهات تتأخر</string>
     <string name="prayer_health_names_differ">قد تختلف الأسماء قليلًا من هاتف إلى آخر.</string>
     <string name="prayer_health_samsung">في هواتف سامسونج</string>

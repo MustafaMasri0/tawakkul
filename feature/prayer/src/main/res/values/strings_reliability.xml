@@ -35,6 +35,8 @@
     <string name="prayer_health_quiet_detail">The adhan stays quiet too, except for prayers set to play on silent.</string>
     <string name="prayer_health_voice">The adhan is waiting to download</string>
     <string name="prayer_health_voice_detail">Your phone\'s own sound plays until then. It downloads on Wi-Fi.</string>
+    <string name="prayer_health_voice_failed">The adhan couldn\'t be downloaded</string>
+    <string name="prayer_health_voice_failed_detail">We\'ll try again later. Until then, your phone\'s own sound plays.</string>
     <string name="prayer_health_advice">If alerts still come late</string>
     <string name="prayer_health_names_differ">Names can differ a little between phones.</string>
     <string name="prayer_health_samsung">On Samsung phones</string>

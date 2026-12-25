@@ -23,6 +23,7 @@ class MinuteTicksTest {
     private val sink = FakeAlarmSink()
     private val alarm = FakeTickAlarm()
     private val clock = SettableClock(riyadhAt("2026-12-26T16:00:20"))
+    private val maghrib = riyadhAt("2026-12-26T17:12")
     private val countdown = Watcher()
     private val widget = Watcher()
 
@@ -31,7 +32,7 @@ class MinuteTicksTest {
         assertNull(alarm.tick)
 
         widget.isWatching.value = true
-        assertEquals(Tick.Exact(riyadhAt("2026-12-26T16:01")), alarm.tick)
+        assertEquals(Tick.Exact(riyadhAt("2026-12-26T16:01"), maghrib), alarm.tick)
         assertEquals(listOf(0, 1), listOf(countdown.minutes, widget.minutes))
 
         widget.isWatching.value = false
@@ -48,14 +49,14 @@ class MinuteTicksTest {
         ticks.tick()
 
         assertEquals(before.first + 1 to before.second + 1, countdown.minutes to widget.minutes)
-        assertEquals(Tick.Exact(riyadhAt("2026-12-26T16:02")), alarm.tick)
+        assertEquals(Tick.Exact(riyadhAt("2026-12-26T16:02"), maghrib), alarm.tick)
     }
 
     @Test
     fun withoutExactAlarmsItTicksAtTheNextPrayerAndAtMidnight() = test { ticks ->
         widget.isWatching.value = true
         sink.exactAllowed.value = false
-        assertEquals(Tick.Late(riyadhAt("2026-12-26T17:12")), alarm.tick)
+        assertEquals(Tick.Late(maghrib), alarm.tick)
 
         clock.now = riyadhAt("2026-12-26T22:00")
         ticks.tick()

@@ -76,6 +76,7 @@ class TickReceiver : BroadcastReceiver() {
     internal companion object {
         const val ACTION_TICK = "com.tawakkul.tick"
         const val ACTION_LATE_TICK = "com.tawakkul.late_tick"
+        const val ACTION_IDLE_TICK = "com.tawakkul.idle_tick"
 
         fun intent(context: Context, action: String): Intent =
             Intent(context, TickReceiver::class.java).setAction(action)

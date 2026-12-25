@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,19 +16,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 35])
+@Config(sdk = [26, 28, 30, 35])
 class SystemTickAlarmTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val manager = shadowOf(checkNotNull(app.getSystemService<AlarmManager>()))
     private val alarm = SystemTickAlarm(app)
     private val minute = Instant.parse("2026-12-26T13:01:00Z")
+    private val prayer = minute + Duration.ofHours(4)
 
     @Test
-    fun aMinuteNeverWakesThePhoneAndHasALaterCheck() {
+    fun aMinuteNeverWakesThePhoneAndIsCheckedLater() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
 
-        alarm.set(Tick.Exact(minute))
-        alarm.set(Tick.Exact(minute))
+        alarm.set(Tick.Exact(minute, prayer))
+        alarm.set(Tick.Exact(minute, prayer))
 
         val check = minute + Duration.ofMinutes(15)
         assertEquals(listOf(minute, check).map { it.toEpochMilli() }, times())
@@ -37,10 +39,10 @@ class SystemTickAlarmTest {
     @Test
     fun aLateTickReplacesTheMinuteAndNothingIsLeftAfterwards() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        alarm.set(Tick.Exact(minute))
+        alarm.set(Tick.Exact(minute, prayer))
 
-        alarm.set(Tick.Late(minute + Duration.ofHours(1)))
-        assertEquals(listOf((minute + Duration.ofHours(1)).toEpochMilli()), times())
+        alarm.set(Tick.Late(prayer))
+        assertEquals(setOf(prayer.toEpochMilli()), times().toSet())
 
         alarm.set(null)
         assertEquals(emptyList<Long>(), times())
@@ -50,10 +52,27 @@ class SystemTickAlarmTest {
     fun aLateTickHasAShortWindow() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
 
-        alarm.set(Tick.Late(minute + Duration.ofHours(4)))
+        alarm.set(Tick.Late(prayer))
 
-        assertEquals(Duration.ofMinutes(10).toMillis(), manager.scheduledAlarms.single().windowLengthMs)
+        val window = manager.scheduledAlarms.single { !it.isAllowWhileIdle }.windowLengthMs
+        assertEquals(Duration.ofMinutes(10).toMillis(), window)
     }
+
+    @Test
+    fun aPrayerComesInOnBatterySaver() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val soon = minute + Duration.ofMinutes(5)
+
+        alarm.set(Tick.Exact(minute, soon))
+        assertTrue(soon.toEpochMilli() in timesThroughBatterySaver())
+
+        alarm.set(Tick.Late(prayer))
+        assertEquals(listOf(prayer.toEpochMilli()), timesThroughBatterySaver())
+    }
+
+    private fun timesThroughBatterySaver() = manager.scheduledAlarms.filter {
+        it.isAllowWhileIdle
+    }.map { it.triggerAtMs }
 
     private fun times() = manager.scheduledAlarms.map { it.triggerAtMs }.sorted()
 }

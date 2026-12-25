@@ -41,7 +41,7 @@ class StoredAdhanDownloadsTest {
     private val listening = FakeListeningSettingsRepository()
     private val network = FakeNetworkMonitor()
     private var sizeOf: (String) -> Long = { address ->
-        AdhanRecording.entries.first { it.address == address }.bytes
+        AdhanRecording.entries.first { address in it.addresses }.bytes
     }
 
     @Test
@@ -86,6 +86,47 @@ class StoredAdhanDownloadsTest {
     }
 
     @Test
+    fun aBlockedSiteIsReplacedByTheOther() = runTest(UnconfinedTestDispatcher()) {
+        val rightSize = sizeOf
+        sizeOf = { if ("islamweb" in it) throw IOException("blocked") else rightSize(it) }
+        val downloads = downloads()
+
+        assertTrue(downloads.run())
+
+        assertEquals(setOf(AdhanRecording.Alafasy, AdhanRecording.AlafasyFajr), downloads.saved.first())
+        assertEquals(emptySet<AdhanRecording>(), downloads.failed.first())
+    }
+
+    @Test
+    fun oneVoiceFailingDoesNotHoldBackTheOther() = runTest(UnconfinedTestDispatcher()) {
+        settings.settings.value = everyAdhan.copy(fajrMuezzin = Muezzin.AliMulla)
+        val rightSize = sizeOf
+        sizeOf = { if ("FajrAzan" in it) throw IOException("down") else rightSize(it) }
+        val downloads = downloads()
+
+        assertFalse(downloads.run())
+        assertEquals(setOf(AdhanRecording.Alafasy), downloads.saved.first())
+        assertTrue(AdhanRecording.AliMullaFajr in downloads.failed.first())
+
+        sizeOf = rightSize
+        assertTrue(downloads.run())
+        assertEquals(emptySet<AdhanRecording>(), downloads.failed.first())
+    }
+
+    @Test
+    fun anotherVoiceDoesNotWaitForTheFailedOne() = runTest(UnconfinedTestDispatcher()) {
+        val downloads = downloads()
+        backgroundScope.launch { downloads.keepReady() }
+        sizeOf = { throw IOException("down") }
+        downloads.run()
+
+        settings.settings.value = everyAdhan.copy(muezzin = Muezzin.AliMulla)
+
+        assertEquals(Schedule(needsWifi = false, restart = true), schedules.last())
+        assertEquals(2, schedules.size)
+    }
+
+    @Test
     fun onlyMissingVoicesAskForADownload() = runTest(UnconfinedTestDispatcher()) {
         settings.settings.value = AlertSettings(prayers = mapOf(Prayer.Asr to PrayerAlerts(PrayerSound.Silent)))
         val downloads = downloads()
@@ -123,7 +164,7 @@ class StoredAdhanDownloadsTest {
 
     private fun TestScope.downloads() = StoredAdhanDownloads(
         files = AdhanFiles(context),
-        fetcher = { address, file ->
+        fetcher = { address, file, _ ->
             asked += address
             file.writeText("adhan")
             sizeOf(address)

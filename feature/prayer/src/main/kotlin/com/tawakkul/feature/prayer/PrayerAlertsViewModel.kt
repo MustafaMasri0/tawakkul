@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.adhan.AdhanDownloads
 import com.tawakkul.core.alarms.adhan.AdhanRecording
+import com.tawakkul.core.alarms.adhan.AdhanSample
 import com.tawakkul.core.alarms.adhan.AdhanSampler
 import com.tawakkul.core.audio.Connection
 import com.tawakkul.core.audio.NetworkMonitor
@@ -47,8 +48,8 @@ class PrayerAlertsViewModel @AssistedInject constructor(
     private val clock: Clock,
 ) : ViewModel() {
     private val sample: Flow<Sample> =
-        combine(sampler.playing, downloads.saved, network.connection) { playing, saved, connection ->
-            Sample(playing, saved, isOnline = connection != Connection.Offline)
+        combine(sampler.sample, downloads.saved, network.connection) { adhan, saved, connection ->
+            Sample(adhan, saved, isOnline = connection != Connection.Offline)
         }
 
     val uiState: StateFlow<PrayerAlertsUiState> = combine(
@@ -64,8 +65,7 @@ class PrayerAlertsViewModel @AssistedInject constructor(
             times = times,
             alerts = alerts,
             muezzin = muezzin,
-            isSampling = sample.playing == AdhanRecording.of(muezzin, prayer),
-            canSample = sample.canPlay(AdhanRecording.of(muezzin, prayer)),
+            sample = sample.of(AdhanRecording.of(muezzin, prayer)),
             mayBeLate = alerts.isOn && !exactAllowed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PrayerAlertsUiState.Loading(prayer))
@@ -92,7 +92,7 @@ class PrayerAlertsViewModel @AssistedInject constructor(
     fun onToggleSample() {
         viewModelScope.launch {
             val recording = AdhanRecording.of(settings.settings.first().muezzin(prayer), prayer)
-            if (sampler.playing.value == recording) sampler.stop() else sampler.play(recording)
+            if (sampler.sample.value.playing == recording) sampler.stop() else sampler.play(recording)
         }
     }
 
@@ -108,8 +108,13 @@ class PrayerAlertsViewModel @AssistedInject constructor(
     }
 }
 
-internal data class Sample(val playing: AdhanRecording?, val saved: Set<AdhanRecording>, val isOnline: Boolean) {
-    fun canPlay(recording: AdhanRecording) = isOnline || recording in saved || recording == playing
+internal data class Sample(val adhan: AdhanSample, val saved: Set<AdhanRecording>, val isOnline: Boolean) {
+    fun of(recording: AdhanRecording) = SampleState(
+        isPlaying = recording == adhan.playing,
+        isLoading = recording == adhan.playing && adhan.isLoading,
+        hasFailed = recording == adhan.failed,
+        isEnabled = isOnline || recording in saved || recording == adhan.playing,
+    )
 }
 
 private fun Timetable.timesOf(prayer: Prayer, now: Instant): AlertTimes {
@@ -125,6 +130,13 @@ private fun Timetable.timesOf(prayer: Prayer, now: Instant): AlertTimes {
     )
 }
 
+data class SampleState(
+    val isPlaying: Boolean = false,
+    val isLoading: Boolean = false,
+    val hasFailed: Boolean = false,
+    val isEnabled: Boolean = true,
+)
+
 sealed interface PrayerAlertsUiState {
     val prayer: Prayer
 
@@ -135,8 +147,7 @@ sealed interface PrayerAlertsUiState {
         val times: AlertTimes,
         val alerts: PrayerAlerts,
         val muezzin: Muezzin = Muezzin.Alafasy,
-        val isSampling: Boolean = false,
-        val canSample: Boolean = true,
+        val sample: SampleState = SampleState(),
         val mayBeLate: Boolean = false,
     ) : PrayerAlertsUiState
 }
