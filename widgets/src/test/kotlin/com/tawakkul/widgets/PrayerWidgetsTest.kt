@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Size
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
@@ -187,19 +188,25 @@ class PrayerWidgetsTest {
         val arabicApp = object : ContextWrapper(app) {
             override fun getResources() = app.createConfigurationContext(halfArabic).resources
         }
-        val today = place(WidgetKind.Today)
-        val others = listOf(
-            place(WidgetKind.Today, height = 300),
-            place(WidgetKind.NextPrayer),
-            place(WidgetKind.NextPrayer, height = 90, width = 360),
+        val sizes = listOf(
+            WidgetKind.Today to Size(360, 200),
+            WidgetKind.Today to Size(360, 300),
+            WidgetKind.Today to Size(250, 200),
+            WidgetKind.NextPrayer to Size(172, 200),
+            WidgetKind.NextPrayer to Size(360, 90),
         )
+        val ids = sizes.map { (kind, size) -> place(kind, size.height, size.width) }
 
         PrayerWidgets(arabicApp, timetables, sink, clock, BatterySaver(app)).onMinute()
 
-        (others + today).forEach { id ->
+        ids.zip(sizes).forEach { (id, widget) ->
+            layOut(id, widget.second)
             assertEquals(emptyList<View>(), views(id).filter { it.layoutDirection != View.LAYOUT_DIRECTION_RTL })
+            val drawnFromTheLeft = views(id).filterIsInstance<TextView>()
+                .filter { it.text.isNotBlank() && it.width - it.layout.getLineRight(0) > 2 }
+            assertEquals("$widget", emptyList<CharSequence>(), drawnFromTheLeft.map { it.text })
         }
-        assertEquals(listOf("العشاء", "المغرب", "العصر", "الظهر", "الفجر"), prayersFromTheLeft(today))
+        assertEquals(listOf("العشاء", "المغرب", "العصر", "الظهر", "الفجر"), prayersFromTheLeft(ids.first()))
     }
 
     @Test
@@ -216,10 +223,16 @@ class PrayerWidgetsTest {
         )
     }
 
+    private fun layOut(id: Int, size: Size) {
+        val density = app.resources.displayMetrics.density.toInt()
+        val (width, height) = size.width * density to size.height * density
+        val widget = shadowOf(manager).getViewFor(id)
+        widget.measure(exactly(width), exactly(height))
+        widget.layout(0, 0, width, height)
+    }
+
     private fun prayersFromTheLeft(id: Int): List<String> {
         val widget = shadowOf(manager).getViewFor(id) as ViewGroup
-        widget.measure(exactly(WIDTH), exactly(HEIGHT))
-        widget.layout(0, 0, WIDTH, HEIGHT)
         return listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").sortedBy { name ->
             val label = views(id).filterIsInstance<TextView>().first { it.text.toString() == name }
             Rect().also { widget.offsetDescendantRectToMyCoords(label, it) }.left
@@ -253,9 +266,4 @@ class PrayerWidgetsTest {
 
     private fun View.withChildren(): List<View> = listOf(this) +
         if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).withChildren() } else emptyList()
-
-    private companion object {
-        const val WIDTH = 720
-        const val HEIGHT = 400
-    }
 }

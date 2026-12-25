@@ -17,6 +17,7 @@ import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -69,14 +70,18 @@ private fun Backdrop(@DrawableRes shape: Int, color: ColorProvider, modifier: Gl
 }
 
 @Composable
-internal fun WidgetText(
+internal fun WidgetText(text: String, size: TextUnit, color: ColorProvider, weight: FontWeight = FontWeight.Medium) {
+    Text(text, style = TextStyle(color = color, fontSize = size, fontWeight = weight), maxLines = 1)
+}
+
+@Composable
+internal fun RowScope.FillingText(
     text: String,
     size: TextUnit,
     color: ColorProvider,
-    modifier: GlanceModifier = GlanceModifier,
     weight: FontWeight = FontWeight.Medium,
 ) {
-    Text(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = weight), maxLines = 1)
+    Box(GlanceModifier.defaultWeight()) { WidgetText(text, size, color, weight) }
 }
 
 @Composable

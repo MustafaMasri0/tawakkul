@@ -122,6 +122,7 @@ class WidgetCheck : AppCheck() {
         moveToTheEndOfTheMinute()
 
         assertTrue("From the left: ${prayersFromTheLeft()}", waitUntil { prayersFromTheLeft() == Prayers.reversed() })
+        assertEquals("The city is not at the right edge", 1f, rightEdgeOf("الرياض"), EDGE)
     }
 
     private fun placeTheWidget() {
@@ -144,18 +145,26 @@ class WidgetCheck : AppCheck() {
     }
 
     private fun prayersFromTheLeft(): List<String> {
-        val prayers = mutableMapOf<String, Int>()
+        val edges = rightEdges()
+        return Prayers.filter { it in edges }.sortedBy { edges[it] }
+    }
+
+    private fun rightEdgeOf(text: String) = checkNotNull(rightEdges()[text]) { "Not shown: $text. ${texts()}" }
+
+    private fun rightEdges(): Map<String, Float> {
+        val edges = mutableMapOf<String, Float>()
         instrumentation.runOnMainSync {
             val density = context.resources.displayMetrics.density
             val width = (WIDTH * density).toInt()
             val height = (HEIGHT * density).toInt()
             widget.measure(exactly(width), exactly(height))
             widget.layout(0, 0, width, height)
-            widget.withChildren().filterIsInstance<TextView>().filter { it.text.toString() in Prayers }.forEach {
-                prayers[it.text.toString()] = Rect().also { edges -> widget.offsetDescendantRectToMyCoords(it, edges) }.left
+            widget.withChildren().filterIsInstance<TextView>().filter { it.text.isNotBlank() }.forEach { label ->
+                val left = Rect().also { widget.offsetDescendantRectToMyCoords(label, it) }.left
+                edges[label.text.toString()] = (left + label.layout.getLineRight(0)) / width
             }
         }
-        return prayers.keys.sortedBy { prayers[it] }
+        return edges
     }
 
     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
@@ -208,6 +217,7 @@ class WidgetCheck : AppCheck() {
         const val SOON = 5_000L
         const val WIDTH = 360f
         const val HEIGHT = 200f
+        const val EDGE = 0.1f
         val Prayers = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
         val Riyadh: ZoneId = ZoneId.of("Asia/Riyadh")
     }

@@ -128,11 +128,10 @@ private fun ListRow(
     val column = kit.dp(R.dimen.widget_list_time)
     val columns = listOfNotNull(texts.adhan, texts.iqama)
     Row(modifier.padding(horizontal = side), verticalAlignment = Alignment.CenterVertically) {
-        WidgetText(
+        FillingText(
             text = texts.name,
             size = kit.fit(Line(texts.name, look.size), width - side * 2 - column * columns.size),
             color = look.color,
-            modifier = GlanceModifier.defaultWeight(),
             weight = look.weight,
         )
         columns.forEach { text ->

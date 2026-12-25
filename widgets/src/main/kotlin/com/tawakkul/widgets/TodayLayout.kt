@@ -61,11 +61,10 @@ private fun NarrowArcade(state: WidgetState.Ready, size: DpSize, kit: WidgetKit)
             val color = kit.color(R.color.widget_on_surface_variant)
             val half = (size.width - side * 4) / 2
             val place = state.place(kit)
-            WidgetText(
+            FillingText(
                 text = place,
                 size = kit.fit(Line(place, R.dimen.widget_text_label), half),
                 color = color,
-                modifier = GlanceModifier.defaultWeight(),
             )
             CountdownText(
                 countdown = state.countdown,
@@ -138,11 +137,10 @@ private fun Header(state: WidgetState.Ready, width: Dp, kit: WidgetKit) {
     val half = (width - side * 2) / 2
     val place = state.place(kit)
     Row(GlanceModifier.fillMaxWidth().height(kit.dp(R.dimen.widget_header_height)).padding(horizontal = side)) {
-        WidgetText(
+        FillingText(
             text = place,
             size = kit.fit(Line(place, R.dimen.widget_text_label), half),
             color = kit.color(R.color.widget_on_surface),
-            modifier = GlanceModifier.defaultWeight(),
         )
         WidgetText(
             text = state.hijriDate,
