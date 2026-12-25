@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -52,6 +53,8 @@ internal class SessionRecitationPlayer @Inject constructor(
     private var starting: Job? = null
     private var returning: Job? = null
     private var resting = false
+
+    override val abandonedRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override val playback: StateFlow<Playback?> = current
         .flatMapLatest {
@@ -119,13 +122,17 @@ internal class SessionRecitationPlayer @Inject constructor(
         passages.passage(from, to, reciter.filterNotNull().first())
 
     override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
-        starting?.cancel()
-        starting = scope.launch { start(from, to, again) }
+        request { start(from, to, again) }
     }
 
-    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean) {
+    private fun request(start: suspend () -> Boolean) {
+        starting?.cancel()
+        starting = scope.launch { if (!start()) abandonedRequests.tryEmit(Unit) }
+    }
+
+    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean): Boolean {
         val passage = passages.passage(from, to, reciter.filterNotNull().first())
-        if (!mayPlay(passage)) return
+        if (!mayPlay(passage)) return false
         val items = passages.mediaItems(passage)
         if (!again) {
             controls.forgetRepeats()
@@ -135,10 +142,11 @@ internal class SessionRecitationPlayer @Inject constructor(
         conductor.adopt(controls.options.first())
         conductor.announce(passage)
         val player = connected()
-        if (reciter.value == passage.recitation) {
+        return if (reciter.value == passage.recitation) {
             conductor.begin(player, passage, items, PlaybackStatus.Buffering)
             player.prepare()
             player.play()
+            true
         } else {
             finish()
             start(from, to, again = true)
@@ -163,18 +171,19 @@ internal class SessionRecitationPlayer @Inject constructor(
     }
 
     override fun pause() {
+        if (starting?.isActive == true) abandonedRequests.tryEmit(Unit)
         starting?.cancel()
         returning?.cancel()
         player?.pause() ?: finish()
     }
 
     override fun resume() {
-        starting?.cancel()
-        starting = scope.launch {
-            val passage = current.value?.passage ?: return@launch
-            if (!mayPlay(passage)) return@launch
+        request {
+            val passage = current.value?.passage ?: return@request false
+            if (!mayPlay(passage)) return@request false
             sleepTimer.clearIfOverdue()
             player?.keepPlaying()
+            true
         }
     }
 

@@ -29,7 +29,9 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.PlayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
+import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.navigation.SidePanel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -49,6 +51,8 @@ class TabletReaderTest {
     val compose = createComposeRule()
 
     private var shown: ReaderUiState.Ready? by mutableStateOf(null)
+    private val abandoned = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val opened = mutableListOf<String>()
 
     @Test
     fun picksTheLayoutFromTheWindow() {
@@ -302,18 +306,7 @@ class TabletReaderTest {
 
     @Test
     fun playOpensThePlayerOnceTheRecitationIsOnThePage() {
-        val opened = mutableListOf<String>()
-        shown = realReaderState(42)
-        compose.setContent {
-            shown?.let { state ->
-                val listening = ListeningActions().openingPlayer(state) { opened += "player" }
-                ReaderScreen(state, ReaderActions(listening = listening))
-            }
-        }
-        val recite = { status: PlaybackStatus ->
-            shown = shown?.reciting(VerseKey(2, 253), status)
-            compose.waitForIdle()
-        }
+        showOpeningPlayer()
 
         compose.onNodeWithContentDescription("Play").performClick()
         compose.waitForIdle()
@@ -332,6 +325,58 @@ class TabletReaderTest {
         assertEquals(listOf("player", "player"), opened)
     }
 
+    @Test
+    fun anAbandonedPlayDoesNotOpenThePlayerLater() {
+        showOpeningPlayer()
+        recite(PlaybackStatus.Paused)
+
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.waitForIdle()
+        abandoned.tryEmit(Unit)
+        recite(PlaybackStatus.Playing)
+
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_TABLET)
+    fun theKeyboardKeepsTheFlowingViewFollowing() = keepsFollowing(ReadingView.Flowing, SHEET, SHEET + KEYBOARD)
+
+    @Test
+    @Config(qualifiers = SMALL_TABLET)
+    fun theKeyboardKeepsVerseByVerseFollowing() = keepsFollowing(ReadingView.VerseByVerse, SHEET, SHEET + KEYBOARD)
+
+    @Test
+    @Config(qualifiers = "w800dp-h640dp-mdpi")
+    fun aSheetAsTallAsTheWindowKeepsFollowing() = keepsFollowing(ReadingView.VerseByVerse, SHORT_WINDOW)
+
+    private fun keepsFollowing(view: ReadingView, vararg heights: Int) {
+        val left = mutableListOf<VerseKey>()
+        val panel = SidePanel(mutableListOf(ReaderRoute(), SearchRoute()))
+        val state = realReaderState(42, ReadingSettings(view = view)).reciting(VerseKey(2, 256))
+        show(state, ReaderActions(onVerseSettled = left::add), panel)
+        heights.forEach {
+            panel.sheetHeight = it
+            compose.waitForIdle()
+        }
+        assertEquals(emptyList<VerseKey>(), left)
+    }
+
+    private fun showOpeningPlayer() {
+        shown = realReaderState(42)
+        compose.setContent {
+            shown?.let { state ->
+                val listening = ListeningActions().openingPlayer(state, abandoned) { opened += "player" }
+                ReaderScreen(state, ReaderActions(listening = listening))
+            }
+        }
+    }
+
+    private fun recite(status: PlaybackStatus) {
+        shown = shown?.reciting(VerseKey(2, 253), status)
+        compose.waitForIdle()
+    }
+
     private fun show(state: ReaderUiState.Ready, actions: ReaderActions = ReaderActions(), panel: SidePanel? = null) {
         compose.setContent { ReaderScreen(state = state, actions = actions, panel = panel) }
         compose.waitForIdle()
@@ -346,9 +391,12 @@ class TabletReaderTest {
     private val SemanticsNode.centreX get() = boundsInRoot.center.x
 
     private companion object {
+        const val SMALL_TABLET = "w600dp-h960dp-port-mdpi"
         const val WIDTH = 1280
         const val PANEL = 384
         const val PORTRAIT_HEIGHT = 1280
         const val SHEET = 648
+        const val KEYBOARD = 300
+        const val SHORT_WINDOW = 640
     }
 }

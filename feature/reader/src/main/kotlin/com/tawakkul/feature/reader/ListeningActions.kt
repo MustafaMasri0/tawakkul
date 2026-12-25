@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.model.VerseKey
+import kotlinx.coroutines.flow.Flow
 
 internal data class ListeningActions(
     val onPlay: (page: Int, top: VerseKey?) -> Unit = { _, _ -> },
@@ -21,10 +22,15 @@ internal data class ListeningActions(
 )
 
 @Composable
-internal fun ListeningActions.openingPlayer(state: ReaderUiState, onOpen: () -> Unit): ListeningActions {
+internal fun ListeningActions.openingPlayer(
+    state: ReaderUiState,
+    abandoned: Flow<Unit>,
+    onOpen: () -> Unit,
+): ListeningActions {
     var asked by remember { mutableStateOf(false) }
     val open by rememberUpdatedState(onOpen)
     val started = asked && (state as? ReaderUiState.Ready)?.showsRecitation == true
+    LaunchedEffect(abandoned) { abandoned.collect { asked = false } }
     LaunchedEffect(started) {
         if (started) {
             asked = false
