@@ -6,7 +6,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 
 - `./gradlew assembleDebug`
 - `./gradlew ktlintCheck detekt lint test assembleDebug` runs everything CI runs. `./gradlew ktlintFormat` fixes formatting.
-- CI runs on every PR that changes more than docs, and daily on `main` if it changed, which refreshes the build cache PRs start from. It doesn't run after a merge.
+- CI runs on every PR that changes more than docs, and after each merge, which refreshes the build cache PRs start from. The repo is public, so its minutes are free.
 - The release build runs weekly and on a feature's last PR: add the `feature-check` label (remove and re-add to repeat).
 - Benchmarks run weekly, not on every PR. To run them on a PR, add the `benchmark` label (remove and re-add to repeat).
 - Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.

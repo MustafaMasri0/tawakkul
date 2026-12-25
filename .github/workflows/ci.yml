@@ -1,42 +1,22 @@
 name: CI
 
 on:
-  schedule:
-    - cron: '0 2 * * *'
   workflow_dispatch:
-  pull_request:
-    paths-ignore:
+  push:
+    branches: [main]
+    paths-ignore: &docs
       - '**/*.md'
       - '.scratch/**'
       - 'docs/**'
+  pull_request:
+    paths-ignore: *docs
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.recent.outputs.run }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Skip the daily run when main has no new commits
-        id: recent
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ -n "$(git log -1 --since='25 hours ago' --format=%h)" ]; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-          fi
-
   lint:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -67,8 +47,6 @@ jobs:
           retention-days: 7
 
   test:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
