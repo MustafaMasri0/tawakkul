@@ -5,8 +5,9 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 ## Build
 
 - `./gradlew assembleDebug`
-- `./gradlew ktlintCheck detekt lint test` runs everything CI runs except the release build. `./gradlew ktlintFormat` fixes formatting.
-- CI runs on every PR that changes more than docs, and weekly on `main`. It doesn't run after a merge.
+- `./gradlew ktlintCheck detekt lint test assembleDebug` runs everything CI runs. `./gradlew ktlintFormat` fixes formatting.
+- CI runs on every PR that changes more than docs, and daily on `main` if it changed, which refreshes the build cache PRs start from. It doesn't run after a merge.
+- The release build runs weekly and on a feature's last PR: add the `feature-check` label (remove and re-add to repeat).
 - Benchmarks run weekly, not on every PR. To run them on a PR, add the `benchmark` label (remove and re-add to repeat).
 - Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.
 
@@ -32,9 +33,10 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - Each feature is grilled with Mustafa from every angle it needs (UX/UI, data, logic, platform, quality), then written up with the to-spec skill under `.scratch/<feature>/`.
 - One session and one PR per issue; independent issues can run in parallel. Set the issue's `Status:` as it moves.
 - Code review: once per PR, and only if the PR changes app code. It runs in a separate session with the code-review skill, never in the session that wrote the code.
-- Fix the findings that were reproduced, in the same PR, then merge once CI and any needed PC check pass. Never review the fixes or start a second review.
-- If a review finds a bug that was there before the PR, write it down as its own issue. Don't fix it in that PR or hold up the merge for it. Only crashes and lost data must be fixed before the feature's last PR; other old bugs wait in the issue list and don't hold up a feature.
-- `/verify-tawakkul` on Mustafa's PC: only for a feature's last PR, once for the whole feature; a small app fix that tests can't prove; or a PR that later PRs build on and tests can't prove. If it finds a bug, fix it and recheck only that bug.
+- Fix the reproduced findings that are crashes, lost data or bugs people would realistically meet, in the same PR, then merge once CI and any needed PC check pass. Open a GitHub issue for each of the rest. Never review the fixes or start a second review.
+- A bug that was there before the PR also becomes a GitHub issue. Don't fix it in that PR or hold up the merge for it. Only crashes and lost data must be fixed before the feature's last PR.
+- Every feature adds a few whole-app tests: open the app as a person would and go through its main flows, without an emulator. Change an old one only when its behaviour changes on purpose.
+- `/verify-tawakkul` on Mustafa's PC is only for what tests can't prove: once per feature, on its last PR, for about 30 minutes, or for a small app fix. Never wait out real timers. If it finds a bug, fix it and recheck only that bug.
 - Screenshots are for checking work only. Never commit them; share them in the conversation instead.
 - Docs stay short and open with a two-line summary. Mustafa prefers brief over thorough.
 
@@ -42,7 +44,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 
 ### Issue tracker
 
-Specs and issues are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Specs and planned issues are local markdown files under `.scratch/<feature>/`. Bugs left for later are GitHub issues. See `docs/agents/issue-tracker.md`.
 
 ### Design
 
