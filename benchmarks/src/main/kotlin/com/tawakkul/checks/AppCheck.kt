@@ -3,6 +3,7 @@ package com.tawakkul.checks
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -53,6 +54,18 @@ abstract class AppCheck {
         checkNotNull(device.wait(Until.findObject(target), TIMEOUT_MILLIS)) {
             "Not on screen: $target. ${crashes()} ${failedDownloads()} Shown instead: ${shown()}"
         }
+
+    protected fun tapOnceItSettles(target: BySelector) {
+        val tapped = waitUntil {
+            try {
+                find(target).click()
+                true
+            } catch (_: StaleObjectException) {
+                false
+            }
+        }
+        check(tapped) { "It kept moving: $target" }
+    }
 
     protected fun waitUntil(condition: () -> Boolean) = device.wait({ condition() }, TIMEOUT_MILLIS) == true
 

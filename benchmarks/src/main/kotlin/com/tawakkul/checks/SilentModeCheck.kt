@@ -20,7 +20,7 @@ class SilentModeCheck : PrayerCheck() {
         find(By.desc("Settings")).click()
         find(By.text("Reading"))
         find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.text(TITLE)))
-        find(By.text(TITLE)).click()
+        tapOnceItSettles(By.text(TITLE))
         find(By.checkable(true)).click()
         find(By.text("Silent for"))
     }
@@ -30,28 +30,33 @@ class SilentModeCheck : PrayerCheck() {
         assertTrue("It was quiet too early", !isQuiet())
 
         setTheClock(start.minusSeconds(SECONDS_BEFORE))
-        assertTrue("It did not go quiet", waitUntil { isQuiet() })
+        assertTrue("It did not go quiet. ${silence()}", waitUntil { isQuiet() })
 
         setTheClock((start + Length).minusSeconds(SECONDS_BEFORE))
-        assertTrue("It did not come back", waitUntil { !isQuiet() })
+        assertTrue("It did not come back. ${silence()}", waitUntil { !isQuiet() })
     }
 
     @Test
     fun takingThePermissionAwayEndsTheSilence() {
         setTheClock(start.minusSeconds(SECONDS_BEFORE))
-        assertTrue("It did not go quiet", waitUntil { isQuiet() })
+        assertTrue("It did not go quiet. ${silence()}", waitUntil { isQuiet() })
 
         shell("am start -W -a android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS -d package:$PACKAGE")
         find(By.checkable(true)).click()
         find(By.res("android:id/button1")).click()
 
-        assertTrue("It stayed quiet", waitUntil { !isQuiet() })
+        assertTrue("It stayed quiet. ${silence()}", waitUntil { !isQuiet() })
+    }
+
+    private fun silence() = listOf("dumpsys notification --zen", "dumpsys alarm", "date").flatMap { command ->
+        shell(command).lines().filter { line -> Clues.any { it in line } }
     }
 
     private fun isQuiet() = shell("settings get global zen_mode").trim() != "0"
 
     private companion object {
         const val TITLE = "Automatic silent mode"
+        val Clues = listOf("mZenMode", "mUser", PACKAGE, "tawakkul.silence", "GMT", "AST")
         val AfterTheAdhan: Duration = Duration.ofMinutes(5)
         val Length: Duration = Duration.ofMinutes(20)
     }
