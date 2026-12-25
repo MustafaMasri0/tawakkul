@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import androidx.glance.appwidget.R as GlanceR
 import com.tawakkul.core.alarms.notify.EXTRA_OPEN_PRAYER_TIMES
 
 internal enum class WidgetKind(val provider: Class<out PrayerWidget>) {
@@ -44,10 +45,16 @@ internal class WidgetViews(private val context: Context) {
         return RemoteViews(context.packageName, R.layout.widget_root).apply {
             removeAllViews(android.R.id.background)
             addView(android.R.id.background, content)
-            setInt(android.R.id.background, "setLayoutDirection", context.resources.configuration.layoutDirection)
+            faceTheLanguage()
             setContentDescription(android.R.id.background, state.spoken(kind, context))
             setOnClickPendingIntent(android.R.id.background, openPrayerTimes())
         }
+    }
+
+    private fun RemoteViews.faceTheLanguage() {
+        val direction = context.resources.configuration.layoutDirection
+        val drawnByGlance = List(MOST_VIEWS) { GlanceR.id.glance_view_id_000 + it }
+        (drawnByGlance + android.R.id.background).forEach { setInt(it, "setLayoutDirection", direction) }
     }
 
     @Composable
@@ -65,6 +72,7 @@ internal class WidgetViews(private val context: Context) {
 
     private companion object {
         const val WIDGET_TAP = 6_001
+        const val MOST_VIEWS = 100
     }
 }
 

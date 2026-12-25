@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
@@ -186,12 +187,19 @@ class PrayerWidgetsTest {
         val arabicApp = object : ContextWrapper(app) {
             override fun getResources() = app.createConfigurationContext(halfArabic).resources
         }
-        val id = place(WidgetKind.Today)
+        val today = place(WidgetKind.Today)
+        val others = listOf(
+            place(WidgetKind.Today, height = 300),
+            place(WidgetKind.NextPrayer),
+            place(WidgetKind.NextPrayer, height = 90, width = 360),
+        )
 
         PrayerWidgets(arabicApp, timetables, sink, clock, BatterySaver(app)).onMinute()
 
-        val background = views(id).first { it.id == android.R.id.background }
-        assertEquals(View.LAYOUT_DIRECTION_RTL, background.layoutDirection)
+        (others + today).forEach { id ->
+            assertEquals(emptyList<View>(), views(id).filter { it.layoutDirection != View.LAYOUT_DIRECTION_RTL })
+        }
+        assertEquals(listOf("العشاء", "المغرب", "العصر", "الظهر", "الفجر"), prayersFromTheLeft(today))
     }
 
     @Test
@@ -208,10 +216,25 @@ class PrayerWidgetsTest {
         )
     }
 
-    private fun place(kind: WidgetKind, height: Int = 200): Int {
+    private fun prayersFromTheLeft(id: Int): List<String> {
+        val widget = shadowOf(manager).getViewFor(id) as ViewGroup
+        widget.measure(exactly(WIDTH), exactly(HEIGHT))
+        widget.layout(0, 0, WIDTH, HEIGHT)
+        return listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").sortedBy { name ->
+            val label = views(id).filterIsInstance<TextView>().first { it.text.toString() == name }
+            Rect().also { widget.offsetDescendantRectToMyCoords(label, it) }.left
+        }
+    }
+
+    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+
+    private fun place(
+        kind: WidgetKind,
+        height: Int = 200,
+        width: Int = if (kind == WidgetKind.NextPrayer) 172 else 360,
+    ): Int {
         val id = nextId++
         shadowOf(manager).bindAppWidgetId(id, ComponentName(app, kind.provider))
-        val width = if (kind == WidgetKind.NextPrayer) 172 else 360
         val options = Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width)
@@ -230,4 +253,9 @@ class PrayerWidgetsTest {
 
     private fun View.withChildren(): List<View> = listOf(this) +
         if (this is ViewGroup) (0 until childCount).flatMap { getChildAt(it).withChildren() } else emptyList()
+
+    private companion object {
+        const val WIDTH = 720
+        const val HEIGHT = 400
+    }
 }

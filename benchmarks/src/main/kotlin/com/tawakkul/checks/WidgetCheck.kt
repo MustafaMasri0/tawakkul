@@ -4,7 +4,10 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.graphics.Rect
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -114,26 +117,48 @@ class WidgetCheck : AppCheck() {
 
     @Test
     fun runsFromTheRightWhenOnlyTheAppIsInArabic() {
+        place("TodayWidget", SizeF(WIDTH, HEIGHT))
         shell("cmd locale set-app-locales $PACKAGE --user 0 --locales ar")
         moveToTheEndOfTheMinute()
 
-        assertTrue("Not in Arabic: ${texts()}", waitUntil { texts().firstOrNull() == "العصر" })
-        val start = widget.findViewById<View>(android.R.id.background).layoutDirection
-        assertEquals(View.LAYOUT_DIRECTION_RTL, start)
+        assertTrue("From the left: ${prayersFromTheLeft()}", waitUntil { prayersFromTheLeft() == Prayers.reversed() })
     }
 
     private fun placeTheWidget() {
         shell("appwidget grantbind --package ${context.packageName} --user 0")
+        place("NextPrayerWidget")
+        assertTrue("Not drawn: ${texts()}", waitUntil { left() == expected() })
+    }
+
+    private fun place(name: String, size: SizeF? = null) {
+        val options = Bundle()
+        size?.let { options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(it)) }
         val id = host.allocateAppWidgetId()
-        val provider = ComponentName(PACKAGE, "com.tawakkul.widgets.NextPrayerWidget")
+        val provider = ComponentName(PACKAGE, "com.tawakkul.widgets.$name")
         val manager = AppWidgetManager.getInstance(context)
-        assertTrue("The widget was refused", manager.bindAppWidgetIdIfAllowed(id, provider))
+        assertTrue("The widget was refused", manager.bindAppWidgetIdIfAllowed(id, provider, options))
         instrumentation.runOnMainSync {
             widget = host.createView(context, id, manager.getAppWidgetInfo(id))
             host.startListening()
         }
-        assertTrue("Not drawn: ${texts()}", waitUntil { left() == expected() })
     }
+
+    private fun prayersFromTheLeft(): List<String> {
+        val prayers = mutableMapOf<String, Int>()
+        instrumentation.runOnMainSync {
+            val density = context.resources.displayMetrics.density
+            val width = (WIDTH * density).toInt()
+            val height = (HEIGHT * density).toInt()
+            widget.measure(exactly(width), exactly(height))
+            widget.layout(0, 0, width, height)
+            widget.withChildren().filterIsInstance<TextView>().filter { it.text.toString() in Prayers }.forEach {
+                prayers[it.text.toString()] = Rect().also { edges -> widget.offsetDescendantRectToMyCoords(it, edges) }.left
+            }
+        }
+        return prayers.keys.sortedBy { prayers[it] }
+    }
+
+    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private fun assertTheNextMinuteShows() {
         moveToTheEndOfTheMinute()
@@ -181,6 +206,9 @@ class WidgetCheck : AppCheck() {
         const val MINUTE = 60L
         const val MILLIS_BEFORE = 10_000L
         const val SOON = 5_000L
+        const val WIDTH = 360f
+        const val HEIGHT = 200f
+        val Prayers = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
         val Riyadh: ZoneId = ZoneId.of("Asia/Riyadh")
     }
 }
