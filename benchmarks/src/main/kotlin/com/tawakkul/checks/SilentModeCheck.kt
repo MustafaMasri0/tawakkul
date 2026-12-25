@@ -21,7 +21,7 @@ class SilentModeCheck : PrayerCheck() {
         find(By.text("Reading"))
         find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.text(TITLE)))
         tapOnceItSettles(By.text(TITLE))
-        find(By.checkable(true)).click()
+        tapOnceItSettles(By.textContains("Quiet during the prayer"))
         find(By.text("Silent for"))
     }
 
