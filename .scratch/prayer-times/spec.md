@@ -5,7 +5,7 @@ Built in six slices: times and the page, calculation and iqama settings, adhan a
 
 Status: ready-for-agent
 
-Design reference: hi-fi board https://claude.ai/artifact/QNeLzoGNk1nr1XxDaABKmM (Tawakkul page, prayer alerts, month, Qibla, no location, blocked alerts, settings, tablet), the daily rhythm board https://claude.ai/artifact/6cX1L3M5i6gARcmE9T2fMx, and the Prayer times section of `docs/design.md`, which wins where they differ. Decisions come from the grill with Mustafa on 2026-12-25.
+Design reference: hi-fi board https://claude.ai/artifact/QNeLzoGNk1nr1XxDaABKmM (Tawakkul page, prayer alerts, month, Qibla, no location, blocked alerts, settings, tablet), the widgets board https://claude.ai/artifact/AVME7G9hkXmdVjt7ZJCvdC (page "B in every size"), the daily rhythm board https://claude.ai/artifact/6cX1L3M5i6gARcmE9T2fMx, and the Prayer times section of `docs/design.md`, which wins where they differ. Decisions come from the grill with Mustafa on 2026-12-25.
 
 ## Problem Statement
 
@@ -70,7 +70,10 @@ The **live pill** shows the next prayer, and its end opens the **hub**, the Tawa
 
 ### Slice 6: widgets
 
-37. As a person, I want widgets for the next prayer and for today's times, so that I see them on my home screen.
+37. As a person, I want a widget with the next prayer, its time and a countdown, so that I see it on my home screen.
+38. As a person, I want a widget with today's five prayers and the next one marked, so that I see the whole day.
+39. As a person, I want seconds only in the last minute, so that the widget stays calm.
+40. As a person, I want the widgets to handle no city, the time after Isha, Friday, large text and the 12-hour clock, so that they're always right.
 
 ## Implementation Decisions
 
@@ -90,6 +93,10 @@ The **live pill** shows the next prayer, and its end opens the **hub**, the Tawa
 - Automatic silent mode is off. When on, it silences the phone at the iqama, or after the adhan where there is no iqama, and at the khutbah on Friday. It lasts 20 minutes unless changed, asks for Android's permission when turned on, and leaves the phone alone if it was already silent or the person changed it meanwhile.
 - The hub shows only features that exist: prayer times, Qibla, This month, Continue reading and Settings. The alerts page leaves out "After this prayer" until adhkar are built.
 - The pill uses the existing prioritised live state: the recitation first, then a prayer under 30 minutes away, then the next prayer. Adhkar offers join later.
+
+- Widgets follow direction B, "Arches", approved by Mustafa on 2026-12-25. Next prayer comes in 2x1, 2x2 and 4x1; Today in 4x1, 4x2 and 4x3. The iqama shows only where times exist, and at 4x2 only for the next prayer.
+- Tapping a widget opens the Tawakkul page, or its city card when no city is set. On Friday the 4x3 list shows the khutbah time in its Iqama column; smaller sizes leave it out.
+- Widget text uses the phone's font. The countdown needs a refresh every minute, because Android's own timer always shows seconds. If the phone won't allow that, the widget shows the time without a countdown.
 
 ## Testing Decisions
 
@@ -113,4 +120,3 @@ The **live pill** shows the next prayer, and its end opens the **hub**, the Tawa
 
 - **Mustafa handles permission for the adhan recordings.** Have it in hand before the first public release. Sources: IslamWeb has [Ali Mulla](https://audio.islamweb.net/audio/index.php?page=audioinfo&audioid=1), a [Makkah Fajr adhan](https://audio.islamweb.net/audio/index.php?page=audioinfo&audioid=122646) with no muezzin named, [al-Afasy](https://audio.islamweb.net/audio/index.php?page=audioinfo&audioid=206930) and [his Fajr adhan](https://audio.islamweb.net/audio/index.php?page=audioinfo&audioid=206932). It allows [non-commercial use with credit](https://islamweb.net/en/printfatwa.php?id=379009). al-Afasy's [own terms](https://www.alafasy.co/terms-of-use) forbid use without permission.
 - The recordings' quality has not been checked, since the site can't be reached from the cloud.
-- The widgets are being designed with Mustafa in their own thread; slice 6 waits for the result.

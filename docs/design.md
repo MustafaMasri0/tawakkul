@@ -13,6 +13,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 | Design system | https://claude.ai/artifact/QsPmwnYAKTmY8syggCG72M | Approved |
 | Navigation | https://claude.ai/artifact/NVaeh6KwgoWF7MmVPbjSHj | Final (Option B) |
 | Hi-fi screens | https://claude.ai/artifact/QNeLzoGNk1nr1XxDaABKmM | Approved; every screen follows it |
+| Prayer widgets | https://claude.ai/artifact/AVME7G9hkXmdVjt7ZJCvdC | Approved: direction B, "Arches" |
 | Daily rhythm (notifications) | https://claude.ai/artifact/6cX1L3M5i6gARcmE9T2fMx | Approved |
 | Architecture | https://claude.ai/artifact/6QECRpfKo6UAY8bxGR8jZK | Agreed; summarised in ADRs |
 | App icon | https://claude.ai/artifact/KVSq1bHSWUok73XbRXFSRx | Placeholder "Open" icon; to be redone |
@@ -76,6 +77,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - One muezzin serves the four prayers and one serves Fajr. Ali Mulla is the default.
 - Automatic silent mode is off by default: silent at the iqama for 20 minutes, then back.
 - The Qibla has no map view for now. A phone without a compass shows degrees from north.
+- Countdowns show hours and minutes, and seconds only in the last minute.
 - The month shows both dates and each day's times. Occasions come with the Hijri calendar feature.
 
 ### Tablets and foldables
