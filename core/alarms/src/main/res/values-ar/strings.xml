@@ -6,6 +6,8 @@
     <string name="alarms_channel_prayer">مواقيت الصلاة</string>
     <string name="alarms_channel_silent">مواقيت الصلاة بلا صوت</string>
     <string name="alarms_channel_reminders">تذكيرات الصلاة</string>
+    <string name="alarms_channel_countdown">العد التنازلي للصلاة التالية</string>
+    <string name="alarms_silent_mode">الصلاة</string>
     <string name="alarms_stop">إيقاف</string>
     <string name="alarms_prayer_text">حان وقت الصلاة · %1$s</string>
     <string name="alarms_reminder_title">%1$s بعد %2$s\u00A0د</string>

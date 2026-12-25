@@ -64,7 +64,7 @@ internal fun HubScreen(state: HubUiState, actions: HubActions, modifier: Modifie
                     PrayerTimes.NoPlace -> NoCityCard(state.location, actions.onUseLocation, actions.onChooseCity)
 
                     is PrayerTimes.Ready -> {
-                        AlertsCard(state.alerts, actions.onAnswerAdhan)
+                        AlertsCard(state.alerts, actions)
                         NowCard(times, onChangeCity = actions.onChooseCity)
                         PrayerList(
                             times,

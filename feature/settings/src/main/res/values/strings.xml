@@ -33,4 +33,13 @@
     <string name="settings_iqama_none">No published times</string>
     <string name="settings_iqama_none_in">No published times in %1$s</string>
     <string name="settings_no_city">No city yet</string>
+    <string name="settings_silent_mode">Automatic silent mode</string>
+    <string name="settings_silent_mode_off">Off</string>
+    <string name="settings_silent_mode_not_allowed">Needs your permission</string>
+    <string name="settings_countdown">Next prayer in notifications</string>
+    <string name="settings_countdown_detail">A quiet notification counts down to the next adhan.</string>
+    <string name="settings_health">Notification health check</string>
+    <string name="settings_health_nothing_on">No alerts are on</string>
+    <string name="settings_health_fine">All alerts can ring on time</string>
+    <string name="settings_health_blocked">Some alerts may not arrive</string>
 </resources>

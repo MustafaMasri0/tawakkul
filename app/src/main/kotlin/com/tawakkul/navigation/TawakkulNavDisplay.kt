@@ -31,6 +31,7 @@ import com.tawakkul.feature.prayer.calculationEntries
 import com.tawakkul.feature.prayer.cityEntry
 import com.tawakkul.feature.prayer.prayerEntry
 import com.tawakkul.feature.prayer.qiblaEntry
+import com.tawakkul.feature.prayer.reliabilityEntries
 import com.tawakkul.feature.reader.readerEntry
 import com.tawakkul.feature.reciters.recitersEntry
 import com.tawakkul.feature.settings.settingsEntry
@@ -71,6 +72,7 @@ fun TawakkulNavDisplay(openings: Flow<Opening>, modifier: Modifier = Modifier) {
                 qiblaEntry(onBack)
                 cityEntry(onBack)
                 calculationEntries(navigator, onBack)
+                reliabilityEntries(navigator, onBack)
                 adhkarEntry(onBack)
                 namesEntry(onBack)
                 calendarEntry(onBack)

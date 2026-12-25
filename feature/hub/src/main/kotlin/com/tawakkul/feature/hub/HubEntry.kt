@@ -2,11 +2,14 @@ package com.tawakkul.feature.hub
 
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.rememberLocationRequest
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
+import com.tawakkul.core.designsystem.component.rememberPhoneSettings
+import com.tawakkul.core.designsystem.component.setting
 import com.tawakkul.core.navigation.CalendarRoute
 import com.tawakkul.core.navigation.CityRoute
 import com.tawakkul.core.navigation.HubRoute
@@ -22,6 +25,11 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val askForLocation = rememberLocationRequest(viewModel::onLocationAnswer)
         val askForNotifications = rememberNotificationRequest()
+        val openPhoneSettings = rememberPhoneSettings()
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onShown()
+            onPauseOrDispose {}
+        }
         HubScreen(
             state = state,
             actions = HubActions(
@@ -32,6 +40,11 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
                     if (yes) askForNotifications()
                     viewModel.onAdhanAnswer(yes)
                 },
+                onFixProblem = { problem ->
+                    val setting = problem.setting
+                    if (setting == null) navigator.navigate(CityRoute) else openPhoneSettings(setting)
+                },
+                onHideProblem = viewModel::onHideProblem,
                 onOpenAlerts = { navigator.navigate(PrayerRoute(it)) },
                 onOpenQibla = { navigator.navigate(QiblaRoute) },
                 onOpenMonth = { navigator.navigate(CalendarRoute) },

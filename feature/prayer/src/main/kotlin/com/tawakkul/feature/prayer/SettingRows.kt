@@ -15,6 +15,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -92,6 +93,35 @@ internal fun LinkItem(
             Icon(painterResource(DesignR.drawable.designsystem_ic_chevron_right), contentDescription = null)
         },
         supportingContent = detail?.let { { Text(it) } },
+        modifier = modifier,
+    ) {
+        Text(title)
+    }
+}
+
+@Composable
+internal fun SwitchItem(
+    title: String,
+    detail: String,
+    index: Int,
+    count: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
+    val colors = itemColors()
+    SegmentedListItem(
+        checked = checked,
+        onCheckedChange = onChange,
+        shapes = shapes.copy(selectedShape = shapes.shape),
+        colors = colors.copy(
+            selectedContainerColor = colors.containerColor,
+            selectedContentColor = colors.contentColor,
+            selectedSupportingContentColor = colors.supportingContentColor,
+        ),
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        supportingContent = { Text(detail) },
         modifier = modifier,
     ) {
         Text(title)

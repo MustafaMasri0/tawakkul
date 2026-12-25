@@ -26,7 +26,9 @@ class FakeAlarmSink(exactAllowed: Boolean = true) : AlarmSink {
     }
 }
 
-class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer
+class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer {
+    override val isQuiet: Boolean get() = state == RingerState.Quiet
+}
 
 class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
     val played = mutableListOf<AdhanRequest>()

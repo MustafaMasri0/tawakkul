@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -95,6 +96,21 @@ class WidgetCheck : AppCheck() {
         assertEquals("Asr", texts().first())
     }
 
+    @Test
+    fun movesToTheNextPrayerOnBatterySaverWithoutThePermission() {
+        shell("appops set $PACKAGE SCHEDULE_EXACT_ALARM deny")
+        shell("am start -W -n $PACKAGE/$ACTIVITY")
+        assertTrue("Still counting: ${texts()}", waitUntil { texts().size == 2 })
+        device.pressHome()
+        shell("dumpsys battery unplug")
+        shell("cmd power set-mode 1")
+
+        val asr = LocalDate.now(Riyadh).atTime(LocalTime.parse(texts().last())).atZone(Riyadh).toInstant()
+        setTheClock(asr.minusMillis(MILLIS_BEFORE))
+
+        assertTrue("Still on ${texts()}. ${alarms()}", waitUntil { texts().first() == "Maghrib" })
+    }
+
     private fun placeTheWidget() {
         shell("appwidget grantbind --package ${context.packageName} --user 0")
         val id = host.allocateAppWidgetId()
@@ -124,11 +140,11 @@ class WidgetCheck : AppCheck() {
         shell("su 0 date @${time.epochSecond}")
     }
 
-    private fun alarms() = shell("dumpsys alarm").lineSequence().filter { TICK in it }.joinToString("\n")
+    private fun alarms() = shell("dumpsys alarm").lineSequence().filter { "com.tawakkul." in it && "tick" in it }.joinToString("\n")
 
     private fun expected(): String {
         val asr = texts().getOrNull(1) ?: return "a countdown"
-        val now = LocalTime.now(ZoneId.of("Asia/Riyadh")).truncatedTo(ChronoUnit.MINUTES)
+        val now = LocalTime.now(Riyadh).truncatedTo(ChronoUnit.MINUTES)
         val minutes = ChronoUnit.MINUTES.between(now, LocalTime.parse(asr))
         return "in ${minutes / MINUTE} h ${minutes % MINUTE} min"
     }
@@ -154,5 +170,6 @@ class WidgetCheck : AppCheck() {
         const val MINUTE = 60L
         const val MILLIS_BEFORE = 10_000L
         const val SOON = 5_000L
+        val Riyadh: ZoneId = ZoneId.of("Asia/Riyadh")
     }
 }
