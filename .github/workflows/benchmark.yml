@@ -47,7 +47,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           disk-size: 4096M
-          script: ./gradlew :benchmarks:connectedBenchmarkAndroidTest
+          script: ./gradlew :benchmarks:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.tawakkul.benchmarks
 
       - name: Summarise benchmark results
         if: always()
