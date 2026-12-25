@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_radius">28dp</dimen>
+    <dimen name="widget_radius_small">16dp</dimen>
+    <dimen name="widget_radius_wide">46dp</dimen>
+    <dimen name="widget_radius_gate">64dp</dimen>
+    <dimen name="widget_radius_full">100dp</dimen>
+    <dimen name="widget_radius_none">0dp</dimen>
+    <dimen name="widget_arch_overlap">1dp</dimen>
+
+    <dimen name="widget_next_wide_from">250dp</dimen>
+    <dimen name="widget_next_tall_from">150dp</dimen>
+    <dimen name="widget_today_header_from">160dp</dimen>
+    <dimen name="widget_today_big_from">340dp</dimen>
+    <dimen name="widget_today_list_from_height">270dp</dimen>
+    <dimen name="widget_today_list_from_width">320dp</dimen>
+
+    <dimen name="widget_side">16dp</dimen>
+    <dimen name="widget_gate_side">8dp</dimen>
+    <dimen name="widget_wide_side">32dp</dimen>
+    <dimen name="widget_arch_foot">36dp</dimen>
+    <dimen name="widget_gap">4dp</dimen>
+    <dimen name="widget_icon">32dp</dimen>
+    <dimen name="widget_icon_gap">8dp</dimen>
+
+    <dimen name="widget_panel_side">10dp</dimen>
+    <dimen name="widget_panel_top">16dp</dimen>
+    <dimen name="widget_panel_narrow">8dp</dimen>
+    <dimen name="widget_header_height">26dp</dimen>
+    <dimen name="widget_header_side">10dp</dimen>
+    <dimen name="widget_cell_foot">14dp</dimen>
+    <dimen name="widget_cell_side">2dp</dimen>
+    <dimen name="widget_cell_lower">24dp</dimen>
+    <dimen name="widget_big_width">96dp</dimen>
+    <dimen name="widget_big_top">18dp</dimen>
+    <dimen name="widget_list_side">100dp</dimen>
+    <dimen name="widget_list_arch">156dp</dimen>
+    <dimen name="widget_list_arch_foot">24dp</dimen>
+    <dimen name="widget_list_header">24dp</dimen>
+    <dimen name="widget_list_time">52dp</dimen>
+
+    <dimen name="widget_text_hero">48sp</dimen>
+    <dimen name="widget_text_wide_time">44sp</dimen>
+    <dimen name="widget_text_large">28sp</dimen>
+    <dimen name="widget_text_medium">22sp</dimen>
+    <dimen name="widget_text_title">20sp</dimen>
+    <dimen name="widget_text_body">16sp</dimen>
+    <dimen name="widget_text_row">15sp</dimen>
+    <dimen name="widget_text_label">14sp</dimen>
+    <dimen name="widget_text_small">13sp</dimen>
+    <dimen name="widget_text_smallest">9sp</dimen>
+</resources>

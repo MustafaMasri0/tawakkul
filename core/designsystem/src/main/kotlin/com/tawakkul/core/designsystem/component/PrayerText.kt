@@ -41,22 +41,24 @@ fun formatClock(
 
 @Composable
 fun countdownTo(event: String, left: Duration): String =
-    stringResource(R.string.designsystem_time_left, event, timeLeft(left))
+    stringResource(R.string.designsystem_time_left, event, formatTimeLeft(left, LocalContext.current))
 
-@Composable
-private fun timeLeft(left: Duration): String {
-    val hours = localizedNumber(left.toHours().toInt())
+fun formatTimeLeft(left: Duration, context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    val hours = formatNumber(left.toHours().toInt(), locale)
     val minutes = (left.toMinutes() % MINUTES_PER_HOUR).toInt()
     return when {
         left <= Duration.ofMinutes(1) -> {
-            stringResource(R.string.designsystem_seconds, localizedNumber(left.seconds.toInt()))
+            context.getString(R.string.designsystem_seconds, formatNumber(left.seconds.toInt(), locale))
         }
 
-        left < Duration.ofHours(1) -> stringResource(R.string.designsystem_minutes, localizedNumber(minutes))
+        left < Duration.ofHours(1) -> {
+            context.getString(R.string.designsystem_minutes, formatNumber(minutes, locale))
+        }
 
-        minutes == 0 -> stringResource(R.string.designsystem_hours, hours)
+        minutes == 0 -> context.getString(R.string.designsystem_hours, hours)
 
-        else -> stringResource(R.string.designsystem_hours_minutes, hours, localizedNumber(minutes))
+        else -> context.getString(R.string.designsystem_hours_minutes, hours, formatNumber(minutes, locale))
     }
 }
 

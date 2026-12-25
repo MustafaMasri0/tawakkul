@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_name">Next prayer</string>
+    <string name="widget_next_description">The next prayer, its time and a countdown.</string>
+    <string name="widget_today_name">Today\'s prayers</string>
+    <string name="widget_today_description">The five prayers, with the next one marked.</string>
+    <string name="widget_in">in %1$s</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_sunrise">Sunrise</string>
+    <string name="widget_adhan">Adhan</string>
+    <string name="widget_iqama">Iqama</string>
+    <string name="widget_iqama_at">Iqama %1$s</string>
+    <string name="widget_no_iqama">–</string>
+    <string name="widget_no_city">Set your city</string>
+    <string name="widget_no_city_reason">to see prayer times</string>
+    <string name="widget_spoken_next">Next prayer: %1$s</string>
+    <string name="widget_spoken_pair">%1$s, %2$s</string>
+    <string name="widget_sample_countdown">in 1\u00A0h 30\u00A0min</string>
+    <string name="widget_sample_fajr">06:04</string>
+    <string name="widget_sample_dhuhr">12:34</string>
+    <string name="widget_sample_asr">15:17</string>
+    <string name="widget_sample_maghrib">17:35</string>
+    <string name="widget_sample_isha">18:58</string>
+</resources>

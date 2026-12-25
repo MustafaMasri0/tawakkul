@@ -31,6 +31,16 @@ SCHEMES = {
     "NightScheme": ("dark", "nightReaderOverrides", "darkColorScheme"),
 }
 
+WIDGETS = ROOT / "widgets/src/main/res"
+
+WIDGET_ROLES = {
+    "primary": "primary", "on_primary": "onPrimary",
+    "primary_container": "primaryContainer", "on_primary_container": "onPrimaryContainer",
+    "secondary_container": "secondaryContainer", "on_secondary_container": "onSecondaryContainer",
+    "surface_container": "surfaceContainer", "surface_container_highest": "surfaceContainerHighest",
+    "on_surface": "onSurface", "on_surface_variant": "onSurfaceVariant",
+}
+
 PAGE_MODES = {"Light": "light", "Sepia": "sepia", "Night": "night"}
 
 
@@ -78,6 +88,14 @@ def typography_block(name, scale):
     return "\n".join(lines)
 
 
+def widget_colors(scheme):
+    lines = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>"]
+    for name, role in WIDGET_ROLES.items():
+        lines.append(f'    <color name="widget_{name}">#{scheme[role].lstrip("#").upper()}</color>')
+    lines.append("</resources>")
+    return "\n".join(lines) + "\n"
+
+
 def main():
     tokens = json.loads(TOKENS.read_text())
     header = "package com.tawakkul.core.designsystem.theme\n\n"
@@ -106,6 +124,9 @@ def main():
     (OUT / "TypographyTokens.kt").write_text(typography)
     (OUT / "ColorSchemes.kt").write_text(schemes)
     (OUT / "PageColorTokens.kt").write_text(pages)
+    for folder, scheme in {"values": "light", "values-night": "dark"}.items():
+        (WIDGETS / folder).mkdir(parents=True, exist_ok=True)
+        (WIDGETS / folder / "colors.xml").write_text(widget_colors(tokens["scheme"][scheme]))
     sys.stdout.write("Generated from " + tokens["version"] + "\n")
 
 
