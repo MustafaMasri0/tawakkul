@@ -2,11 +2,17 @@ package com.tawakkul.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tawakkul.core.alarms.health.AlertHealth
+import com.tawakkul.core.alarms.health.HealthReport
+import com.tawakkul.core.alarms.silence.PhoneSilencer
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.ReciterChoice
 import com.tawakkul.core.audio.download.RecitationDownloads
+import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
 import com.tawakkul.core.data.TimetableRepository
+import com.tawakkul.core.model.AlertSettings
+import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.prayertimes.Calculation
 import com.tawakkul.core.prayertimes.City
@@ -21,11 +27,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
+@Suppress("LongParameterList")
 class SettingsViewModel @Inject constructor(
     private val settings: ReadingSettingsRepository,
     reciters: ReciterChoice,
     downloads: RecitationDownloads,
     timetables: TimetableRepository,
+    private val alerts: AlertSettingsRepository,
+    private val health: AlertHealth,
+    silencer: PhoneSilencer,
     private val clock: Clock,
 ) : ViewModel() {
     val uiState: StateFlow<SettingsUiState> =
@@ -34,8 +44,15 @@ class SettingsViewModel @Inject constructor(
             reciters.recitation,
             downloads.downloads,
             timetables.timetable,
-        ) { reading, recitation, saved, timetable ->
-            SettingsUiState.Ready(reading, recitation, saved.savedSurahs(recitation), timetable?.let(::prayerSummary))
+            combine(alerts.settings, health.report, silencer.allowed, ::alertSummary),
+        ) { reading, recitation, saved, timetable, alerts ->
+            SettingsUiState.Ready(
+                reading = reading,
+                recitation = recitation,
+                savedSurahs = saved.savedSurahs(recitation),
+                prayer = timetable?.let(::prayerSummary),
+                alerts = alerts,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SettingsUiState.Loading)
 
     fun onKeepScreenOnChange(enabled: Boolean) {
@@ -45,6 +62,23 @@ class SettingsViewModel @Inject constructor(
     fun onVolumeKeysTurnPagesChange(enabled: Boolean) {
         viewModelScope.launch { settings.setVolumeKeysTurnPages(enabled) }
     }
+
+    fun onShown() = health.lookAgain()
+
+    fun onCountdownChange(isOn: Boolean) {
+        viewModelScope.launch { alerts.update { it.copy(countdown = Countdown(isOn)) } }
+    }
+
+    private fun alertSummary(settings: AlertSettings, report: HealthReport, maySilence: Boolean) = AlertSummary(
+        silentMinutes = settings.silentMode.run { if (isOn) minutes else null },
+        maySilence = maySilence,
+        showsCountdown = settings.countdown.isOn,
+        health = when {
+            !report.isOn -> AlertsHealth.NothingOn
+            report.problems.isEmpty() -> AlertsHealth.Fine
+            else -> AlertsHealth.Blocked
+        },
+    )
 
     private fun prayerSummary(timetable: Timetable): PrayerSummary {
         val today = clock.instant().atZone(timetable.place.zone).toLocalDate()
@@ -75,9 +109,19 @@ sealed interface SettingsUiState {
         val recitation: Recitation,
         val savedSurahs: Int = 0,
         val prayer: PrayerSummary? = null,
+        val alerts: AlertSummary = AlertSummary(),
     ) : SettingsUiState
 }
 
 data class PrayerSummary(val city: City, val calculation: Calculation, val iqama: IqamaOrigin)
+
+data class AlertSummary(
+    val silentMinutes: Int? = null,
+    val maySilence: Boolean = true,
+    val showsCountdown: Boolean = false,
+    val health: AlertsHealth = AlertsHealth.NothingOn,
+)
+
+enum class AlertsHealth { NothingOn, Fine, Blocked }
 
 enum class IqamaOrigin { Mosque, Country, None }

@@ -58,6 +58,12 @@ enum class CalculationChoice { Method, Asr, FarNorth }
 data object IqamaRoute : PanelRoute
 
 @Serializable
+data object SilentModeRoute : PanelRoute
+
+@Serializable
+data object AlertHealthRoute : PanelRoute
+
+@Serializable
 data object QiblaRoute : PanelRoute
 
 @Serializable

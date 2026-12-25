@@ -12,6 +12,7 @@ import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import java.time.LocalTime
@@ -69,10 +70,17 @@ class HubScreenshotTest(private val language: String, private val mode: ReadingM
     )
 
     @Test
-    fun alertsMayBeLate() = capture(
-        "late",
+    fun notificationsBlocked() = capture(
+        "blocked",
+        HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05", iqama = true),
+        alerts = AlertsState(problem = AlertProblem.Notifications),
+    )
+
+    @Test
+    fun phoneInAnotherTimeZone() = capture(
+        "clock",
         HubFixtures.times(Cities.Amman, "2026-12-23T16:05"),
-        alerts = AlertsState(on = Prayer.entries.toSet(), mayBeLate = true),
+        alerts = AlertsState(on = Prayer.entries.toSet(), problem = AlertProblem.Clock),
     )
 
     private fun capture(

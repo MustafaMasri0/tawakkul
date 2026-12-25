@@ -1,5 +1,7 @@
 package com.tawakkul.core.model
 
+import java.time.Instant
+
 enum class PrayerSound { Off, Silent, Short, Adhan }
 
 enum class Muezzin { Alafasy, AliMulla }
@@ -21,12 +23,32 @@ data class PrayerAlerts(
     }
 }
 
+data class SilentMode(
+    val isOn: Boolean = false,
+    val minutes: Int = MINUTES,
+    val lastStart: Instant? = null,
+    val until: Instant? = null,
+) {
+    companion object {
+        const val MINUTES = 20
+        const val STEP = 5
+        val Range = 2 * STEP..60
+    }
+}
+
+data class Countdown(val isOn: Boolean = false, val hiddenUntil: Instant? = null)
+
+enum class AlertProblem { Notifications, Battery, ExactAlarms, Clock, AlarmVolume }
+
 data class AlertSettings(
     val adhanAnswered: Boolean = false,
     val prayers: Map<Prayer, PrayerAlerts> = emptyMap(),
     val muezzin: Muezzin = Muezzin.Alafasy,
     val fajrMuezzin: Muezzin = Muezzin.Alafasy,
     val volume: Float = 1f,
+    val silentMode: SilentMode = SilentMode(),
+    val countdown: Countdown = Countdown(),
+    val hiddenProblems: Set<AlertProblem> = emptySet(),
 ) {
     val isOn: Boolean get() = prayers.values.any(PrayerAlerts::isOn)
 

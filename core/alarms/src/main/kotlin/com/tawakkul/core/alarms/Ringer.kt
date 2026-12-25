@@ -11,19 +11,24 @@ enum class RingerState { Normal, Quiet, InCall }
 
 interface Ringer {
     val state: RingerState
+
+    val isQuiet: Boolean
 }
 
-internal class SystemRinger @Inject constructor(@ApplicationContext private val context: Context) : Ringer {
+internal class SystemRinger @Inject constructor(@ApplicationContext context: Context) : Ringer {
+    private val audio = checkNotNull(context.getSystemService<AudioManager>())
+    private val notifications = checkNotNull(context.getSystemService<NotificationManager>())
+
     override val state: RingerState
-        get() {
-            val audio = checkNotNull(context.getSystemService<AudioManager>())
-            val filter = checkNotNull(context.getSystemService<NotificationManager>()).currentInterruptionFilter
-            return when {
-                audio.mode in Calls -> RingerState.InCall
-                audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || filter in DoNotDisturb -> RingerState.Quiet
-                else -> RingerState.Normal
-            }
+        get() = when {
+            audio.mode in Calls -> RingerState.InCall
+            isQuiet -> RingerState.Quiet
+            else -> RingerState.Normal
         }
+
+    override val isQuiet: Boolean
+        get() = audio.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+            notifications.currentInterruptionFilter in DoNotDisturb
 
     private companion object {
         val Calls = setOf(

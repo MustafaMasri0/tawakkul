@@ -2,7 +2,8 @@ package com.tawakkul.feature.hub
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.alarms.health.AlertHealth
+import com.tawakkul.core.alarms.health.HealthReport
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PlaceRepository
@@ -10,6 +11,7 @@ import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.data.PrayerTimesRepository
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingPositionRepository
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerSound
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,7 +35,7 @@ class HubViewModel @Inject constructor(
     private val places: PlaceRepository,
     private val quran: QuranRepository,
     private val alerts: AlertSettingsRepository,
-    alarms: AlarmSink,
+    private val health: AlertHealth,
 ) : ViewModel() {
     private val location = MutableStateFlow(LocationSearch.Idle)
 
@@ -40,9 +43,19 @@ class HubViewModel @Inject constructor(
         prayerTimes.prayerTimes,
         positions.position().map { readingPlace(it ?: OpeningVerse) },
         location,
-        combine(alerts.settings, alarms.exactAllowed, ::alertsState),
+        combine(alerts.settings, health.report, ::alertsState),
         HubUiState::Ready,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HubUiState.Loading)
+
+    init {
+        viewModelScope.launch { health.report.collect(::forgetSolvedProblems) }
+    }
+
+    fun onShown() = health.lookAgain()
+
+    fun onHideProblem(problem: AlertProblem) {
+        viewModelScope.launch { alerts.update { it.copy(hiddenProblems = it.hiddenProblems + problem) } }
+    }
 
     fun onAdhanAnswer(yes: Boolean) {
         viewModelScope.launch {
@@ -65,10 +78,21 @@ class HubViewModel @Inject constructor(
         }
     }
 
-    private fun alertsState(settings: AlertSettings, exactAllowed: Boolean) = AlertsState(
+    private suspend fun forgetSolvedProblems(report: HealthReport) {
+        val hidden = alerts.settings.first().hiddenProblems
+        if (!report.problems.containsAll(hidden)) {
+            alerts.update { it.copy(hiddenProblems = it.hiddenProblems intersect report.problems.toSet()) }
+        }
+    }
+
+    private fun alertsState(settings: AlertSettings, report: HealthReport) = AlertsState(
         asksAboutTheAdhan = !settings.adhanAnswered,
-        on = Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn },
-        mayBeLate = settings.isOn && !exactAllowed,
+        on = if (AlertProblem.Notifications in report.problems) {
+            emptySet()
+        } else {
+            Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn }
+        },
+        problem = report.problems.firstOrNull { it !in settings.hiddenProblems }.takeIf { settings.isOn },
     )
 
     private suspend fun readingPlace(verse: VerseKey): ReadingPlace? {
@@ -97,7 +121,7 @@ sealed interface HubUiState {
 data class AlertsState(
     val asksAboutTheAdhan: Boolean = false,
     val on: Set<Prayer> = emptySet(),
-    val mayBeLate: Boolean = false,
+    val problem: AlertProblem? = null,
 )
 
 data class ReadingPlace(val surah: Surah, val ayah: Int, val page: Int)

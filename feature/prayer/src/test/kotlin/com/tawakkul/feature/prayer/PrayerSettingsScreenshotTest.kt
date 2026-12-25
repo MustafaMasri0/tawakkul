@@ -11,8 +11,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.tawakkul.core.alarms.health.HealthReport
+import com.tawakkul.core.alarms.health.PhoneMaker
+import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.navigation.CalculationChoice
 import com.tawakkul.core.prayertimes.Calculation
@@ -80,6 +84,32 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
     }
 
     @Test
+    fun healthyAlerts() = capture("health_fine") {
+        AlertHealthScreen(HealthReport(isOn = true, isAudible = true, city = Cities.Riyadh), AlertHealthActions())
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    fun blockedAlerts() = capture("health_blocked") { AlertHealthScreen(blocked, AlertHealthActions()) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h2800dp-xhdpi")
+    fun blockedAlertsInLargeText() {
+        RuntimeEnvironment.setFontScale(1.8f)
+        capture("health_large_text") { AlertHealthScreen(blocked, AlertHealthActions()) }
+    }
+
+    @Test
+    fun silentMode() = capture("silent_mode") {
+        SilentModeScreen(SilentModeUiState.Ready(isOn = true, minutes = 20, isAllowed = true), SilentModeActions())
+    }
+
+    @Test
+    fun silentModeNotAllowed() = capture("silent_mode_not_allowed") {
+        SilentModeScreen(SilentModeUiState.Ready(isOn = true, minutes = 10, isAllowed = false), SilentModeActions())
+    }
+
+    @Test
     fun khutbahTime() {
         show { KhutbahDialog(LocalTime.of(12, 30), onDismiss = {}, onConfirm = {}) }
         compose.onNode(isDialog()).captureRoboImage(path("khutbah_time"))
@@ -127,6 +157,15 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
     }
 
     companion object {
+        private val blocked = HealthReport(
+            isOn = true,
+            isAudible = true,
+            city = Cities.Riyadh,
+            problems = AlertProblem.entries,
+            waitsForTheVoice = true,
+            isQuietNow = true,
+            phone = PhoneState(maker = PhoneMaker.Samsung, pausesUnusedApps = true),
+        )
         private val SaudiMinutes = Prayer.entries.zip(listOf(25, 20, 20, 10, 20)).toMap()
         private val adhan = Prayer.entries.zip(
             listOf(

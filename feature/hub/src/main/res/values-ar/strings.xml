@@ -39,4 +39,16 @@
     <string name="hub_adhan_question_body">للصلوات الخمس. لا يُسمع حين يكون الهاتف في الوضع الصامت. اضغط على أي صلاة لتغيير تنبيهها.</string>
     <string name="hub_adhan_no">لا، شكرًا</string>
     <string name="hub_adhan_yes">نعم</string>
+    <string name="hub_not_now">ليس الآن</string>
+    <string name="hub_open_settings">فتح الإعدادات</string>
+    <string name="hub_notifications_off">تنبيهات الصلاة متوقفة</string>
+    <string name="hub_notifications_off_body">الإشعارات مغلقة لتوكّل في إعدادات الهاتف، فلا تظهر تنبيهات الصلاة.</string>
+    <string name="hub_restricted">قد لا تصل التنبيهات</string>
+    <string name="hub_restricted_body">يقيّد هاتفك عمل توكّل في الخلفية لتوفير البطارية. اسمح له بالعمل ليُرفع الأذان.</string>
+    <string name="hub_late">قد تتأخر التنبيهات</string>
+    <string name="hub_late_body">يحتاج أندرويد إلى إذنك ليصل التنبيه في دقيقته. اسمح لتوكّل بالمنبّهات والتذكيرات.</string>
+    <string name="hub_clock">ساعة هاتفك على منطقة زمنية أخرى</string>
+    <string name="hub_clock_body">تبقى التنبيهات صامتة حتى تُضبط مدينتك، كي لا يُرفع الأذان في غير وقته.</string>
+    <string name="hub_volume_off">لن تسمع الأذان</string>
+    <string name="hub_volume_off_body">يُرفع الأذان بمستوى صوت المنبّه، وهو الآن مكتوم.</string>
 </resources>

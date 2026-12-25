@@ -1,6 +1,6 @@
 # Reliability and silent mode
 
-Status: ready-for-agent
+Status: in-progress
 Spec: ../spec.md (slice 5, stories 34–36)
 Blocked by: 03
 

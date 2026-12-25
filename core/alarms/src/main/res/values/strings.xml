@@ -6,6 +6,8 @@
     <string name="alarms_channel_prayer">Prayer times</string>
     <string name="alarms_channel_silent">Prayer times, silent</string>
     <string name="alarms_channel_reminders">Prayer reminders</string>
+    <string name="alarms_channel_countdown">Next prayer countdown</string>
+    <string name="alarms_silent_mode">Prayer</string>
     <string name="alarms_stop">Stop</string>
     <string name="alarms_prayer_text">It\'s time to pray · %1$s</string>
     <string name="alarms_reminder_title">%1$s in %2$s\u00A0min</string>

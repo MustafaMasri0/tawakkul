@@ -39,4 +39,16 @@
     <string name="hub_adhan_question_body">For all five prayers. It stays quiet when the phone is on silent. Tap a prayer to change it.</string>
     <string name="hub_adhan_no">No thanks</string>
     <string name="hub_adhan_yes">Yes</string>
+    <string name="hub_not_now">Not now</string>
+    <string name="hub_open_settings">Open settings</string>
+    <string name="hub_notifications_off">Prayer alerts are off</string>
+    <string name="hub_notifications_off_body">Notifications are off for Tawakkul in your phone\'s settings, so its prayer alerts can\'t show.</string>
+    <string name="hub_restricted">Alerts may not come</string>
+    <string name="hub_restricted_body">Your phone restricts Tawakkul in the background to save battery. Allow it to run so the adhan can play.</string>
+    <string name="hub_late">Alerts may come late</string>
+    <string name="hub_late_body">Android needs your permission to ring at the exact time. Allow alarms and reminders for Tawakkul.</string>
+    <string name="hub_clock">Your phone\'s clock is in another time zone</string>
+    <string name="hub_clock_body">Alerts stay silent until your city is right, so old times never ring.</string>
+    <string name="hub_volume_off">You won\'t hear the adhan</string>
+    <string name="hub_volume_off_body">The adhan uses the alarm volume, and it\'s turned all the way down.</string>
 </resources>

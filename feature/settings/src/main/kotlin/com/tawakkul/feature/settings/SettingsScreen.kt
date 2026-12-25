@@ -4,6 +4,7 @@ import android.icu.text.ListFormatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -34,17 +36,25 @@ import com.tawakkul.core.designsystem.component.countryName
 import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.methodName
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
+import com.tawakkul.core.navigation.AlertHealthRoute
 import com.tawakkul.core.navigation.CalculationRoute
 import com.tawakkul.core.navigation.DownloadsRoute
 import com.tawakkul.core.navigation.IqamaRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SettingsRoute
+import com.tawakkul.core.navigation.SilentModeRoute
 import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.settingsEntry(navigator: Navigator, onBack: () -> Unit) {
     panelEntry<SettingsRoute> {
         val viewModel = hiltViewModel<SettingsViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askForNotifications = rememberNotificationRequest()
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onShown()
+            onPauseOrDispose {}
+        }
         SettingsScreen(
             state = state,
             onBack = onBack,
@@ -53,9 +63,23 @@ fun EntryProviderScope<NavKey>.settingsEntry(navigator: Navigator, onBack: () ->
             onOpenDownloads = { navigator.navigate(DownloadsRoute) },
             onOpenCalculation = { navigator.navigate(CalculationRoute) },
             onOpenIqama = { navigator.navigate(IqamaRoute) },
+            alerts = AlertActions(
+                onOpenSilentMode = { navigator.navigate(SilentModeRoute) },
+                onCountdownChange = {
+                    if (it) askForNotifications()
+                    viewModel.onCountdownChange(it)
+                },
+                onOpenHealth = { navigator.navigate(AlertHealthRoute) },
+            ),
         )
     }
 }
+
+internal class AlertActions(
+    val onOpenSilentMode: () -> Unit = {},
+    val onCountdownChange: (Boolean) -> Unit = {},
+    val onOpenHealth: () -> Unit = {},
+)
 
 private data class Credit(@StringRes val title: Int, @StringRes val detail: Int)
 
@@ -77,6 +101,7 @@ internal fun SettingsScreen(
     onOpenDownloads: () -> Unit,
     onOpenCalculation: () -> Unit,
     onOpenIqama: () -> Unit,
+    alerts: AlertActions,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -107,6 +132,7 @@ internal fun SettingsScreen(
                 item { SectionHeader(R.string.settings_prayer_title) }
                 item { LinkItem(R.string.settings_calculation, calculationDetail(state.prayer), onOpenCalculation) }
                 item { LinkItem(R.string.settings_iqama, iqamaDetail(state.prayer), onOpenIqama) }
+                alertItems(state.alerts, alerts)
             }
             item { SectionHeader(R.string.settings_about_title) }
             items(Credits) { credit ->
@@ -124,6 +150,23 @@ internal fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.alertItems(alerts: AlertSummary, actions: AlertActions) {
+    item {
+        LinkItem(R.string.settings_silent_mode, silentModeDetail(alerts), actions.onOpenSilentMode)
+    }
+    item {
+        SwitchItem(
+            title = R.string.settings_countdown,
+            detail = R.string.settings_countdown_detail,
+            checked = alerts.showsCountdown,
+            onCheckedChange = actions.onCountdownChange,
+        )
+    }
+    item {
+        LinkItem(R.string.settings_health, stringResource(alerts.health.label), actions.onOpenHealth)
     }
 }
 
@@ -191,6 +234,20 @@ private fun iqamaDetail(prayer: PrayerSummary?): String {
         else -> stringResource(R.string.settings_iqama_none_in, countryName(country))
     }
 }
+
+@Composable
+private fun silentModeDetail(alerts: AlertSummary): String = when {
+    alerts.silentMinutes == null -> stringResource(R.string.settings_silent_mode_off)
+    !alerts.maySilence -> stringResource(R.string.settings_silent_mode_not_allowed)
+    else -> stringResource(DesignR.string.designsystem_minutes, localizedNumber(alerts.silentMinutes))
+}
+
+private val AlertsHealth.label: Int
+    get() = when (this) {
+        AlertsHealth.NothingOn -> R.string.settings_health_nothing_on
+        AlertsHealth.Fine -> R.string.settings_health_fine
+        AlertsHealth.Blocked -> R.string.settings_health_blocked
+    }
 
 @Composable
 private fun reciterNames(): String {

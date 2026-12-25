@@ -8,7 +8,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -87,33 +86,6 @@ private fun PrayerIqamaItem(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SwitchItem(name, detail, index, count, checked = usesMosque, onChange = onUseMosque)
         if (iqama.mosque != null) MinutesItem(name, iqama.mosque, index, onMinutesChange)
-    }
-}
-
-@Composable
-private fun SwitchItem(
-    title: String,
-    detail: String,
-    index: Int,
-    count: Int,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
-    val colors = itemColors()
-    SegmentedListItem(
-        checked = checked,
-        onCheckedChange = onChange,
-        shapes = shapes.copy(selectedShape = shapes.shape),
-        colors = colors.copy(
-            selectedContainerColor = colors.containerColor,
-            selectedContentColor = colors.contentColor,
-            selectedSupportingContentColor = colors.supportingContentColor,
-        ),
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        supportingContent = { Text(detail) },
-    ) {
-        Text(title)
     }
 }
 

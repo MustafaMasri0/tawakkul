@@ -8,5 +8,6 @@
     <dimen name="designsystem_number_size">40dp</dimen>
     <dimen name="designsystem_group_padding">4dp</dimen>
     <dimen name="designsystem_card_padding">24dp</dimen>
+    <dimen name="designsystem_card_icon_gap">12dp</dimen>
     <dimen name="designsystem_card_gap">8dp</dimen>
 </resources>

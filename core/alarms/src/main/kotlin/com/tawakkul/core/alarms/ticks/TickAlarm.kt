@@ -1,6 +1,5 @@
 package com.tawakkul.core.alarms.ticks
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -37,11 +36,7 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
             }
 
             is Tick.Exact -> {
-                try {
-                    setExact(tick.at, exact)
-                } catch (_: SecurityException) {
-                    manager.cancel(exact)
-                }
+                setExact(tick.at, exact)
                 manager.set(AlarmManager.RTC, (tick.at + PermissionLossCheck).toEpochMilli(), fallback)
             }
 
@@ -52,13 +47,14 @@ internal class SystemTickAlarm @Inject constructor(@ApplicationContext private v
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun setExact(at: Instant, tick: PendingIntent) {
+    private fun setExact(at: Instant, tick: PendingIntent) = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC, at.toEpochMilli(), tick)
         } else {
             manager.setExact(AlarmManager.RTC, at.toEpochMilli(), tick)
         }
+    } catch (_: SecurityException) {
+        manager.cancel(tick)
     }
 
     private fun pending(action: String): PendingIntent =

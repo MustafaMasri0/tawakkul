@@ -33,4 +33,13 @@
     <string name="settings_iqama_none">لا توجد أوقات معلنة</string>
     <string name="settings_iqama_none_in">لا توجد أوقات معلنة في %1$s</string>
     <string name="settings_no_city">لم تُحدَّد المدينة بعد</string>
+    <string name="settings_silent_mode">الوضع الصامت التلقائي</string>
+    <string name="settings_silent_mode_off">متوقف</string>
+    <string name="settings_silent_mode_not_allowed">يحتاج إلى إذنك</string>
+    <string name="settings_countdown">الصلاة القادمة في الإشعارات</string>
+    <string name="settings_countdown_detail">إشعار صامت يعدّ الوقت الباقي على الأذان القادم.</string>
+    <string name="settings_health">فحص الإشعارات</string>
+    <string name="settings_health_nothing_on">لا تنبيه مفعّل</string>
+    <string name="settings_health_fine">كل التنبيهات تعمل في وقتها</string>
+    <string name="settings_health_blocked">قد لا تصل بعض التنبيهات</string>
 </resources>
