@@ -16,4 +16,7 @@
     <string name="designsystem_hours">%1$s\u00A0h</string>
     <string name="designsystem_minutes">%1$s\u00A0min</string>
     <string name="designsystem_seconds">%1$s\u00A0s</string>
+    <string name="designsystem_late_alerts_title">Alerts may come late</string>
+    <string name="designsystem_late_alerts_body">Android needs your permission to ring at the exact time. Allow alarms and reminders for Tawakkul.</string>
+    <string name="designsystem_allow">Allow</string>
 </resources>

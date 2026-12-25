@@ -1,6 +1,7 @@
 package com.tawakkul.core.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.VerseKey
 import kotlinx.serialization.Serializable
 
@@ -36,7 +37,10 @@ data class SurahDownloadsRoute(val recitation: String) : PanelRoute
 data object HubRoute : PanelRoute
 
 @Serializable
-data object PrayerRoute : PanelRoute
+data class PrayerRoute(val prayer: Prayer) : PanelRoute
+
+@Serializable
+data class AdhanVoiceRoute(val prayer: Prayer) : PanelRoute
 
 @Serializable
 data object CityRoute : PanelRoute

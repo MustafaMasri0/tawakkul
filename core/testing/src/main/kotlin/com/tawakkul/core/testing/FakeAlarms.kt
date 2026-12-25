@@ -1,0 +1,47 @@
+package com.tawakkul.core.testing
+
+import com.tawakkul.core.alarms.AdhanRequest
+import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.alarms.Announcer
+import com.tawakkul.core.alarms.PrayerAlarm
+import com.tawakkul.core.alarms.Ringer
+import com.tawakkul.core.alarms.RingerState
+import com.tawakkul.core.prayertimes.City
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class FakeAlarmSink(exactAllowed: Boolean = true) : AlarmSink {
+    override val exactAllowed = MutableStateFlow(exactAllowed)
+
+    var alarms = emptyList<PrayerAlarm>()
+        private set
+
+    override fun replaceAll(alarms: List<PrayerAlarm>) {
+        this.alarms = alarms
+    }
+}
+
+class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer
+
+class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
+    val played = mutableListOf<AdhanRequest>()
+    val notified = mutableListOf<Pair<PrayerAlarm, Boolean>>()
+    var question: City? = null
+        private set
+
+    override fun play(adhan: AdhanRequest): Boolean {
+        if (canPlay) played += adhan
+        return canPlay
+    }
+
+    override fun notify(alarm: PrayerAlarm, withSound: Boolean) {
+        notified += alarm to withSound
+    }
+
+    override fun askToUpdateTimes(city: City) {
+        question = city
+    }
+
+    override fun forgetUpdateQuestion() {
+        question = null
+    }
+}

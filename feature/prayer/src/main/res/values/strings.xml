@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="prayer_prayer_title">Prayer times</string>
     <string name="prayer_qibla_title">Qibla</string>
     <string name="prayer_choose_city">Choose city</string>
     <string name="prayer_clear">Clear</string>

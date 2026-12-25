@@ -8,6 +8,8 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.alarms)
+    implementation(projects.core.audio)
     implementation(projects.core.data)
 
     testImplementation(libs.robolectric)

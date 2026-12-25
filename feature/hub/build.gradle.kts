@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.alarms)
     implementation(projects.core.data)
     implementation(projects.core.quran)
 

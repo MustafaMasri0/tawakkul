@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -46,6 +47,7 @@ class PrayerTimesJourneyTest {
         prayers.forEach { assertTrue(it, isShown(hasContentDescription("$it, ", substring = true))) }
         assertTrue(isShown(hasContentDescription(", iqama ", substring = true)))
 
+        compose.onNode(hasText("Continue reading")).performScrollTo()
         tap(hasText("Continue reading"))
         awaitNode(contents)
         awaitNode(pillWithAPrayer)

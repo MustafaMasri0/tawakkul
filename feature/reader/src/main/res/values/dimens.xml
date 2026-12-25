@@ -39,7 +39,6 @@
     <dimen name="reader_rule_gap">12dp</dimen>
     <dimen name="reader_verse_margin">8dp</dimen>
     <dimen name="reader_verse_inset">12dp</dimen>
-    <dimen name="reader_group_padding">4dp</dimen>
     <dimen name="reader_verse_gap">8dp</dimen>
     <dimen name="reader_verse_bottom">16dp</dimen>
     <dimen name="reader_verse_placeholder">160dp</dimen>

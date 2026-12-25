@@ -22,4 +22,6 @@
     <string name="settings_credit_cities_detail">City names and places from GeoNames, under the Creative Commons Attribution 4.0 licence.</string>
     <string name="settings_credit_prayer_title">Prayer times</string>
     <string name="settings_credit_prayer_detail">Worked out on this phone with Adhan by Batoul Apps, under the MIT licence.</string>
+    <string name="settings_credit_adhan_title">Adhan recordings</string>
+    <string name="settings_credit_adhan_detail">Mishary Rashid Alafasy, from islamweb.net. Ali Ahmed Mulla at the Grand Mosque in Makkah, 20 November 2009, from archive.org.</string>
 </resources>

@@ -37,7 +37,9 @@ fun localizedDecimal(value: Float): String = formatDecimal(value, LocalConfigura
 
 @Composable
 @ReadOnlyComposable
-fun localizedDigits(text: String): String = if (isArabicUi()) {
+fun localizedDigits(text: String): String = formatDigits(text, LocalConfiguration.current.locales[0])
+
+fun formatDigits(text: String, locale: Locale): String = if (locale.isArabic) {
     text.replace(Regex("[0-9]")) { formatArabicNumber(it.value.toInt()) }
 } else {
     text

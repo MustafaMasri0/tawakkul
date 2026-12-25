@@ -32,4 +32,11 @@
     <string name="hub_quran">Quran</string>
     <string name="hub_continue_reading">Continue reading</string>
     <string name="hub_reading_place">%1$s %2$s · page %3$s</string>
+    <string name="hub_alerts_on">Alerts on</string>
+    <string name="hub_alerts_off">Alerts off</string>
+    <string name="hub_open_alerts">Change alerts</string>
+    <string name="hub_adhan_question">Hear the adhan at prayer times?</string>
+    <string name="hub_adhan_question_body">For all five prayers. It stays quiet when the phone is on silent. Tap a prayer to change it.</string>
+    <string name="hub_adhan_no">No thanks</string>
+    <string name="hub_adhan_yes">Yes</string>
 </resources>

@@ -16,4 +16,7 @@
     <string name="designsystem_hours">%1$s\u00A0س</string>
     <string name="designsystem_minutes">%1$s\u00A0د</string>
     <string name="designsystem_seconds">%1$s\u00A0ث</string>
+    <string name="designsystem_late_alerts_title">قد تتأخر التنبيهات</string>
+    <string name="designsystem_late_alerts_body">يحتاج أندرويد إلى إذنك للتنبيه في الوقت المحدد تمامًا. اسمح بالمنبّهات والتذكيرات لتطبيق توكّل.</string>
+    <string name="designsystem_allow">السماح</string>
 </resources>

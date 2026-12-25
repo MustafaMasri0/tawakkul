@@ -6,9 +6,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.rememberLocationRequest
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.navigation.CityRoute
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
+import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.SettingsRoute
 import com.tawakkul.core.navigation.panelEntry
 
@@ -17,12 +19,18 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
         val viewModel = hiltViewModel<HubViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val askForLocation = rememberLocationRequest(viewModel::onLocationAnswer)
+        val askForNotifications = rememberNotificationRequest()
         HubScreen(
             state = state,
             actions = HubActions(
                 onBack = onBack,
                 onUseLocation = askForLocation,
                 onChooseCity = { navigator.navigate(CityRoute) },
+                onAnswerAdhan = { yes ->
+                    if (yes) askForNotifications()
+                    viewModel.onAdhanAnswer(yes)
+                },
+                onOpenAlerts = { navigator.navigate(PrayerRoute(it)) },
                 onContinueReading = onContinueReading,
                 onOpenSettings = { navigator.navigate(SettingsRoute) },
             ),

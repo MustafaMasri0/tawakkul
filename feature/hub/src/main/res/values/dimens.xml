@@ -20,4 +20,7 @@
     <dimen name="hub_section_top">32dp</dimen>
     <dimen name="hub_section_start">16dp</dimen>
     <dimen name="hub_section_bottom">12dp</dimen>
+    <dimen name="hub_bell">20dp</dimen>
+    <dimen name="hub_bell_gap">12dp</dimen>
+    <dimen name="hub_question_gap">14dp</dimen>
 </resources>

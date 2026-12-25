@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 internal class StoredRecitationDownloads @Inject constructor(
     private val files: RecitationFiles,
     private val sizes: RecitationSizes,
-    private val fetcher: VerseFetcher,
+    private val fetcher: AudioFetcher,
     private val scheduler: DownloadScheduler,
     private val quran: QuranRepository,
     private val network: NetworkMonitor,
@@ -200,7 +200,7 @@ internal class StoredRecitationDownloads @Inject constructor(
         val places = Semaphore(PARALLEL_FILES)
         files.missing(surah, verseCount(surah)).forEach { verse ->
             launch {
-                val bytes = places.withPermit { fetcher.fetch(verse) }
+                val bytes = places.withPermit { fetcher.fetch(verse.address, verse.file) }
                 count(surah, bytes.takeUnless { verse.basmala } ?: 0L)
             }
         }

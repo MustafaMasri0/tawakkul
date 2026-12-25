@@ -2,11 +2,13 @@ package com.tawakkul.feature.hub
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +28,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -40,7 +41,12 @@ import com.tawakkul.core.model.Prayer
 import java.time.Instant
 
 @Composable
-internal fun PrayerList(times: PrayerTimes.Ready, modifier: Modifier = Modifier) {
+internal fun PrayerList(
+    times: PrayerTimes.Ready,
+    alertsOn: Set<Prayer>,
+    onOpenAlerts: (Prayer) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val showsIqama = times.iqama != null
     Surface(
         shape = MaterialTheme.shapes.largeIncreased.copy(
@@ -53,7 +59,7 @@ internal fun PrayerList(times: PrayerTimes.Ready, modifier: Modifier = Modifier)
         Column(Modifier.padding(dimensionResource(R.dimen.hub_list_padding))) {
             Header(showsIqama)
             Prayer.entries.forEach { prayer ->
-                PrayerRow(times, prayer)
+                PrayerRow(times, prayer, RowAlerts(prayer in alertsOn) { onOpenAlerts(prayer) })
                 if (prayer == Prayer.Fajr) {
                     TimeRow(
                         name = stringResource(R.string.hub_sunrise),
@@ -68,7 +74,7 @@ internal fun PrayerList(times: PrayerTimes.Ready, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun PrayerRow(times: PrayerTimes.Ready, prayer: Prayer) {
+private fun PrayerRow(times: PrayerTimes.Ready, prayer: Prayer, alerts: RowAlerts) {
     val isJumuah = prayer == Prayer.Dhuhr && times.isFriday
     val name = prayerName(prayer, isJumuah)
     val adhan = times.clock(times.today.adhan.getValue(prayer))
@@ -91,6 +97,7 @@ private fun PrayerRow(times: PrayerTimes.Ready, prayer: Prayer) {
             spokenIqama,
             spokenKhutbah,
         ).orEmpty(),
+        alerts = alerts,
     )
 }
 
@@ -145,6 +152,7 @@ private fun Header(showsIqama: Boolean) {
         Text(stringResource(R.string.hub_prayer), style = style, modifier = Modifier.weight(NAME_WEIGHT))
         EndText(stringResource(R.string.hub_adhan), style, Modifier.weight(1f))
         if (showsIqama) EndText(stringResource(R.string.hub_iqama), style, Modifier.weight(1f))
+        BellSpace()
     }
 }
 
@@ -156,6 +164,7 @@ private fun TimeRow(
     note: String? = null,
     isNext: Boolean = false,
     spoken: String = stringResource(R.string.hub_spoken_time, name, adhan),
+    alerts: RowAlerts? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val time = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_NUMBERS)
@@ -164,16 +173,22 @@ private fun TimeRow(
         color = if (isNext) colors.primaryContainer else Color.Transparent,
         contentColor = if (isNext) colors.onPrimaryContainer else colors.onSurface,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+        modifier = Modifier.rowSemantics(spoken, alerts),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                .then(if (alerts == null) Modifier else Modifier.clickable(onClick = alerts.onOpen))
                 .heightIn(min = dimensionResource(R.dimen.hub_row_height))
                 .padding(horizontal = dimensionResource(R.dimen.hub_row_padding)),
         ) {
             Column(Modifier.weight(NAME_WEIGHT)) {
-                Text(name, style = emphasis)
+                Text(
+                    text = name,
+                    autoSize = TextAutoSize.StepBased(maxFontSize = emphasis.fontSize),
+                    maxLines = 1,
+                    style = emphasis,
+                )
                 if (note != null) Text(note, style = MaterialTheme.typography.labelMedium)
             }
             EndText(adhan, emphasis, Modifier.weight(1f))
@@ -181,6 +196,7 @@ private fun TimeRow(
                 val quiet = if (isNext) LocalContentColor.current else colors.onSurfaceVariant
                 EndText(iqama, time.copy(color = quiet), Modifier.weight(1f))
             }
+            if (alerts == null) BellSpace() else Bell(alerts.isOn, isNext)
         }
     }
 }
@@ -193,6 +209,6 @@ private fun EndText(text: String, style: TextStyle, modifier: Modifier = Modifie
 @Composable
 private fun PrayerTimes.Ready.clock(time: Instant): String = clockTime(time.atZone(zone).toLocalTime())
 
-private const val NAME_WEIGHT = 1.4f
+private const val NAME_WEIGHT = 1.2f
 private const val HALF_TURN = 180f
 private const val TABULAR_NUMBERS = "tnum"

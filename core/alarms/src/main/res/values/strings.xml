@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarms_muezzin_alafasy">Mishary Rashid Alafasy</string>
+    <string name="alarms_muezzin_ali_mulla">Ali Ahmed Mulla, Makkah</string>
+    <string name="alarms_channel_adhan">Adhan</string>
+    <string name="alarms_channel_prayer">Prayer times</string>
+    <string name="alarms_channel_silent">Prayer times, silent</string>
+    <string name="alarms_channel_reminders">Prayer reminders</string>
+    <string name="alarms_stop">Stop</string>
+    <string name="alarms_prayer_text">It\'s time to pray · %1$s</string>
+    <string name="alarms_reminder_title">%1$s in %2$s\u00A0min</string>
+    <string name="alarms_reminder_text">Adhan at %1$s</string>
+    <string name="alarms_iqama_title">%1$s iqama</string>
+    <string name="alarms_iqama_text">The congregation stands at %1$s</string>
+    <string name="alarms_update_title">Update your prayer times?</string>
+    <string name="alarms_update_text">The time zone changed, and your times are still for %1$s. The adhan stays silent until you update them.</string>
+</resources>

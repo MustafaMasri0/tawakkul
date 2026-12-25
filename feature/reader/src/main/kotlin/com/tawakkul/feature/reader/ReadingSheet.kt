@@ -2,19 +2,13 @@ package com.tawakkul.feature.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -28,8 +22,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
@@ -47,11 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.ConnectedGroup
 import com.tawakkul.core.designsystem.component.QuickCloseSheet
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.LineSpacing
@@ -182,38 +174,6 @@ private fun LineSpacingGroup(selected: LineSpacing, enabled: Boolean, onSelect: 
         ),
         enabled = enabled,
     ) { Text(stringResource(it.label), textAlign = TextAlign.Center) }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun <T> ConnectedGroup(
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    colors: ToggleButtonColors,
-    enabled: Boolean = true,
-    label: @Composable (T) -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
-    ) {
-        options.forEachIndexed { index, option ->
-            ToggleButton(
-                checked = option == selected,
-                onCheckedChange = { onSelect(option) },
-                enabled = enabled,
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                colors = colors,
-                contentPadding = PaddingValues(dimensionResource(R.dimen.reader_group_padding)),
-                modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
-            ) { label(option) }
-        }
-    }
 }
 
 @Composable

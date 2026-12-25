@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="prayer_margin">16dp</dimen>
+    <dimen name="prayer_bottom">32dp</dimen>
+    <dimen name="prayer_section_top">24dp</dimen>
+    <dimen name="prayer_section_bottom">12dp</dimen>
+    <dimen name="prayer_group_gap">14dp</dimen>
+    <dimen name="prayer_control_gap">8dp</dimen>
+    <dimen name="prayer_circle">40dp</dimen>
 </resources>

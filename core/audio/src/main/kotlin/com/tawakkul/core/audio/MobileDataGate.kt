@@ -44,7 +44,7 @@ class MobileDataGate @Inject constructor(
         refusals.tryEmit(false)
     }
 
-    internal suspend fun pass(): Boolean {
+    suspend fun pass(): Boolean {
         if (!blocked.first()) return true
         waiting.update { it + 1 }
         try {
