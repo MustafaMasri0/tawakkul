@@ -3,6 +3,7 @@ package com.tawakkul.checks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import java.time.Instant
+import java.util.regex.Pattern
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,7 +34,7 @@ class AdhanCheck : PrayerCheck() {
         device.wakeUp()
         shell("wm dismiss-keyguard")
         device.openNotification()
-        find(By.text("Stop")).click()
+        find(By.text(Pattern.compile("stop", Pattern.CASE_INSENSITIVE))).click()
         assertTrue("Stop did not stop it", waitUntil { !isRinging() })
     }
 
