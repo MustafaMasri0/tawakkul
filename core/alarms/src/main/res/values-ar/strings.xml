@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarms_muezzin_alafasy">مشاري بن راشد العفاسي</string>
+    <string name="alarms_muezzin_ali_mulla">علي أحمد ملا، مكة</string>
+    <string name="alarms_channel_adhan">الأذان</string>
+    <string name="alarms_channel_prayer">مواقيت الصلاة</string>
+    <string name="alarms_channel_silent">مواقيت الصلاة بلا صوت</string>
+    <string name="alarms_channel_reminders">تذكيرات الصلاة</string>
+    <string name="alarms_stop">إيقاف</string>
+    <string name="alarms_prayer_text">حان وقت الصلاة · %1$s</string>
+    <string name="alarms_reminder_title">%1$s بعد %2$s\u00A0د</string>
+    <string name="alarms_reminder_text">الأذان %1$s</string>
+    <string name="alarms_iqama_title">إقامة %1$s</string>
+    <string name="alarms_iqama_text">تُقام الصلاة %1$s</string>
+    <string name="alarms_update_title">هل تريد تحديث مواقيت الصلاة؟</string>
+    <string name="alarms_update_text">تغيّرت المنطقة الزمنية، ومواقيتك ما زالت لمدينة %1$s. يبقى الأذان صامتًا حتى تحدّثها.</string>
+</resources>

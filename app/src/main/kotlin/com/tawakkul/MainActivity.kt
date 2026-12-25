@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.tawakkul.core.alarms.notify.EXTRA_OPEN_PRAYER_TIMES
+import com.tawakkul.core.alarms.notify.EXTRA_OPEN_READER
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationService
 import com.tawakkul.core.data.IqamaUpdates
@@ -16,6 +18,7 @@ import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.feature.player.MobileDataQuestion
 import com.tawakkul.feature.player.OfflineSnackbar
+import com.tawakkul.navigation.Opening
 import com.tawakkul.navigation.TawakkulNavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -35,17 +38,17 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var iqamaUpdates: IqamaUpdates
 
-    private val recitationTaps = Channel<Unit>(Channel.CONFLATED)
-    private val recitationRequests = recitationTaps.receiveAsFlow()
+    private val notificationTaps = Channel<Opening>(Channel.CONFLATED)
+    private val openings = notificationTaps.receiveAsFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openRecitation(intent)
+        if (savedInstanceState == null) open(intent)
         setContent {
             TawakkulTheme {
                 Box {
-                    TawakkulNavDisplay(recitationRequests)
+                    TawakkulNavDisplay(openings)
                     OfflineSnackbar(Modifier.align(Alignment.BottomCenter))
                 }
                 MobileDataQuestion()
@@ -61,12 +64,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openRecitation(intent)
+        open(intent)
     }
 
-    private fun openRecitation(intent: Intent) {
-        if (!intent.getBooleanExtra(RecitationService.EXTRA_OPEN_RECITATION, false)) return
-        follow.start()
-        recitationTaps.trySend(Unit)
+    private fun open(intent: Intent) {
+        val opensRecitation = intent.getBooleanExtra(RecitationService.EXTRA_OPEN_RECITATION, false)
+        if (opensRecitation) follow.start()
+        if (opensRecitation || intent.getBooleanExtra(EXTRA_OPEN_READER, false)) {
+            notificationTaps.trySend(Opening.Reader)
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_PRAYER_TIMES, false)) {
+            notificationTaps.trySend(Opening.PrayerTimes)
+        }
     }
 }

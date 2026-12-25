@@ -2,12 +2,17 @@ package com.tawakkul.feature.hub
 
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
+import com.tawakkul.core.model.Prayer
+import com.tawakkul.core.model.PrayerAlerts
+import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.testing.Cities
+import com.tawakkul.core.testing.FakeAlarmSink
+import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakePrayerTimesRepository
 import com.tawakkul.core.testing.FakeQuranRepository
@@ -27,6 +32,8 @@ class HubViewModelTest {
     private val prayerTimes = FakePrayerTimesRepository()
     private val positions = FakeReadingPositionRepository()
     private val places = FakePlaceRepository()
+    private val alerts = FakeAlertSettingsRepository()
+    private val sink = FakeAlarmSink()
     private val fatihah = Surah(1, "الفاتحة", "Al-Fatihah", "", 7, Revelation.Meccan, 1)
     private val baqarah = Surah(2, "البقرة", "Al-Baqarah", "", 286, Revelation.Medinan, 2)
     private val quran = FakeQuranRepository(
@@ -67,9 +74,32 @@ class HubViewModelTest {
         assertEquals(LocationSearch.NotFound, viewModel.ready.location)
     }
 
+    @Test
+    fun yesTurnsOnTheAdhanForAllFivePrayers() = runTest(main.dispatcher) {
+        sink.exactAllowed.value = false
+        val viewModel = viewModel()
+        assertEquals(AlertsState(asksAboutTheAdhan = true), viewModel.ready.alerts)
+
+        viewModel.onAdhanAnswer(yes = true)
+
+        assertEquals(AlertsState(on = Prayer.entries.toSet(), mayBeLate = true), viewModel.ready.alerts)
+        Prayer.entries.forEach {
+            assertEquals(PrayerAlerts(PrayerSound.Adhan), alerts.settings.value.alerts(it))
+        }
+    }
+
+    @Test
+    fun noIsNotAskedAgainAndNothingRings() = runTest(main.dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onAdhanAnswer(yes = false)
+
+        assertEquals(AlertsState(), viewModel.ready.alerts)
+    }
+
     private val HubViewModel.ready get() = uiState.value as HubUiState.Ready
 
-    private fun TestScope.viewModel() = HubViewModel(prayerTimes, positions, places, quran).also {
+    private fun TestScope.viewModel() = HubViewModel(prayerTimes, positions, places, quran, alerts, sink).also {
         backgroundScope.launch { it.uiState.collect {} }
     }
 

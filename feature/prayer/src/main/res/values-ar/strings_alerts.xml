@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prayer_alerts_adhan">الأذان %1$s</string>
+    <string name="prayer_alerts_adhan_iqama">الأذان %1$s · الإقامة %2$s</string>
+    <string name="prayer_alerts_adhan_khutbah">الأذان %1$s · الخطبة %2$s</string>
+    <string name="prayer_alerts_at_the_time">عند دخول الوقت</string>
+    <string name="prayer_alerts_off">إيقاف</string>
+    <string name="prayer_alerts_silent">صامت</string>
+    <string name="prayer_alerts_short">قصير</string>
+    <string name="prayer_alerts_full">أذان</string>
+    <string name="prayer_alerts_off_detail">لا إشعار عند دخول الوقت.</string>
+    <string name="prayer_alerts_silent_detail">إشعار بلا صوت.</string>
+    <string name="prayer_alerts_short_detail">التكبير الأول فقط.</string>
+    <string name="prayer_alerts_full_detail">الأذان كاملًا. يمكن إيقافه من الإشعار أو بزر الصوت.</string>
+    <string name="prayer_alerts_voice">صوت الأذان</string>
+    <string name="prayer_alerts_fajr_voice">أذان الفجر</string>
+    <string name="prayer_alerts_play_sample">تشغيل مقطع بصوت %1$s</string>
+    <string name="prayer_alerts_stop_sample">إيقاف المقطع</string>
+    <string name="prayer_alerts_on_silent">التشغيل في الوضع الصامت</string>
+    <string name="prayer_alerts_on_silent_detail">وكذلك مع الاهتزاز و«عدم الإزعاج»</string>
+    <string name="prayer_alerts_reminder">تذكير قبل الوقت</string>
+    <string name="prayer_alerts_reminder_time">قبل %1$s</string>
+    <string name="prayer_alerts_earlier">تذكير أبكر</string>
+    <string name="prayer_alerts_later">تذكير أقرب إلى الوقت</string>
+    <string name="prayer_alerts_iqama">الإقامة</string>
+    <string name="prayer_alerts_iqama_reminder">تذكير الإقامة</string>
+    <string name="prayer_alerts_iqama_reminder_detail">عند إقامة الصلاة</string>
+    <string name="prayer_alerts_mosque_detail">حدّد أوقات الإقامة في مسجدك</string>
+    <string name="prayer_alerts_adjust_detail">إن اختلف توقيت مسجدك ببضع دقائق</string>
+    <string name="prayer_voice_downloaded">تم التنزيل</string>
+    <string name="prayer_voice_note">للظهر والعصر والمغرب والعشاء. وللفجر أذانه الخاص.</string>
+    <string name="prayer_voice_fajr_note">للفجر فقط، وفيه «الصلاة خير من النوم».</string>
+    <string name="prayer_voice_waiting">إلى أن يكتمل التنزيل، تسمع صوت الإشعارات المعتاد في هاتفك.</string>
+    <string name="prayer_voice_volume">مستوى صوت الأذان</string>
+    <string name="prayer_voice_volume_state">%1$s٪</string>
+</resources>

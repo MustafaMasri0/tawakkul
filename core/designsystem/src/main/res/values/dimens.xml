@@ -7,4 +7,6 @@
     <dimen name="designsystem_chip_spacing">8dp</dimen>
     <dimen name="designsystem_number_size">40dp</dimen>
     <dimen name="designsystem_group_padding">4dp</dimen>
+    <dimen name="designsystem_card_padding">24dp</dimen>
+    <dimen name="designsystem_card_gap">8dp</dimen>
 </resources>

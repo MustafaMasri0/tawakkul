@@ -1,6 +1,6 @@
 # Adhan and alerts
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 3, stories 20–30; ADR 0012)
 Blocked by: 01
 

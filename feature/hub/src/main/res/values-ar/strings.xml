@@ -34,4 +34,11 @@
     <string name="hub_quran">القرآن</string>
     <string name="hub_continue_reading">متابعة القراءة</string>
     <string name="hub_reading_place">%1$s %2$s · الصفحة %3$s</string>
+    <string name="hub_alerts_on">التنبيهات مفعّلة</string>
+    <string name="hub_alerts_off">التنبيهات متوقفة</string>
+    <string name="hub_open_alerts">تغيير التنبيهات</string>
+    <string name="hub_adhan_question">أتريد سماع الأذان عند مواقيت الصلاة؟</string>
+    <string name="hub_adhan_question_body">للصلوات الخمس. لا يُسمع حين يكون الهاتف في الوضع الصامت. اضغط على أي صلاة لتغيير تنبيهها.</string>
+    <string name="hub_adhan_no">لا، شكرًا</string>
+    <string name="hub_adhan_yes">نعم</string>
 </resources>

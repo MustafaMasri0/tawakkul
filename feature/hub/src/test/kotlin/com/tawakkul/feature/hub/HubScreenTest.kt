@@ -1,6 +1,8 @@
 package com.tawakkul.feature.hub
 
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +14,7 @@ import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -84,9 +87,50 @@ class HubScreenTest {
         assertEquals(listOf("location", "city", "reader", "settings"), opened)
     }
 
-    private fun show(times: PrayerTimes, actions: HubActions = HubActions()) = compose.setContent {
-        TawakkulTheme(ReadingMode.Light) {
-            HubScreen(HubUiState.Ready(times, HubFixtures.reading, LocationSearch.Idle), actions)
-        }
+    @Test
+    fun aPrayerOpensItsAlertsAndSaysIfTheyAreOn() {
+        val opened = mutableListOf<Prayer>()
+        show(
+            HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05"),
+            HubActions(onOpenAlerts = { opened += it }),
+            AlertsState(on = setOf(Prayer.Asr)),
+        )
+
+        compose.onNode(hasContentDescription("Asr", substring = true) and hasStateDescription("Alerts on"))
+            .performClick()
+        compose.onNode(hasContentDescription("Isha", substring = true) and hasStateDescription("Alerts off"))
+            .performClick()
+
+        assertEquals(listOf(Prayer.Asr, Prayer.Isha), opened)
+        compose.onNodeWithContentDescription("Sunrise", substring = true).assertHasNoClickAction()
     }
+
+    @Test
+    fun theQuestionTakesEitherAnswer() {
+        val answers = mutableListOf<Boolean>()
+        show(
+            HubFixtures.times(Cities.Riyadh, "2026-12-23T16:05"),
+            HubActions(onAnswerAdhan = { answers += it }),
+            AlertsState(asksAboutTheAdhan = true),
+        )
+
+        compose.onNodeWithText("No thanks").performClick()
+        compose.onNodeWithText("Yes").performClick()
+
+        assertEquals(listOf(false, true), answers)
+    }
+
+    @Test
+    fun withoutACityNothingIsAsked() {
+        show(PrayerTimes.NoPlace, alerts = AlertsState(asksAboutTheAdhan = true))
+
+        compose.onNodeWithText("Hear the adhan at prayer times?").assertDoesNotExist()
+    }
+
+    private fun show(times: PrayerTimes, actions: HubActions = HubActions(), alerts: AlertsState = AlertsState()) =
+        compose.setContent {
+            TawakkulTheme(ReadingMode.Light) {
+                HubScreen(HubUiState.Ready(times, HubFixtures.reading, LocationSearch.Idle, alerts), actions)
+            }
+        }
 }

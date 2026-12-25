@@ -1,5 +1,6 @@
 package com.tawakkul.core.data.di
 
+import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.CityRepository
 import com.tawakkul.core.data.Compass
 import com.tawakkul.core.data.GitHubIqamaSource
@@ -7,6 +8,7 @@ import com.tawakkul.core.data.IqamaSource
 import com.tawakkul.core.data.LiveStateSource
 import com.tawakkul.core.data.Locator
 import com.tawakkul.core.data.NetworkLocator
+import com.tawakkul.core.data.OfflineAlertSettingsRepository
 import com.tawakkul.core.data.OfflineCityRepository
 import com.tawakkul.core.data.OfflinePlaceRepository
 import com.tawakkul.core.data.OfflinePrayerSettingsRepository
@@ -50,6 +52,9 @@ internal interface PrayerModule {
 
     @Binds
     fun iqamaSource(source: GitHubIqamaSource): IqamaSource
+
+    @Binds
+    fun alertSettingsRepository(repository: OfflineAlertSettingsRepository): AlertSettingsRepository
 
     @Binds
     @IntoSet
