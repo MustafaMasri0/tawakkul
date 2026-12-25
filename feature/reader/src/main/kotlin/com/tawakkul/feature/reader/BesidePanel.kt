@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.layout.WindowLayout
+import com.tawakkul.core.designsystem.layout.windowLayout
 import com.tawakkul.core.navigation.PanelContent
 import com.tawakkul.core.navigation.SidePanel
 
@@ -36,6 +38,10 @@ internal fun Modifier.besidePanel(open: Boolean): Modifier {
     val padding = PaddingValues(end = space.coerceAtLeast(0.dp))
     return padding(padding).consumeWindowInsets(padding)
 }
+
+@Composable
+internal fun SidePanel?.openSheetHeight(): Int =
+    this?.takeIf { it.isOpen && windowLayout() == WindowLayout.BottomSheet }?.sheetHeight ?: 0
 
 @Composable
 internal fun VerseActionsBeside(panel: SidePanel, content: @Composable () -> Unit) {

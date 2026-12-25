@@ -1,5 +1,8 @@
 package com.tawakkul
 
+import android.app.Application
+import android.content.ComponentName
+import android.os.Binder
 import android.os.Looper
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -24,8 +27,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.tawakkul.core.audio.RecitationService
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -210,6 +215,78 @@ class TabletAppTest {
         awaitNode(hasContentDescription("Al-Kahf, pages 293–294", substring = true))
     }
 
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-hdpi")
+    fun playerEnglish() = playsBesideTheReader("landscape_en", English)
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w1280dp-h800dp-land-night-hdpi")
+    fun playerArabicNight() = playsBesideTheReader("landscape_ar_night", Arabic)
+
+    @Test
+    @Config(qualifiers = "w1024dp-h768dp-land-hdpi")
+    fun playerNarrow() = playsBesideTheReader("narrow_en", English)
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-port-hdpi")
+    fun playerPortraitEnglish() = playsBesideTheReader("portrait_en", English)
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w800dp-h1280dp-port-hdpi")
+    fun playerPortraitArabic() = playsBesideTheReader("portrait_ar", Arabic)
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-mdpi")
+    fun playStaysOnThePageOnAPhone() {
+        awaitNode(hasContentDescription(English.play))
+        playOnMobileData(English)
+
+        awaitNode(hasContentDescription(English.openPlayer, substring = true))
+        assertFalse(isShown(hasText(English.changeReciter)))
+    }
+
+    private fun playOnMobileData(words: Words) {
+        holdTheRecitationAtItsStart()
+        compose.onNode(hasContentDescription(words.play)).performClick()
+        awaitNode(hasText(words.listen))
+        assertFalse(isShown(hasText(words.changeReciter)))
+        compose.onNode(hasText(words.listen)).performClick()
+    }
+
+    private fun holdTheRecitationAtItsStart() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val service = ComponentName(app, RecitationService::class.java)
+        shadowOf(app).setComponentNameAndServiceForBindService(service, Binder())
+    }
+
+    private fun playsBesideTheReader(name: String, words: Words) {
+        val reader = hasContentDescription(words.contents, substring = true)
+        val close = hasContentDescription(words.close)
+        awaitNode(reader)
+        playOnMobileData(words)
+        awaitNode(hasText(words.changeReciter))
+        assertTrue(isShown(reader))
+        assertFalse(isShown(hasContentDescription(words.back)))
+        capture("${name}_player")
+
+        compose.onNode(hasText(words.speed, substring = true)).performClick()
+        awaitNode(hasContentDescription(words.back))
+        capture("${name}_player_options")
+        compose.onNode(hasContentDescription(words.back)).performClick()
+
+        awaitNode(hasText(words.changeReciter))
+        compose.onNode(hasText(words.changeReciter)).performClick()
+        awaitNode(hasContentDescription(words.back))
+        capture("${name}_reciters")
+        compose.onNode(hasContentDescription(words.back)).performClick()
+        awaitNode(hasText(words.changeReciter))
+
+        compose.onNode(close).performClick()
+        compose.waitUntil(TIMEOUT) { !isShown(close) }
+        compose.onNode(hasContentDescription(words.openPlayer, substring = true)).performClick()
+        awaitNode(hasText(words.changeReciter))
+    }
+
     private fun returnsToTheReadingPositionFromContents() {
         val baqarah = (hasText(English.baqarah) or hasContentDescription(English.baqarah)) and hasClickAction()
         awaitNode(hasContentDescription(English.contents, substring = true))
@@ -333,6 +410,11 @@ class TabletAppTest {
         val arabicText: String,
         val phrase: String,
         val backToStart: String,
+        val play: String,
+        val openPlayer: String,
+        val changeReciter: String,
+        val listen: String,
+        val speed: String,
         private val digits: String,
     ) {
         fun goTo(surah: String, query: String) = "$surah " +
@@ -362,6 +444,11 @@ class TabletAppTest {
             arabicText = "Arabic text",
             phrase = "الكهف",
             backToStart = "Back to page 1",
+            play = "Play",
+            openPlayer = "Open the player",
+            changeReciter = "Change reciter",
+            listen = "Listen",
+            speed = "1×",
             digits = "0123456789",
         )
         val Arabic = Words(
@@ -380,6 +467,11 @@ class TabletAppTest {
             arabicText = "نص القرآن",
             phrase = "الكهف",
             backToStart = "العودة إلى الصفحة ١",
+            play = "تشغيل",
+            openPlayer = "افتح المشغّل",
+            changeReciter = "تغيير القارئ",
+            listen = "الاستماع",
+            speed = "١×",
             digits = "٠١٢٣٤٥٦٧٨٩",
         )
     }

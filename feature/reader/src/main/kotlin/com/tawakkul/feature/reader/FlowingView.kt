@@ -138,6 +138,8 @@ internal class FlowingScroller(val place: FlowPlace, scope: CoroutineScope) : Re
         return place.listState.shows(FlowPlace.textIndex(spot.verse.page)) { rows }
     }
 
+    override suspend fun awaitRoomFor(covered: Int) = place.listState.awaitRoomFor(covered)
+
     override suspend fun follow(spot: RecitedSpot) {
         val index = FlowPlace.textIndex(spot.verse.page)
         place.awaitAnchor()

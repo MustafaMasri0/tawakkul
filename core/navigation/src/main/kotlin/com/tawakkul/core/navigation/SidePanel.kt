@@ -3,6 +3,7 @@ package com.tawakkul.core.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
@@ -17,6 +18,8 @@ class SidePanel(private val backStack: MutableList<NavKey>) {
         private set
 
     var readingMode: ReadingMode? by mutableStateOf(null)
+
+    var sheetHeight: Int by mutableIntStateOf(0)
 
     val isOpen: Boolean get() = readerContent != null || backStack.lastOrNull() is PanelRoute
 

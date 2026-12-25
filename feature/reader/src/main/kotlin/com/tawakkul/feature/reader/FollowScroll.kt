@@ -7,7 +7,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.LifecycleStartEffect
+import kotlinx.coroutines.flow.first
 
 internal class FollowScroll(private val scroller: ReaderScroller) {
     private var moving = false
@@ -30,10 +32,14 @@ internal fun rememberFollowScroll(
     scroller: ReaderScroller,
     shownPages: IntRange,
     actions: ReaderActions,
+    covered: Int = 0,
 ): FollowScroll {
     val followScroll = remember(scroller) { FollowScroll(scroller) }
     val followed = state.recitation?.takeIf { it.following }?.spot
-    LaunchedEffect(followScroll, followed) { if (followed != null) followScroll.follow(followed) }
+    LaunchedEffect(followScroll, followed, covered) {
+        scroller.awaitRoomFor(covered)
+        if (followed != null) followScroll.follow(followed)
+    }
     val pages by rememberUpdatedState(shownPages)
     LifecycleStartEffect(Unit) {
         actions.listening.onShown(pages)
@@ -57,6 +63,10 @@ internal fun LazyListState.shows(index: Int, part: (height: Int) -> IntRange): B
     val item = itemAt(index) ?: return false
     val shown = part(item.size)
     return item.offset + shown.last > 0 && item.offset + shown.first < readableEnd
+}
+
+internal suspend fun LazyListState.awaitRoomFor(covered: Int) {
+    snapshotFlow { layoutInfo.afterContentPadding }.first { it >= covered }
 }
 
 internal suspend fun LazyListState.bringIntoView(index: Int, part: (height: Int) -> IntRange) {

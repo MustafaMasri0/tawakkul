@@ -4,6 +4,7 @@
     <string name="player_close">Close the player</string>
     <string name="player_read_along">Read along in the reader</string>
     <string name="player_read_along_hint">The page follows the recitation. Tap it to read along in the reader.</string>
+    <string name="player_page_hint">The page highlights each verse as it plays.</string>
     <string name="player_verse">%1$s %2$s</string>
     <string name="player_recitation">%1$s · %2$s</string>
     <string name="player_waiting_for_internet">Waiting for internet</string>

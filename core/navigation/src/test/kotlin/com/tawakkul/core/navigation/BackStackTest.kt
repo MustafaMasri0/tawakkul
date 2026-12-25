@@ -121,6 +121,27 @@ class BackStackTest {
     }
 
     @Test
+    fun recitersOpenedFromThePlayerReturnToIt() {
+        val downloads = SurahDownloadsRoute("Alafasy")
+        listOf(RecitersRoute, downloads).forEach { route ->
+            val backStack = mutableListOf<NavKey>(ReaderRoute(), HubRoute, route, PlayerRoute)
+
+            backStack.open(route)
+
+            assertEquals(listOf(ReaderRoute(), HubRoute, PlayerRoute, route), backStack)
+        }
+    }
+
+    @Test
+    fun openingThePlayerAgainClosesTheRecitersOverIt() {
+        val backStack = mutableListOf<NavKey>(ReaderRoute(), PlayerRoute, RecitersRoute)
+
+        backStack.open(PlayerRoute)
+
+        assertEquals(listOf(ReaderRoute(), PlayerRoute), backStack)
+    }
+
+    @Test
     fun returningToTheReaderClosesWhatCoversIt() {
         val reader = ReaderRoute(VerseKey(2, 255), jump = "a")
         val backStack = mutableListOf<NavKey>(ReaderRoute(), reader, HubRoute, PlayerRoute)
