@@ -2,6 +2,7 @@ package com.tawakkul.feature.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,14 +48,19 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R.drawable as Drawables
 import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PlayerRoute
+import com.tawakkul.core.navigation.RecitersRoute
+import com.tawakkul.core.navigation.SurahDownloadsRoute
 import com.tawakkul.core.quran.surahName
 
-fun EntryProviderScope<NavKey>.playerEntry(onBack: () -> Unit, onReadAlong: () -> Unit) {
+fun EntryProviderScope<NavKey>.playerEntry(navigator: Navigator, onBack: () -> Unit, onReadAlong: () -> Unit) {
     entry<PlayerRoute> {
         val viewModel = hiltViewModel<PlayerViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askForNotifications = rememberNotificationRequest()
         PlayerScreen(
             state = state,
             actions = PlayerActions(
@@ -66,6 +73,17 @@ fun EntryProviderScope<NavKey>.playerEntry(onBack: () -> Unit, onReadAlong: () -
                 onNext = viewModel::onNext,
                 onPrevious = viewModel::onPrevious,
                 onSeek = viewModel::onSeek,
+                onChangeReciter = { navigator.navigate(RecitersRoute) },
+                onDownload = {
+                    askForNotifications()
+                    viewModel.onDownload()
+                },
+                onDownloadNow = viewModel::onDownloadNow,
+                onOpenDownloads = {
+                    (state as? PlayerUiState.Ready)?.playback?.passage?.recitation?.let {
+                        navigator.navigate(SurahDownloadsRoute(it.name))
+                    }
+                },
             ),
             listening = viewModel.listening,
         )
@@ -79,6 +97,10 @@ internal data class PlayerActions(
     val onNext: () -> Unit = {},
     val onPrevious: () -> Unit = {},
     val onSeek: (Long) -> Unit = {},
+    val onChangeReciter: () -> Unit = {},
+    val onDownload: () -> Unit = {},
+    val onDownloadNow: () -> Unit = {},
+    val onOpenDownloads: () -> Unit = {},
     val onOpenListening: (ListeningSection) -> Unit = {},
 )
 
@@ -166,7 +188,7 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.player_gap)),
         modifier = modifier,
     ) {
-        Titles(state, verse)
+        Titles(state, verse, actions.onChangeReciter)
         Rounds(state.playback)
         RecitationBar(
             progress = state.progress,
@@ -178,13 +200,12 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
             },
         )
         Controls(state, actions)
-        ListeningChips(state, actions.onOpenListening)
+        ListeningChips(state, actions)
     }
 }
 
 @Composable
-private fun Titles(state: PlayerUiState.Ready, verse: VerseKey) {
-    val recitation = state.playback.passage.recitation
+private fun Titles(state: PlayerUiState.Ready, verse: VerseKey, onChangeReciter: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = stringResource(R.string.player_verse, surahName(state.surah), localizedNumber(verse.ayah)),
@@ -192,22 +213,34 @@ private fun Titles(state: PlayerUiState.Ready, verse: VerseKey) {
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            text = if (state.waiting) {
-                stringResource(R.string.player_waiting_for_internet)
-            } else {
-                stringResource(
-                    R.string.player_recitation,
-                    stringResource(recitation.reciter),
-                    stringResource(recitation.style),
-                )
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.Center,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Reciter(state)
+            TextButton(onClick = onChangeReciter) { Text(stringResource(R.string.player_change_reciter)) }
+        }
     }
+}
+
+@Composable
+private fun Reciter(state: PlayerUiState.Ready) {
+    val recitation = state.playback.passage.recitation
+    Text(
+        text = if (state.waiting) {
+            stringResource(R.string.player_waiting_for_internet)
+        } else {
+            stringResource(
+                R.string.player_recitation,
+                stringResource(recitation.reciter),
+                stringResource(recitation.style.label),
+            )
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable

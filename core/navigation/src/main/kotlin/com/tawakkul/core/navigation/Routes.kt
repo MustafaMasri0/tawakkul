@@ -24,6 +24,15 @@ data class SearchRoute(val opening: String = "", val asked: String = "") : Panel
 data object PlayerRoute : NavKey
 
 @Serializable
+data object RecitersRoute : PanelRoute
+
+@Serializable
+data object DownloadsRoute : PanelRoute
+
+@Serializable
+data class SurahDownloadsRoute(val recitation: String) : PanelRoute
+
+@Serializable
 data object HubRoute : PanelRoute
 
 @Serializable

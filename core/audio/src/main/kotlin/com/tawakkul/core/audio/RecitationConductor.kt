@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+@Suppress("TooManyFunctions")
 internal class RecitationConductor(private val sleepTimer: SleepTimer) {
     private val mutableCurrent = MutableStateFlow<Playback?>(null)
     private val mutableJumps = MutableStateFlow(0)
@@ -67,12 +68,22 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
         }
     }
 
+    fun changeReciter(whole: RecitedPassage, sounds: Map<RecitedPart, MediaItem>) =
+        whileReciting { player, playback, step ->
+            begin(
+                player,
+                whole.openedLike(playback.passage),
+                sounds,
+                playback.status,
+                step.copy(kind = StepKind.Verse),
+            )
+        }
+
     fun changePassage(whole: RecitedPassage, sounds: Map<RecitedPart, MediaItem>) =
         whileReciting { player, playback, step ->
             val part = playback.passage.parts[step.index]
             if (part.verse in whole) {
-                val opened = playback.passage.parts.first().basmala
-                val passage = if (opened) whole else whole.copy(parts = whole.parts.filterNot(RecitedPart::basmala))
+                val passage = whole.openedLike(playback.passage)
                 val moved = step.copy(index = passage.parts.indexOf(part), rangeRound = 1)
                 items = sounds
                 reached = moved
@@ -130,6 +141,9 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
 
     private fun plan(passage: RecitedPassage) = RecitationPlan(passage, options, sleepTimer.sleep.value)
 }
+
+private fun RecitedPassage.openedLike(playing: RecitedPassage) =
+    if (playing.parts.first().basmala) this else copy(parts = parts.filterNot(RecitedPart::basmala))
 
 private operator fun RecitedPassage.contains(verse: VerseKey) =
     verse.surah == first.surah && verse.ayah in first.ayah..last.ayah

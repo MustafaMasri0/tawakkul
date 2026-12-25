@@ -1,5 +1,6 @@
 package com.tawakkul.core.designsystem.component
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -14,10 +15,16 @@ import com.tawakkul.core.designsystem.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun ScreenTopBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    field: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val panel = LocalPanelBar.current
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { field?.invoke() ?: Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (onBack != null && panel?.showsBack != false) {
                 IconButton(onClick = onBack) {
@@ -29,6 +36,7 @@ fun ScreenTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modi
             }
         },
         actions = {
+            actions()
             if (panel != null) ClosePanelButton(panel)
         },
         modifier = modifier,

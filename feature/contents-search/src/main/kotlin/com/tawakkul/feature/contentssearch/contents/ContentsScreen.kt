@@ -15,13 +15,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.designsystem.component.ChoiceChips
 import com.tawakkul.core.designsystem.component.LocalPanelBar
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.navigation.panelEntry
-import com.tawakkul.feature.contentssearch.ChoiceChips
 import com.tawakkul.feature.contentssearch.R
 import com.tawakkul.feature.contentssearch.recents.RecentPlaceRow
 import com.tawakkul.feature.contentssearch.recents.jump

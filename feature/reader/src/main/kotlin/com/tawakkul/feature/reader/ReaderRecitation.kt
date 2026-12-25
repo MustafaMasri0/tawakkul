@@ -71,7 +71,7 @@ internal class RecitationCompanion(
         starting?.cancel()
         starting = scope.launch {
             player.play(from, to)
-            player.playback.first { it != null && it.passage !== before }
+            player.playback.first { it != null && it.passage !== before && it.starts(from) }
             if (onScreen.value) follow.start() else follow.leaveAt(from)
         }
     }
@@ -100,6 +100,8 @@ internal class RecitationCompanion(
         val verse = player.playback.value?.verse
         if (follow.following.value && verse != null) follow.leaveAt(verse)
     }
+
+    private fun Playback.starts(from: VerseKey) = status.isActive && passage.parts.first().verse == from
 
     private suspend fun Playback.isOn(pages: IntRange, left: VerseKey): Boolean =
         verse == left || quran.verse(verse)?.page in pages

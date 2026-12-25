@@ -22,12 +22,24 @@ class ListeningSettingsDataSource @Inject constructor(private val dataStore: Dat
 
     val mobileDataAllowed: Flow<Boolean> = preferences.map { it[MOBILE_DATA_ALLOWED] ?: false }
 
+    val reciter: Flow<String?> = preferences.map { it[RECITER] }
+
+    val downloadsOnMobileData: Flow<Boolean> = preferences.map { it[DOWNLOADS_ON_MOBILE_DATA] ?: false }
+
     val playbackSpeed: Flow<Float> = preferences.map { it[PLAYBACK_SPEED] ?: PlaybackSpeed.NORMAL }
 
     val versePause: Flow<VersePause> = preferences.map { it[VERSE_PAUSE].toEntry(VersePause.None) }
 
     suspend fun allowMobileData() {
         dataStore.edit { it[MOBILE_DATA_ALLOWED] = true }
+    }
+
+    suspend fun setReciter(reciter: String) {
+        dataStore.edit { it[RECITER] = reciter }
+    }
+
+    suspend fun setDownloadsOnMobileData(allowed: Boolean) {
+        dataStore.edit { it[DOWNLOADS_ON_MOBILE_DATA] = allowed }
     }
 
     suspend fun setPlaybackSpeed(speed: Float) {
@@ -40,6 +52,8 @@ class ListeningSettingsDataSource @Inject constructor(private val dataStore: Dat
 
     private companion object {
         val MOBILE_DATA_ALLOWED = booleanPreferencesKey("mobile_data_allowed")
+        val RECITER = stringPreferencesKey("reciter")
+        val DOWNLOADS_ON_MOBILE_DATA = booleanPreferencesKey("downloads_on_mobile_data")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val VERSE_PAUSE = stringPreferencesKey("verse_pause")
     }

@@ -16,7 +16,7 @@ internal class Passages @Inject constructor(
     private val quran: QuranRepository,
     private val durations: VerseDurations,
 ) {
-    suspend fun passage(from: VerseKey, to: VerseKey?, recitation: Recitation = Recitation.Alafasy): RecitedPassage {
+    suspend fun passage(from: VerseKey, to: VerseKey?, recitation: Recitation): RecitedPassage {
         val lengths = durations.of(recitation)
         val surah = lengths[from.surah - 1]
         val basmala = RecitedPart(from, lengths.first().first(), basmala = true)
@@ -42,8 +42,3 @@ internal class Passages @Inject constructor(
         }
     }
 }
-
-private fun VerseKey.opensWithBasmala() = ayah == 1 && surah !in SurahsWithoutBasmala
-
-private val Basmala = VerseKey(1, 1)
-private val SurahsWithoutBasmala = setOf(1, 9)

@@ -3,11 +3,14 @@ package com.tawakkul.feature.player
 import com.tawakkul.core.audio.ListeningControls
 import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationFollow
+import com.tawakkul.core.audio.ReciterChoice
 import com.tawakkul.core.audio.Repeats
 import com.tawakkul.core.audio.Sleep
 import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.audio.SleepTimer
+import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.Revelation
@@ -17,6 +20,7 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VersePause
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeRecitationDownloads
 import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +35,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,10 +45,14 @@ class PlayerViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule(UnconfinedTestDispatcher())
 
-    private val player = FakeRecitationPlayer()
+    private val settings = FakeListeningSettingsRepository()
+    private val downloads = FakeRecitationDownloads()
+    private val player = FakeRecitationPlayer(
+        recitation = { settings.reciter.value?.let(Recitation::valueOf) ?: Recitation.Alafasy },
+    )
     private val follow = RecitationFollow()
     private val scope = CoroutineScope(mainDispatcher.dispatcher)
-    private val controls = ListeningControls(FakeListeningSettingsRepository(), scope)
+    private val controls = ListeningControls(settings, scope)
     private val sleepTimer = SleepTimer(scope)
     private val viewModel by lazy {
         val verses = (1..7).map { ayah ->
@@ -58,6 +67,9 @@ class PlayerViewModelTest {
             ),
             player,
             follow,
+            downloads,
+            sizes = { List(114) { SURAH_SIZE } },
+            ReciterChoice(settings),
             controls,
             sleepTimer,
         )
@@ -163,6 +175,38 @@ class PlayerViewModelTest {
         viewModel.onReadAlong()
 
         assertTrue(follow.following.value)
+    }
+
+    @Test
+    fun downloadsTheSurahBeingRecited() = runTest(mainDispatcher.dispatcher) {
+        player.play(VerseKey(1, 2))
+        collect()
+        assertNull(ready.download)
+        assertEquals(SURAH_SIZE, ready.downloadSize)
+
+        viewModel.onDownload()
+        assertEquals(DownloadStatus.WaitingForWifi, ready.download?.status)
+
+        viewModel.onDownloadNow()
+        assertEquals(DownloadStatus.Downloading, ready.download?.status)
+        assertEquals(DownloadStatus.Downloading, downloads.downloads.value[Recitation.Alafasy, 1]?.status)
+    }
+
+    @Test
+    fun aFinishedPassageTakesTheNewReciter() = runTest(mainDispatcher.dispatcher) {
+        player.play(VerseKey(1, 2), VerseKey(1, 4))
+        collect()
+        player.finish()
+
+        settings.setReciter(Recitation.Husary.name)
+
+        assertEquals(Recitation.Husary, ready.playback.passage.recitation)
+        assertEquals(VerseKey(1, 2), ready.playback.verse)
+        assertEquals(VerseKey(1, 4), ready.playback.passage.parts.last().verse)
+    }
+
+    private companion object {
+        const val SURAH_SIZE = 5_000_000L
     }
 
     private class SlowQuranRepository(private val quran: QuranRepository) : QuranRepository by quran {

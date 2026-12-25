@@ -11,10 +11,15 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.audio.ListeningOptions
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.audio.Repetition
 import com.tawakkul.core.audio.Sleep
 import com.tawakkul.core.audio.SleepChoice
+import com.tawakkul.core.audio.download.DownloadStatus
+import com.tawakkul.core.audio.download.OfflineOffer
+import com.tawakkul.core.audio.download.SurahDownload
+import com.tawakkul.core.audio.download.SurahRecitation
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.designsystem.theme.ReadingMode
@@ -90,6 +95,26 @@ class PlayerScreenshotTest {
     @Test
     fun mobileDataArabic() = captureDialog("ar")
 
+    @Test
+    fun downloadWaitingArabic() = capture(
+        "download_waiting",
+        "ar",
+        ReadingMode.Light,
+        state(VerseKey(2, 255), page = 42)
+            .copy(download = SurahDownload(0L, 1L, DownloadStatus.WaitingForWifi)),
+    )
+
+    @Test
+    fun offlineOfferEnglish() = captureOffer("en")
+
+    @Test
+    fun offlineOfferArabic() = captureOffer("ar")
+
+    private fun captureOffer(language: String) = capture("offline_offer", language, ReadingMode.Light) {
+        val offer = OfflineOffer.Listen(Recitation.Minshawi, SurahRecitation(Recitation.Alafasy, 2))
+        OfflineSnackbar(offer, onAccept = {})
+    }
+
     private fun captureOptions(language: String, mode: ReadingMode) = capture("options", language, mode) {
         ListeningSheet(repeating(), ListeningSection.Repeat, ListeningActions(), onDismiss = {})
     }
@@ -137,6 +162,7 @@ class PlayerScreenshotTest {
                 playback = FakeRecitationPlayer.playbackOf(verse, verse.ayah + 5, basmala).copy(status = status),
                 surah = quran.surahs().first { it.number == verse.surah },
                 content = quran.mushafPage(page),
+                downloadSize = 52_400_000L,
                 progress = flowOf(RecitationProgress(elapsed = 185_000L, duration = 945_000L)),
             )
         }.also { database.close() }

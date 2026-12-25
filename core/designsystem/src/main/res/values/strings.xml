@@ -3,4 +3,6 @@
     <string name="designsystem_back">Back</string>
     <string name="designsystem_coming_soon">Coming soon</string>
     <string name="designsystem_close_panel">Close the panel</string>
+    <string name="designsystem_megabytes">%1$s MB</string>
+    <string name="designsystem_gigabytes">%1$s GB</string>
 </resources>

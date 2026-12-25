@@ -1,8 +1,11 @@
 package com.tawakkul.core.audio
 
 import android.os.SystemClock
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.tawakkul.core.audio.di.AudioScope
+import com.tawakkul.core.audio.download.Downloads
+import com.tawakkul.core.audio.download.RecitationDownloads
 import com.tawakkul.core.model.VerseKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,21 +20,26 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions")
 @Singleton
 internal class SessionRecitationPlayer @Inject constructor(
     private val connection: PlayerConnection,
     private val passages: Passages,
     private val gate: MobileDataGate,
     private val network: NetworkMonitor,
+    reciters: ReciterChoice,
+    private val downloads: RecitationDownloads,
     private val controls: ListeningControls,
     private val sleepTimer: SleepTimer,
     @AudioScope private val scope: CoroutineScope,
@@ -39,12 +47,22 @@ internal class SessionRecitationPlayer @Inject constructor(
     private val conductor = RecitationConductor(sleepTimer)
     private val current = conductor.current
     private val jumps = conductor.jumps
+    private val reciter = reciters.recitation.stateIn(scope, SharingStarted.Eagerly, null)
     private var player: Player? = null
     private var starting: Job? = null
     private var returning: Job? = null
+    private var resting = false
 
     override val playback: StateFlow<Playback?> = current
-        .flatMapLatest { if (it?.status == PlaybackStatus.Buffering) network.untilLoaded(it) else flowOf(it) }
+        .flatMapLatest {
+            if (it?.status ==
+                PlaybackStatus.Buffering
+            ) {
+                network.untilLoaded(it, isSaved(it))
+            } else {
+                flowOf(it)
+            }
+        }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     override val progress: Flow<RecitationProgress> = flow {
@@ -76,54 +94,71 @@ internal class SessionRecitationPlayer @Inject constructor(
 
         override fun onEvents(player: Player, events: Player.Events) {
             if (current.value == null) return
-            if (player.hasEnded()) finish() else conductor.arrive(player.status(), jumped)
+            if (player.playbackState != Player.STATE_IDLE) resting = false
+            if (player.hasEnded() && !resting) finish() else conductor.arrive(player.status(), jumped)
             jumped = false
         }
     }
 
     init {
+        scope.launch { reciter.filterNotNull().collect(::changeTo) }
         scope.launch {
-            combine(gate.blocked, current) { blocked, playback -> blocked && playback?.status?.isActive == true }
+            combine(gate.blocked, current, downloads.downloads) { blocked, playback, downloads ->
+                blocked && playback?.status?.isActive == true && !downloads.has(playback.passage)
+            }
                 .distinctUntilChanged()
                 .filter { it }
-                .collect {
-                    conductor.awaitsAnswer = true
-                    player?.pause()
-                    returnWhenAllowed()
-                }
+                .collect { pauseAndAsk() }
         }
         scope.launch {
             combine(controls.options, sleepTimer.sleep, ::Pair).collect { (options) -> conductor.adopt(options) }
         }
     }
 
+    override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
+        passages.passage(from, to, reciter.filterNotNull().first())
+
     override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
         starting?.cancel()
-        starting = scope.launch {
-            if (!gate.pass()) return@launch
-            val passage = passages.passage(from, to)
-            val items = passages.mediaItems(passage)
-            if (!again) {
-                controls.forgetRepeats()
-                sleepTimer.clear()
-            }
-            sleepTimer.clearIfOverdue()
-            conductor.adopt(controls.options.first())
-            conductor.announce(passage)
-            connected().run {
-                conductor.begin(this, passage, items, PlaybackStatus.Buffering)
-                prepare()
-                play()
-            }
+        starting = scope.launch { start(from, to, again) }
+    }
+
+    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean) {
+        val passage = passages.passage(from, to, reciter.filterNotNull().first())
+        if (!mayPlay(passage)) return
+        val items = passages.mediaItems(passage)
+        if (!again) {
+            controls.forgetRepeats()
+            sleepTimer.clear()
+        }
+        sleepTimer.clearIfOverdue()
+        conductor.adopt(controls.options.first())
+        conductor.announce(passage)
+        val player = connected()
+        if (reciter.value == passage.recitation) {
+            conductor.begin(player, passage, items, PlaybackStatus.Buffering)
+            player.prepare()
+            player.play()
+        } else {
+            finish()
+            start(from, to, again = true)
         }
     }
 
     override fun changeRange(ayahs: IntRange) {
         val surah = current.value?.verse?.surah ?: return
-        scope.launch {
-            val passage = passages.passage(VerseKey(surah, ayahs.first), VerseKey(surah, ayahs.last))
-            val items = passages.mediaItems(passage)
-            if (current.value?.verse?.surah == surah) conductor.changePassage(passage, items)
+        scope.launch { changeRange(surah, ayahs) }
+    }
+
+    private suspend fun changeRange(surah: Int, ayahs: IntRange) {
+        val recitation = current.value?.passage?.recitation ?: return
+        val passage = passages.passage(VerseKey(surah, ayahs.first), VerseKey(surah, ayahs.last), recitation)
+        val items = passages.mediaItems(passage)
+        val playing = current.value?.takeIf { it.verse.surah == surah } ?: return
+        if (playing.passage.recitation == recitation) {
+            conductor.changePassage(passage, items)
+        } else {
+            changeRange(surah, ayahs)
         }
     }
 
@@ -136,7 +171,8 @@ internal class SessionRecitationPlayer @Inject constructor(
     override fun resume() {
         starting?.cancel()
         starting = scope.launch {
-            if (!gate.pass()) return@launch
+            val passage = current.value?.passage ?: return@launch
+            if (!mayPlay(passage)) return@launch
             sleepTimer.clearIfOverdue()
             player?.keepPlaying()
         }
@@ -154,12 +190,41 @@ internal class SessionRecitationPlayer @Inject constructor(
         conductor.moveTo { RecitedStep(passage.nearestTo(position), rangeRound = it.rangeRound) }
     }
 
-    private fun returnWhenAllowed() {
+    private fun pauseAndAsk() {
+        conductor.awaitsAnswer = true
+        player?.pause()
         if (returning?.isActive == true) return
         returning = scope.launch {
-            if (gate.pass()) player?.keepPlaying() else conductor.awaitsAnswer = false
+            val passage = current.value?.passage ?: return@launch
+            if (mayPlay(passage)) player?.keepPlaying() else conductor.awaitsAnswer = false
         }
     }
+
+    private suspend fun mayPlay(passage: RecitedPassage) = downloads.downloads.first().has(passage) || gate.pass()
+
+    private suspend fun changeTo(recitation: Recitation) {
+        val before = current.value?.passage?.takeIf { it.recitation != recitation } ?: return
+        val passage = passages.passage(before.first, before.last, recitation)
+        val items = passages.mediaItems(passage)
+        val asks = gate.blocked.first() && !downloads.downloads.first().has(passage)
+        if (current.value?.passage === before) swap(passage, items, asks) else changeTo(recitation)
+    }
+
+    private fun swap(passage: RecitedPassage, items: Map<RecitedPart, MediaItem>, asks: Boolean) {
+        val player = player ?: return
+        val active = current.value?.status?.isActive == true
+        resting = asks
+        if (asks) player.stop()
+        conductor.changeReciter(passage, items)
+        when {
+            !asks -> player.prepare()
+            active -> pauseAndAsk()
+        }
+    }
+
+    private fun isSaved(playback: Playback) = downloads.downloads.map {
+        it.has(playback.passage)
+    }.distinctUntilChanged()
 
     private suspend fun connected(): Player = player ?: connection.connect(onLost = ::finish).also {
         player = it
@@ -199,6 +264,8 @@ internal class SessionRecitationPlayer @Inject constructor(
     }
 }
 
+private fun Downloads.has(passage: RecitedPassage) = isSaved(passage.recitation, passage.first.surah)
+
 private fun Player.keepPlaying() {
     if (playbackState == Player.STATE_IDLE) prepare()
     play()
@@ -222,10 +289,11 @@ private const val TICK_MILLIS = 50L
 private const val PATIENCE_MILLIS = 5_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun NetworkMonitor.untilLoaded(playback: Playback): Flow<Playback> = connection.transformLatest { connection ->
-    if (connection != Connection.Offline) {
-        emit(playback)
-        delay(PATIENCE_MILLIS)
+private fun NetworkMonitor.untilLoaded(playback: Playback, saved: Flow<Boolean>): Flow<Playback> =
+    combine(connection, saved, ::Pair).transformLatest { (connection, saved) ->
+        if (connection != Connection.Offline || saved) {
+            emit(playback)
+            delay(PATIENCE_MILLIS)
+        }
+        emit(playback.copy(status = PlaybackStatus.Waiting))
     }
-    emit(playback.copy(status = PlaybackStatus.Waiting))
-}

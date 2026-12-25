@@ -15,8 +15,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import com.tawakkul.core.audio.ListeningOptions
+import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.audio.Repeats
+import com.tawakkul.core.audio.download.DownloadStatus
+import com.tawakkul.core.audio.download.OfflineOffer
+import com.tawakkul.core.audio.download.SurahDownload
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.Revelation
@@ -49,6 +53,10 @@ class PlayerScreenTest {
         onNext = { done += "next" },
         onPrevious = { done += "previous" },
         onSeek = { done += "seek $it" },
+        onChangeReciter = { done += "change reciter" },
+        onDownload = { done += "download" },
+        onDownloadNow = { done += "download now" },
+        onOpenDownloads = { done += "open downloads" },
     )
 
     private val listening = ListeningActions(
@@ -160,6 +168,38 @@ class PlayerScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf("back"), done)
+    }
+
+    @Test
+    fun showsTheSizeBeforeDownloading() {
+        show(state().copy(downloadSize = 52_400_000L))
+
+        compose.onNodeWithText("Change reciter").performClick()
+        compose.onNodeWithText("Download · 52 MB").performClick()
+
+        assertEquals(listOf("change reciter", "download"), done)
+    }
+
+    @Test
+    fun aDownloadWaitingForWifiCanStartNow() {
+        show(state().copy(download = SurahDownload(0L, 1L, DownloadStatus.WaitingForWifi)))
+
+        compose.onNodeWithText("Download now").performClick()
+        compose.onNodeWithText("Waiting for Wi-Fi").performClick()
+
+        assertEquals(listOf("download now", "open downloads"), done)
+    }
+
+    @Test
+    fun theOfflineSnackbarOffersOneThing() {
+        val offer = OfflineOffer.Download(Recitation.Alafasy, VerseKey(2, 5), requested = false)
+        compose.setContent { OfflineSnackbar(offer, onAccept = { done += "accept $it" }) }
+
+        compose.onNodeWithText("Verse 5 isn't on this phone yet. It plays when you're back online.").assertExists()
+        compose.onNodeWithText("Download surah").performClick()
+
+        compose.waitForIdle()
+        assertEquals(listOf("accept $offer"), done)
     }
 
     @Test

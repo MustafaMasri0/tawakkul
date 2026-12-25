@@ -13,6 +13,7 @@ import com.tawakkul.core.model.VersePause
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeNetworkMonitor
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeRecitationDownloads
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -113,6 +114,48 @@ class RepeatAndTimingTest {
         assertEquals(VerseKey(112, 2), playback.verse)
         assertEquals(Repetition(2, 2), playback.verseRepeat)
         assertEquals(Repetition(2, 3), playback.rangeRepeat)
+    }
+
+    @Test
+    fun aNewReciterKeepsTheRounds() = listening {
+        play(1, 2)
+        controls.repeatVerse(2)
+        controls.repeatRange(2)
+        repeat(2) { finishItem() }
+        assertEquals("1 round 2, range 1", place())
+
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        assertEquals("1 round 2, range 1", place())
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+        assertTrue(device.items.all { "/Husary_128kbps/" in it.localConfiguration?.uri.toString() })
+        assertEquals(listOf("1", "2", "2", "1", "1", "2", "2"), heard())
+    }
+
+    @Test
+    fun aNewReciterDuringAPauseStartsThatVerseAgain() = listening {
+        play(2, 3)
+        controls.pauseBetweenVerses(VersePause.TwoSeconds)
+        finishItem()
+
+        settings.setReciter(Recitation.Husary.name)
+
+        assertEquals(listOf("2", "~2000", "3"), heard())
+    }
+
+    @Test
+    fun aNewRangeKeepsTheNewReciter() = listening {
+        play(2, 4)
+        settings.setReciter(Recitation.Husary.name)
+        idle()
+
+        player.changeRange(1..3)
+        idle()
+
+        assertEquals(Recitation.Husary, playback.passage.recitation)
+        assertTrue(device.items.all { "/Husary_128kbps/" in it.localConfiguration?.uri.toString() })
+        assertEquals(listOf("2", "3"), heard())
     }
 
     @Test
@@ -655,6 +698,8 @@ class RepeatAndTimingTest {
             passages,
             gate,
             network,
+            ReciterChoice(settings),
+            FakeRecitationDownloads(),
             controls,
             sleepTimer,
             backgroundScope,

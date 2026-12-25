@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.NumberCookie
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.Juz
@@ -91,7 +93,9 @@ internal fun JuzList(
                     shapes = shapes,
                     modifier = Modifier.animateItem(),
                     colors = currentColors(false),
-                    leadingContent = { Spacer(Modifier.width(dimensionResource(R.dimen.contentssearch_number_size))) },
+                    leadingContent = {
+                        Spacer(Modifier.width(dimensionResource(DesignR.dimen.designsystem_number_size)))
+                    },
                     supportingContent = {
                         Text(verseLabel(surahs, entry.quarter.start, entry.quarter.page))
                     },

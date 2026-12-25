@@ -3,4 +3,6 @@
     <string name="designsystem_back">رجوع</string>
     <string name="designsystem_coming_soon">قريبًا</string>
     <string name="designsystem_close_panel">إغلاق اللوحة</string>
+    <string name="designsystem_megabytes">%1$s م.ب</string>
+    <string name="designsystem_gigabytes">%1$s غ.ب</string>
 </resources>

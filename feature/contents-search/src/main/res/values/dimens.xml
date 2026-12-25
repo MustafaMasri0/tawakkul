@@ -3,7 +3,6 @@
     <dimen name="contentssearch_screen_margin">16dp</dimen>
     <dimen name="contentssearch_chip_spacing">8dp</dimen>
     <dimen name="contentssearch_section_spacing">12dp</dimen>
-    <dimen name="contentssearch_number_size">40dp</dimen>
     <dimen name="contentssearch_progress_width">168dp</dimen>
     <dimen name="contentssearch_progress_spacing">6dp</dimen>
     <dimen name="contentssearch_card_padding">16dp</dimen>

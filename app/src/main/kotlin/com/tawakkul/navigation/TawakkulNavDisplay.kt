@@ -28,6 +28,7 @@ import com.tawakkul.feature.player.playerEntry
 import com.tawakkul.feature.prayer.prayerEntry
 import com.tawakkul.feature.prayer.qiblaEntry
 import com.tawakkul.feature.reader.readerEntry
+import com.tawakkul.feature.reciters.recitersEntry
 import com.tawakkul.feature.settings.settingsEntry
 import kotlinx.coroutines.flow.Flow
 
@@ -56,13 +57,14 @@ fun TawakkulNavDisplay(recitationRequests: Flow<Unit>, modifier: Modifier = Modi
                 hubEntry(navigator, onBack)
                 contentsEntry(navigator, onBack)
                 searchEntry(navigator, onBack)
-                playerEntry(onBack, onReadAlong = { backStack.returnToReader() })
+                playerEntry(navigator, onBack, onReadAlong = { backStack.returnToReader() })
                 prayerEntry(onBack)
                 qiblaEntry(onBack)
                 adhkarEntry(onBack)
                 namesEntry(onBack)
                 calendarEntry(onBack)
-                settingsEntry(onBack)
+                settingsEntry(navigator, onBack)
+                recitersEntry(navigator, onBack)
                 onboardingEntry(onBack)
             },
     )

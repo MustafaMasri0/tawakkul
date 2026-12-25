@@ -14,12 +14,20 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-class FakeRecitationPlayer(private val surahLength: Int = 7, playback: Playback? = null) : RecitationPlayer {
+@Suppress("TooManyFunctions")
+class FakeRecitationPlayer(
+    private val surahLength: Int = 7,
+    playback: Playback? = null,
+    private val recitation: () -> Recitation = { Recitation.Alafasy },
+) : RecitationPlayer {
     override val playback = MutableStateFlow(playback)
 
     override val progress: Flow<RecitationProgress> = this.playback.filterNotNull().map {
         RecitationProgress(it.passage.startOf(it.index) + VERSE_MILLIS / 2, it.passage.duration)
     }
+
+    override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
+        playbackOf(from, to.ayah, recitation = recitation()).passage
 
     override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
         playback.value = playbackOf(from, to?.ayah ?: surahLength)
@@ -56,10 +64,15 @@ class FakeRecitationPlayer(private val surahLength: Int = 7, playback: Playback?
     companion object {
         const val VERSE_MILLIS = 10_000L
 
-        fun playbackOf(from: VerseKey, last: Int, basmala: Boolean = false): Playback {
+        fun playbackOf(
+            from: VerseKey,
+            last: Int,
+            basmala: Boolean = false,
+            recitation: Recitation = Recitation.Alafasy,
+        ): Playback {
             val verses = (from.ayah..last).map { RecitedPart(VerseKey(from.surah, it), VERSE_MILLIS) }
             val opening = RecitedPart(from, VERSE_MILLIS, basmala = true).takeIf { basmala }
-            val passage = RecitedPassage(Recitation.Alafasy, listOfNotNull(opening) + verses)
+            val passage = RecitedPassage(recitation, listOfNotNull(opening) + verses)
             return Playback(passage, 0, PlaybackStatus.Playing)
         }
     }

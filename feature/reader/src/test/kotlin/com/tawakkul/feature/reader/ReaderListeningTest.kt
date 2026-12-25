@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import androidx.lifecycle.SavedStateHandle
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.model.ReadingSettings
@@ -17,6 +18,7 @@ import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -229,6 +231,20 @@ class ReaderListeningTest {
         player.next()
         assertNull(ready(viewModel).highlightedBasmala)
         assertEquals(setOf(VerseKey(2, 1)), ready(viewModel).highlights)
+    }
+
+    @Test
+    fun aNewReciterAfterARefusedPlayLeavesTheReaderWhereItIs() = runTest {
+        val viewModel = reading(VerseKey(2, 3), playsAtOnce = false)
+        player.play(VerseKey(2, 3))
+        viewModel.onPageSettled(10)
+        player.pause()
+        viewModel.onPlayVerses(VerseKey(3, 5), VerseKey(3, 5))
+
+        player.playback.update { it?.run { copy(passage = passage.copy(recitation = Recitation.Husary)) } }
+
+        assertEquals(10, ready(viewModel).page)
+        assertTrue(ready(viewModel).canReturnToRecitation)
     }
 
     @Test

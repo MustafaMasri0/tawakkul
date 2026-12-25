@@ -86,7 +86,7 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 ## Implementation Decisions
 
 - Audio: one file per verse from quranicaudio.com, played back to back, with every verse's length shipped in the app (ADR 0011). Mustafa chose this on 2026-12-24, after seeking inside whole-surah files missed by up to 35 seconds in ExoPlayer. The address of the audio lives in one place so the host can change.
-- Launch recitations: al-Afasy, Abdul Basit (Murattal and Mujawwad), al-Husary (Murattal and Teaching), al-Minshawi, ash-Shatri, al-Ghamdi, ash-Shuraim, ar-Rifai and al-Muaiqly. al-Jalil and Toure wait, as they have no verse files. A recitation with any missing or cut-off verse is left out until fixed.
+- Launch recitations: al-Afasy, Abdul Basit (Murattal and Mujawwad), al-Husary (Murattal and Teaching), al-Minshawi, ash-Shatri, ash-Shuraim, ar-Rifai and al-Muaiqly. al-Jalil and Toure wait, as they have no verse files. al-Ghamdi waits too: his files for 51:60, 60:13 and 102:8 stop 0.3 to 0.9 seconds before the voice does. A recitation with any missing or cut-off verse is left out until fixed.
 - The playback service, queue, verse lengths and downloads live in `core:audio`, since adhkar will play verses too. The player screen gets its own feature module. The reader and player observe one playback state and send commands to it; neither owns it.
 - Playback runs in a Media3 `MediaSessionService`, always started by the person.
 - The current verse is the file being played. The current word comes from the position in it and the word timings of slice 4. Moving to a verse starts its file, so nothing seeks inside an MP3.

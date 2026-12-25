@@ -9,6 +9,8 @@ interface RecitationPlayer {
 
     val progress: Flow<RecitationProgress>
 
+    suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage
+
     fun play(from: VerseKey, to: VerseKey? = null, again: Boolean = false)
 
     fun changeRange(ayahs: IntRange)

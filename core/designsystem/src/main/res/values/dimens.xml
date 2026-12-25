@@ -4,4 +4,6 @@
     <dimen name="designsystem_panel_margin">24dp</dimen>
     <dimen name="designsystem_panel_bottom">16dp</dimen>
     <dimen name="designsystem_panel_sheet_height">600dp</dimen>
+    <dimen name="designsystem_chip_spacing">8dp</dimen>
+    <dimen name="designsystem_number_size">40dp</dimen>
 </resources>

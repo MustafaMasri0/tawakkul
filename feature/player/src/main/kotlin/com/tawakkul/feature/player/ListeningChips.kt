@@ -1,5 +1,6 @@
 package com.tawakkul.feature.player
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -24,17 +25,14 @@ import com.tawakkul.core.audio.Playback
 import com.tawakkul.core.audio.Repeats
 import com.tawakkul.core.audio.Repetition
 import com.tawakkul.core.audio.Sleep
+import com.tawakkul.core.audio.download.DownloadStatus
 import com.tawakkul.core.designsystem.component.localizedDecimal
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.PlaybackSpeed
 import com.tawakkul.core.model.VersePause
 
 @Composable
-internal fun ListeningChips(
-    state: PlayerUiState.Ready,
-    onOpen: (ListeningSection) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun ListeningChips(state: PlayerUiState.Ready, actions: PlayerActions, modifier: Modifier = Modifier) {
     val gap = dimensionResource(R.dimen.player_small_gap)
     val options = state.options
     val first = localizedNumber(state.range.first)
@@ -44,53 +42,57 @@ internal fun ListeningChips(
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         modifier = modifier.fillMaxWidth(),
     ) {
-        ListeningChip(
+        PlayerChip(
             icon = R.drawable.player_ic_repeat,
             label = repeatLabel(options),
             active = options.verseTimes > 1 || options.rangeTimes > 1 || options.pause != VersePause.None,
-            onClick = { onOpen(ListeningSection.Repeat) },
+            onClick = { actions.onOpenListening(ListeningSection.Repeat) },
         )
-        ListeningChip(
+        PlayerChip(
             icon = R.drawable.player_ic_range,
             label = stringResource(R.string.player_range, first, last),
             active = !state.endsWithSurah,
-            onClick = { onOpen(ListeningSection.Range) },
+            onClick = { actions.onOpenListening(ListeningSection.Range) },
             modifier = Modifier.semantics { contentDescription = rangeDescription },
         )
-        ListeningChip(
+        PlayerChip(
             icon = R.drawable.player_ic_speed,
             label = stringResource(R.string.player_speed_value, localizedDecimal(options.speed)),
             active = options.speed != PlaybackSpeed.NORMAL,
-            onClick = { onOpen(ListeningSection.Speed) },
+            onClick = { actions.onOpenListening(ListeningSection.Speed) },
         )
-        ListeningChip(
+        PlayerChip(
             icon = R.drawable.player_ic_sleep,
             label = sleepLabel(state.sleep, state.endsWithSurah),
             active = state.sleep != null,
-            onClick = { onOpen(ListeningSection.Sleep) },
+            onClick = { actions.onOpenListening(ListeningSection.Sleep) },
         )
+        DownloadChip(state.download, state.downloadSize, actions)
+        if (state.download?.status == DownloadStatus.WaitingForWifi) DownloadNowChip(actions.onDownloadNow)
     }
 }
 
 @Composable
-private fun ListeningChip(
-    icon: Int,
+internal fun PlayerChip(
     label: String,
-    active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    active: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val content = if (active) colors.onSecondaryContainer else colors.onSurface
     AssistChip(
         onClick = onClick,
         label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-            )
+        leadingIcon = icon?.let {
+            {
+                Icon(
+                    painter = painterResource(it),
+                    contentDescription = null,
+                    modifier = Modifier.size(AssistChipDefaults.IconSize),
+                )
+            }
         },
         shape = CircleShape,
         colors = AssistChipDefaults.assistChipColors(

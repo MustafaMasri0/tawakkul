@@ -55,6 +55,7 @@ dependencies {
     implementation(projects.feature.player)
     implementation(projects.feature.prayer)
     implementation(projects.feature.reader)
+    implementation(projects.feature.reciters)
     implementation(projects.feature.settings)
 
     implementation(libs.androidx.activity.compose)

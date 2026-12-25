@@ -7,8 +7,8 @@ ADR 0010 relied on jumping to a verse inside a surah file. In the real ExoPlayer
 ## Consequences
 
 - 6,236 files per reciter, so a surah download is many small files.
-- al-Jalil and Toure have no verse files and wait. Eleven launch recitations remain.
-- The lengths come from `tools/recitations/measure.py`, which downloads every verse and fails if one is missing. Run it with `--check` before each release, since the files could change under us.
+- al-Jalil and Toure have no verse files and wait. al-Ghamdi waits because three of his verses are cut off. Ten launch recitations remain.
+- The lengths come from `tools/recitations/measure.py`, which downloads every verse and fails if one is missing or far too short. Run it with `--check` before each release, since the files could change under us.
 
 ## Considered Options
 

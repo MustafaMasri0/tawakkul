@@ -1,10 +1,12 @@
 package com.tawakkul.feature.settings
 
+import android.icu.text.ListFormatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -13,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -22,11 +26,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.audio.Recitation
+import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ScreenTopBar
+import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.navigation.DownloadsRoute
+import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.SettingsRoute
 import com.tawakkul.core.navigation.panelEntry
 
-fun EntryProviderScope<NavKey>.settingsEntry(onBack: () -> Unit) {
+fun EntryProviderScope<NavKey>.settingsEntry(navigator: Navigator, onBack: () -> Unit) {
     panelEntry<SettingsRoute> {
         val viewModel = hiltViewModel<SettingsViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -35,6 +44,7 @@ fun EntryProviderScope<NavKey>.settingsEntry(onBack: () -> Unit) {
             onBack = onBack,
             onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
             onVolumeKeysTurnPagesChange = viewModel::onVolumeKeysTurnPagesChange,
+            onOpenDownloads = { navigator.navigate(DownloadsRoute) },
         )
     }
 }
@@ -45,7 +55,6 @@ private val Credits = listOf(
     Credit(R.string.settings_credit_mushaf_title, R.string.settings_credit_mushaf_detail),
     Credit(R.string.settings_credit_data_title, R.string.settings_credit_data_detail),
     Credit(R.string.settings_credit_translations_title, R.string.settings_credit_translations_detail),
-    Credit(R.string.settings_credit_recitations_title, R.string.settings_credit_recitations_detail),
 )
 
 @Composable
@@ -54,6 +63,7 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -79,11 +89,22 @@ internal fun SettingsScreen(
                         onCheckedChange = onVolumeKeysTurnPagesChange,
                     )
                 }
+                item { SectionHeader(R.string.settings_listening_title) }
+                item { RecitersItem(state.recitation, state.savedSurahs, onOpenDownloads) }
             }
             item { SectionHeader(R.string.settings_about_title) }
             items(Credits) { credit ->
                 ListItem(supportingContent = { Text(stringResource(credit.detail)) }) {
                     Text(stringResource(credit.title))
+                }
+            }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(stringResource(R.string.settings_credit_recitations_detail, reciterNames()))
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_credit_recitations_title))
                 }
             }
         }
@@ -101,6 +122,41 @@ private fun SectionHeader(@StringRes title: Int) {
             .semantics { heading() },
     )
 }
+
+@Composable
+private fun RecitersItem(recitation: Recitation, savedSurahs: Int, onOpen: () -> Unit) {
+    val name = stringResource(recitation.reciter)
+    ListItem(
+        onClick = onOpen,
+        supportingContent = {
+            Text(
+                if (savedSurahs == 0) {
+                    name
+                } else {
+                    stringResource(
+                        R.string.settings_reciter_downloads,
+                        name,
+                        localizedNumber(savedSurahs),
+                        localizedNumber(SURAHS),
+                    )
+                },
+            )
+        },
+        trailingContent = {
+            Icon(painter = painterResource(DesignR.drawable.designsystem_ic_chevron_right), contentDescription = null)
+        },
+    ) {
+        Text(stringResource(R.string.settings_reciters))
+    }
+}
+
+@Composable
+private fun reciterNames(): String {
+    val names = Recitation.entries.map { it.reciter }.distinct().map { stringResource(it) }
+    return ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
+}
+
+private const val SURAHS = 114
 
 @Composable
 private fun SwitchItem(

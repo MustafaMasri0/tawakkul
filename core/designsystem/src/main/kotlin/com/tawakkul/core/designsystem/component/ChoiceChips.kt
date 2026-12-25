@@ -1,4 +1,4 @@
-package com.tawakkul.feature.contentssearch
+package com.tawakkul.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -13,9 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.tawakkul.core.designsystem.R
 
 @Composable
-internal fun <T> ChoiceChips(
+fun <T> ChoiceChips(
     choices: List<T>,
     selected: T,
     label: (T) -> Int,
@@ -24,7 +25,7 @@ internal fun <T> ChoiceChips(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.contentssearch_chip_spacing)),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.designsystem_chip_spacing)),
     ) {
         choices.forEach { choice ->
             val isSelected = choice == selected
@@ -35,7 +36,7 @@ internal fun <T> ChoiceChips(
                 leadingIcon = if (isSelected) {
                     {
                         Icon(
-                            painter = painterResource(R.drawable.contentssearch_ic_check),
+                            painter = painterResource(R.drawable.designsystem_ic_check),
                             contentDescription = null,
                         )
                     }
