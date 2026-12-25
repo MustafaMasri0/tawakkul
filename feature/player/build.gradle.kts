@@ -12,6 +12,8 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.quran)
 
+    implementation(libs.androidx.activity.compose)
+
     testImplementation(projects.core.database)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

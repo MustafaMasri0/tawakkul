@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -42,11 +43,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R.drawable as Drawables
+import com.tawakkul.core.designsystem.component.LocalPanelBar
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.model.VerseKey
@@ -54,10 +57,11 @@ import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PlayerRoute
 import com.tawakkul.core.navigation.RecitersRoute
 import com.tawakkul.core.navigation.SurahDownloadsRoute
+import com.tawakkul.core.navigation.panelEntry
 import com.tawakkul.core.quran.surahName
 
 fun EntryProviderScope<NavKey>.playerEntry(navigator: Navigator, onBack: () -> Unit, onReadAlong: () -> Unit) {
-    entry<PlayerRoute> {
+    panelEntry<PlayerRoute> {
         val viewModel = hiltViewModel<PlayerViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val askForNotifications = rememberNotificationRequest()
@@ -104,7 +108,6 @@ internal data class PlayerActions(
     val onOpenListening: (ListeningSection) -> Unit = {},
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlayerScreen(
     state: PlayerUiState,
@@ -115,6 +118,22 @@ internal fun PlayerScreen(
     var section by rememberSaveable { mutableStateOf<ListeningSection?>(null) }
     val close by rememberUpdatedState(actions.onBack)
     LaunchedEffect(state) { if (state == PlayerUiState.NothingPlaying) close() }
+    val panel = LocalPanelBar.current
+    val opening = actions.copy(onOpenListening = { section = it })
+    if (panel == null) {
+        PlayerPage(state, opening, modifier)
+        val opened = section
+        if (state is PlayerUiState.Ready && opened != null) {
+            ListeningSheet(state, opened, listening, onDismiss = { section = null })
+        }
+    } else {
+        PlayerPanel(state, opening, listening, section, onCloseSection = { section = null }, panel, modifier)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerPage(state: PlayerUiState, actions: PlayerActions, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -131,11 +150,7 @@ internal fun PlayerScreen(
             )
         },
     ) { padding ->
-        if (state is PlayerUiState.Ready) Player(state, actions.copy(onOpenListening = { section = it }), padding)
-    }
-    val opened = section
-    if (state is PlayerUiState.Ready && opened != null) {
-        ListeningSheet(state, opened, listening, onDismiss = { section = null })
+        if (state is PlayerUiState.Ready) Player(state, actions, padding)
     }
 }
 
@@ -154,12 +169,12 @@ private fun Player(state: PlayerUiState.Ready, actions: PlayerActions, padding: 
     if (short) {
         Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = layout) {
             ReadAlong(state, actions, part.weight(1f))
-            NowPlaying(state, actions, part.weight(1f))
+            NowPlayingWithChips(state, actions, part.weight(1f))
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = layout) {
             ReadAlong(state, actions, part)
-            NowPlaying(state, actions, part)
+            NowPlayingWithChips(state, actions, part)
         }
     }
 }
@@ -179,16 +194,29 @@ private fun ReadAlong(state: PlayerUiState.Ready, actions: PlayerActions, modifi
 }
 
 @Composable
-private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modifier: Modifier = Modifier) {
+private fun NowPlayingWithChips(state: PlayerUiState.Ready, actions: PlayerActions, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.player_gap)), modifier = modifier) {
+        NowPlaying(state, actions)
+        ListeningChips(state, actions)
+    }
+}
+
+@Composable
+internal fun NowPlaying(
+    state: PlayerUiState.Ready,
+    actions: PlayerActions,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
     var seekingTo by remember { mutableStateOf<Long?>(null) }
     val passage = state.playback.passage
     val verse = seekingTo?.let { passage.parts[passage.nearestTo(it)].verse } ?: state.playback.verse
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = alignment,
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.player_gap)),
         modifier = modifier,
     ) {
-        Titles(state, verse, actions.onChangeReciter)
+        Titles(state, verse, alignment, actions.onChangeReciter)
         Rounds(state.playback)
         RecitationBar(
             progress = state.progress,
@@ -200,31 +228,41 @@ private fun NowPlaying(state: PlayerUiState.Ready, actions: PlayerActions, modif
             },
         )
         Controls(state, actions)
-        ListeningChips(state, actions)
     }
 }
 
 @Composable
-private fun Titles(state: PlayerUiState.Ready, verse: VerseKey, onChangeReciter: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Titles(
+    state: PlayerUiState.Ready,
+    verse: VerseKey,
+    alignment: Alignment.Horizontal,
+    onChangeReciter: () -> Unit,
+) {
+    val atStart = alignment == Alignment.Start
+    val textAlign = if (atStart) TextAlign.Start else TextAlign.Center
+    val gap = if (atStart) dimensionResource(R.dimen.player_gap) else 0.dp
+    val buttonPadding = if (atStart) PaddingValues() else ButtonDefaults.TextButtonContentPadding
+    Column(horizontalAlignment = alignment) {
         Text(
             text = stringResource(R.string.player_verse, surahName(state.surah), localizedNumber(verse.ayah)),
             style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
+            textAlign = textAlign,
             modifier = Modifier.semantics { heading() },
         )
         FlowRow(
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(gap, alignment),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Reciter(state)
-            TextButton(onClick = onChangeReciter) { Text(stringResource(R.string.player_change_reciter)) }
+            Reciter(state, textAlign)
+            TextButton(onClick = onChangeReciter, contentPadding = buttonPadding) {
+                Text(stringResource(R.string.player_change_reciter))
+            }
         }
     }
 }
 
 @Composable
-private fun Reciter(state: PlayerUiState.Ready) {
+private fun Reciter(state: PlayerUiState.Ready, textAlign: TextAlign) {
     val recitation = state.playback.passage.recitation
     Text(
         text = if (state.waiting) {
@@ -238,7 +276,7 @@ private fun Reciter(state: PlayerUiState.Ready) {
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+        textAlign = textAlign,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

@@ -32,14 +32,19 @@ import com.tawakkul.core.model.PlaybackSpeed
 import com.tawakkul.core.model.VersePause
 
 @Composable
-internal fun ListeningChips(state: PlayerUiState.Ready, actions: PlayerActions, modifier: Modifier = Modifier) {
+internal fun ListeningChips(
+    state: PlayerUiState.Ready,
+    actions: PlayerActions,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
     val gap = dimensionResource(R.dimen.player_small_gap)
     val options = state.options
     val first = localizedNumber(state.range.first)
     val last = localizedNumber(state.range.last)
     val rangeDescription = stringResource(R.string.player_range_description, first, last)
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(gap, alignment),
         modifier = modifier.fillMaxWidth(),
     ) {
         PlayerChip(

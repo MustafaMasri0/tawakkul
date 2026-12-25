@@ -39,8 +39,15 @@ private fun MutableList<NavKey>.jump(route: ReaderRoute, newId: () -> String) {
     add(route.copy(jump = newId()))
 }
 
+private val PanelRoute.opensFromPlayer: Boolean get() = this is RecitersRoute || this is SurahDownloadsRoute
+
 private fun MutableList<NavKey>.openPanel(route: PanelRoute, newId: () -> String) {
     val index = (panelStart..lastIndex).firstOrNull { this[it]::class == route::class }
+    if (index != null && last() == PlayerRoute && route.opensFromPlayer) {
+        removeAt(index)
+        add(route)
+        return
+    }
     if (index == null) {
         add(if (route is SearchRoute) SearchRoute(opening = newId()) else route)
         return

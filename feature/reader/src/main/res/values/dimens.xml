@@ -32,6 +32,7 @@
     <dimen name="reader_swatch_size">48dp</dimen>
     <dimen name="reader_swatch_selected">3dp</dimen>
     <dimen name="reader_swatch_outline">1dp</dimen>
+    <dimen name="reader_least_readable">96dp</dimen>
     <dimen name="reader_scroll_bottom">116dp</dimen>
     <dimen name="reader_flow_margin">20dp</dimen>
     <dimen name="reader_flow_placeholder">720dp</dimen>

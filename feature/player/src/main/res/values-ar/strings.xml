@@ -4,6 +4,7 @@
     <string name="player_close">إغلاق المشغّل</string>
     <string name="player_read_along">المتابعة في المصحف</string>
     <string name="player_read_along_hint">الصفحة تتبع التلاوة. المسها للمتابعة في المصحف.</string>
+    <string name="player_page_hint">تظهر كل آية مظللة في الصفحة أثناء تلاوتها.</string>
     <string name="player_verse">%1$s %2$s</string>
     <string name="player_recitation">%1$s · %2$s</string>
     <string name="player_waiting_for_internet">في انتظار الاتصال بالإنترنت</string>

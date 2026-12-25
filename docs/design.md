@@ -67,6 +67,9 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The side panel and the sheet show one feature at a time, never tabs. Verse actions cover an open feature, and closing them brings it back.
 - With the panel open, the spread stays from 1280dp wide; below that one page remains.
 - A place opened from Contents or Search in the side panel moves the page beside it and keeps the panel open; the Back chip still leads to the reading position. In the bottom sheet the page would be covered, so the sheet closes and Back works as on a phone.
+- Play opens the player in the panel or sheet, without the page crop, since the page is beside it. Pausing opens nothing. Its repeat and timing options open there too, with a way back.
+- While a feature is open in the bottom sheet, the page moves up so the verse being recited stays in view.
+- The spread turns only after its second page has been recited.
 - Contents in the panel follows the page: the surah and juz being read stay marked, but the list never scrolls by itself.
 - The odd page is always on the right, in both languages.
 - Pages shrink slightly while the bars show, so the bars never cover the text.

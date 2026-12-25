@@ -37,7 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -53,6 +55,7 @@ import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.HubRoute
 import com.tawakkul.core.navigation.Navigator
+import com.tawakkul.core.navigation.PlayerRoute
 import com.tawakkul.core.navigation.SearchRoute
 import com.tawakkul.core.navigation.SidePanel
 import com.tawakkul.core.navigation.readerPaneEntry
@@ -70,6 +73,15 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
             navigator.navigate(feature)
             if ((state as? ReaderUiState.Ready)?.selection?.extending != true) viewModel.onClearSelection()
         }
+        val listening = ListeningActions(
+            onPlay = viewModel::onPlay,
+            onPlayVerses = viewModel::onPlayVerses,
+            onPause = viewModel::onPause,
+            onResume = viewModel::onResume,
+            onBackToRecitation = viewModel::onBackToRecitation,
+            onShown = viewModel::onShown,
+            onHidden = viewModel::onHidden,
+        )
         ReaderScreen(
             state = state,
             panel = panel,
@@ -93,15 +105,13 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 onSelectVerse = viewModel::onSelectVerse,
                 onExtendSelection = viewModel::onExtendSelection,
                 onClearSelection = viewModel::onClearSelection,
-                listening = ListeningActions(
-                    onPlay = viewModel::onPlay,
-                    onPlayVerses = viewModel::onPlayVerses,
-                    onPause = viewModel::onPause,
-                    onResume = viewModel::onResume,
-                    onBackToRecitation = viewModel::onBackToRecitation,
-                    onShown = viewModel::onShown,
-                    onHidden = viewModel::onHidden,
-                ),
+                listening = if (compact) {
+                    listening
+                } else {
+                    listening.openingPlayer(state, viewModel.abandonedPlays) {
+                        navigator.navigate(PlayerRoute)
+                    }
+                },
                 onOpenContents = { shown, position -> openOverActions(ContentsRoute(shown, position)) },
                 onOpenSearch = { openOverActions(SearchRoute()) },
                 onOpenHub = { if (compact) navigator.navigate(HubRoute) else panel.toggleHub() },
@@ -170,9 +180,10 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     val sidePanel = panel?.takeIf { windowLayout() == WindowLayout.SidePanel }
     val panelOpen = sidePanel?.isOpen == true
     val layout = mushafLayout(panelOpen)
-    val scroller = rememberReaderScroller(state, layout, besidePanel = panelOpen)
+    val scroller = rememberReaderScroller(state, layout, panelOpen)
     val shownPages = state.pagesIn(layout)
-    val followScroll = rememberFollowScroll(state, scroller, shownPages, actions)
+    val featureHeight = panel.openSheetHeight()
+    val followScroll = rememberFollowScroll(state, scroller, shownPages, actions, covered = featureHeight)
     val snackbars = remember { SnackbarHostState() }
     val sharing = rememberVerseSharing(state.surahs, snackbars)
     val showBars = barsVisible || state.extending
@@ -202,7 +213,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
             scroller = scroller,
             interaction = interaction,
             actions = actions.unlessFollowing(state.recitation, followScroll),
-            chrome = PageChrome(panelOpen, showBars, covered = sheetHeight),
+            chrome = PageChrome(panelOpen, showBars, maxOf(sheetHeight, featureHeight), featureHeight),
         )
         Box(Modifier.fillMaxSize().besidePanel(panelOpen)) {
             ReaderBars(
@@ -219,9 +230,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         }
     }
     SelectedVerse(state, actions, sharing, sidePanel, onSheetHeight = { sheetHeight = it })
-    if (sheetOpen) {
-        ReadingSheet(settings = state.settings, actions = actions.reading, onDismiss = { sheetOpen = false })
-    }
+    if (sheetOpen) ReadingSheet(state.settings, actions.reading, onDismiss = { sheetOpen = false })
 }
 
 private val ReaderUiState.Ready.extending: Boolean get() = selection?.extending == true
@@ -259,7 +268,10 @@ private fun ReaderContent(
     val navigation = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
     val padding = PaddingValues(
         top = status + readerBarHeight(),
-        bottom = navigation + dimensionResource(R.dimen.reader_scroll_bottom),
+        bottom = max(
+            navigation + dimensionResource(R.dimen.reader_scroll_bottom),
+            with(LocalDensity.current) { chrome.featureHeight.toDp() },
+        ),
     )
     val pinch = Modifier.pinchTextSize(state.settings.textSize, actions.reading.onTextSizeChange)
     Box(

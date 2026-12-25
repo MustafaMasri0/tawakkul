@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -124,7 +125,12 @@ internal fun FeaturePanel(bar: PanelBar, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Composable () -> Unit) {
+internal fun PanelBelow(
+    panel: PanelContent?,
+    onClose: () -> Unit,
+    onHeight: (Int) -> Unit,
+    reader: @Composable () -> Unit,
+) {
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -153,13 +159,15 @@ internal fun PanelBelow(panel: PanelContent?, onClose: () -> Unit, reader: @Comp
         sheetDragHandle = null,
         sheetSwipeEnabled = panel != null,
         sheetContent = {
-            SheetHandle(onDismiss = { scope.launch { sheet.hide() } }, Modifier.align(Alignment.CenterHorizontally))
-            Box(
-                Modifier
-                    .imePadding()
-                    .height(dimensionResource(DesignR.dimen.designsystem_panel_sheet_height))
-                    .consumeWindowInsets(WindowInsets.statusBars),
-            ) { shown?.content?.invoke() }
+            Column(Modifier.onSizeChanged { onHeight(it.height) }) {
+                SheetHandle(onDismiss = { scope.launch { sheet.hide() } }, Modifier.align(Alignment.CenterHorizontally))
+                Box(
+                    Modifier
+                        .imePadding()
+                        .height(dimensionResource(DesignR.dimen.designsystem_panel_sheet_height))
+                        .consumeWindowInsets(WindowInsets.statusBars),
+                ) { shown?.content?.invoke() }
+            }
         },
     ) { reader() }
 }

@@ -22,6 +22,8 @@ import com.tawakkul.core.audio.download.SurahDownload
 import com.tawakkul.core.audio.download.SurahRecitation
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
+import com.tawakkul.core.designsystem.component.LocalPanelBar
+import com.tawakkul.core.designsystem.component.PanelBar
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.VerseKey
@@ -64,8 +66,12 @@ class PlayerScreenshotTest {
     fun landscapeEnglish() = capture("landscape", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
 
     @Test
-    @Config(qualifiers = "w1280dp-h800dp-land-hdpi")
-    fun tabletEnglish() = capture("tablet", "en", ReadingMode.Light, state(VerseKey(2, 255), page = 42))
+    @Config(qualifiers = "w360dp-h720dp-xxhdpi")
+    fun panelEnglish() = capturePanel("en", ReadingMode.Light)
+
+    @Test
+    @Config(qualifiers = "w360dp-h720dp-xxhdpi")
+    fun panelArabicNight() = capturePanel("ar", ReadingMode.Night)
 
     @Test
     fun repeatingEnglish() = capture("repeating", "en", ReadingMode.Light, repeating())
@@ -109,6 +115,12 @@ class PlayerScreenshotTest {
 
     @Test
     fun offlineOfferArabic() = captureOffer("ar")
+
+    private fun capturePanel(language: String, mode: ReadingMode) = capture("panel", language, mode) {
+        CompositionLocalProvider(LocalPanelBar provides PanelBar(showsBack = false, onClose = {})) {
+            PlayerScreen(repeating(), PlayerActions(), ListeningActions())
+        }
+    }
 
     private fun captureOffer(language: String) = capture("offline_offer", language, ReadingMode.Light) {
         val offer = OfflineOffer.Listen(Recitation.Minshawi, SurahRecitation(Recitation.Alafasy, 2))

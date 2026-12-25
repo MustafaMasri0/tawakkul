@@ -90,11 +90,12 @@ fun MushafPage(
             Modifier.fillMaxSize()
         }
         val scale = { inset?.scaleOf(geometry, density) ?: PageScale.None }
+        val focused = highlights + listOfNotNull(highlightedBasmala?.let { VerseKey(it, 1) })
         val lift by animateFloatAsState(
             targetValue = if (inset == null || covered == 0.dp) {
                 0f
             } else {
-                layout.liftFor(highlights, scale(), with(density) { covered.toPx() })
+                layout.liftFor(focused, scale(), with(density) { covered.toPx() })
             },
             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         )
