@@ -6,9 +6,11 @@ import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.audio.RecitedPart
+import com.tawakkul.core.data.ListeningSettingsRepository
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import com.tawakkul.core.quran.verseSpan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,9 +19,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
@@ -29,6 +34,8 @@ data class ReaderRecitation(
     val status: PlaybackStatus,
     val following: Boolean,
     val progress: Flow<RecitationProgress>,
+    val words: Flow<WordRange?> = emptyFlow(),
+    val hasWords: Boolean = false,
 )
 
 data class RecitedSpot(val verse: Verse, val basmala: Boolean, val span: ClosedFloatingPointRange<Float>)
@@ -39,9 +46,14 @@ internal class RecitationCompanion(
     private val quran: QuranRepository,
     private val player: RecitationPlayer,
     private val follow: RecitationFollow,
+    settings: ListeningSettingsRepository,
 ) {
     private val onScreen = MutableStateFlow(false)
     private var starting: Job? = null
+    private var moving: Job? = null
+
+    private val words: Flow<WordRange?> = settings.wordHighlight.distinctUntilChanged()
+        .flatMapLatest { shown -> if (shown) player.words else flowOf(null) }
 
     private val spot: Flow<Pair<RecitedPart?, RecitedSpot?>> = player.playback
         .map { it?.part }
@@ -58,7 +70,14 @@ internal class RecitationCompanion(
             .map { (playback, located, following) ->
                 val spot = located.second
                 if (playback == null || spot == null) return@map null
-                ReaderRecitation(spot, playback.status, following, player.progress)
+                ReaderRecitation(
+                    spot,
+                    playback.status,
+                    following,
+                    player.progress,
+                    words,
+                    playback.passage.hasWords,
+                )
             }
             .distinctUntilChanged()
 
@@ -69,10 +88,21 @@ internal class RecitationCompanion(
     fun play(from: VerseKey, to: VerseKey? = null) {
         val before = player.playback.value?.passage
         starting?.cancel()
+        moving?.cancel()
         starting = scope.launch {
             player.play(from, to)
             player.playback.first { it != null && it.passage !== before && it.starts(from) }
             if (onScreen.value) follow.start() else follow.leaveAt(from)
+        }
+    }
+
+    fun moveTo(verse: VerseKey, word: Int) {
+        starting?.cancel()
+        moving?.cancel()
+        moving = scope.launch {
+            player.moveTo(verse, word)
+            player.playback.first { it?.verse == verse && !it.part.basmala }
+            if (onScreen.value) follow.start() else follow.leaveAt(verse)
         }
     }
 
@@ -85,7 +115,10 @@ internal class RecitationCompanion(
 
     fun follow() = follow.start()
 
-    fun stopFollowing() = follow.stop()
+    fun stopFollowing() {
+        moving?.cancel()
+        follow.stop()
+    }
 
     suspend fun onShown(pages: IntRange) {
         val left = follow.leftAt

@@ -15,13 +15,15 @@ internal class Passages @Inject constructor(
     @ApplicationContext private val context: Context,
     private val quran: QuranRepository,
     private val durations: VerseDurations,
+    private val timings: WordTimings,
 ) {
     suspend fun passage(from: VerseKey, to: VerseKey?, recitation: Recitation): RecitedPassage {
         val lengths = durations.of(recitation)
         val surah = lengths[from.surah - 1]
         val basmala = RecitedPart(from, lengths.first().first(), basmala = true)
+        val words = timings.of(recitation, from.surah)
         val verses = (from.ayah..(to?.ayah ?: surah.size)).map { ayah ->
-            RecitedPart(VerseKey(from.surah, ayah), surah[ayah - 1])
+            RecitedPart(VerseKey(from.surah, ayah), surah[ayah - 1], words = words.getOrNull(ayah - 1).orEmpty())
         }
         return RecitedPassage(recitation, listOfNotNull(basmala.takeIf { from.opensWithBasmala() }) + verses)
     }

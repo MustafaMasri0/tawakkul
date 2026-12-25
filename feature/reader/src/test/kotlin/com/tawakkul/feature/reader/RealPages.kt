@@ -15,6 +15,7 @@ import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import com.tawakkul.core.model.progressAt
 import com.tawakkul.core.quran.mushafPage
 import com.tawakkul.core.quran.verseSpan
@@ -91,6 +92,7 @@ internal fun ReaderUiState.Ready.reciting(
     status: PlaybackStatus = PlaybackStatus.Playing,
     following: Boolean = true,
     basmala: Boolean = false,
+    word: Int? = null,
 ): ReaderUiState.Ready {
     val content = pages.values.first { verse in it.page.verses }
     val spot = RecitedSpot(verseOn(content.number, verse), basmala, content.page.verseSpan(verse))
@@ -100,6 +102,8 @@ internal fun ReaderUiState.Ready.reciting(
             status = status,
             following = following,
             progress = flowOf(RecitationProgress(elapsed = 40_000L, duration = 100_000L)),
+            words = flowOf(word?.let { WordRange(verse, it..it) }),
+            hasWords = word != null,
         ),
     )
 }

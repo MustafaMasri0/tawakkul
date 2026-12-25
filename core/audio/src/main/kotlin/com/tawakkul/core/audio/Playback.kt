@@ -1,6 +1,7 @@
 package com.tawakkul.core.audio
 
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 
 data class Playback(
     val passage: RecitedPassage,
@@ -37,6 +38,8 @@ data class RecitedPassage(val recitation: Recitation, val parts: List<RecitedPar
 
     val duration: Long get() = starts.last()
 
+    val hasWords: Boolean get() = parts.any { it.words.isNotEmpty() }
+
     val first: VerseKey get() = parts.first().verse
 
     val last: VerseKey get() = parts.last().verse
@@ -50,7 +53,20 @@ data class RecitedPassage(val recitation: Recitation, val parts: List<RecitedPar
     fun elapsed(index: Int, position: Long): Long = starts[index] + position.coerceIn(0L, parts[index].duration)
 }
 
-data class RecitedPart(val verse: VerseKey, val duration: Long, val basmala: Boolean = false)
+data class RecitedPart(
+    val verse: VerseKey,
+    val duration: Long,
+    val basmala: Boolean = false,
+    val words: List<TimedWords> = emptyList(),
+) {
+    internal fun wordsAt(position: Long): WordRange? = words.lastOrNull {
+        it.start <= position
+    }?.takeUnless { it.positions.isEmpty() }?.let { WordRange(verse, it.positions) }
+
+    internal fun startOf(word: Int): Long = words.firstOrNull { word in it.positions }?.start ?: 0L
+}
+
+data class TimedWords(val positions: IntRange, val start: Long)
 
 data class RecitationProgress(val elapsed: Long, val duration: Long) {
     val fraction: Float get() = if (duration == 0L) 0f else elapsed.toFloat() / duration

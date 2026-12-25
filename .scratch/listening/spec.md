@@ -89,7 +89,7 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 - Launch recitations: al-Afasy, Abdul Basit (Murattal and Mujawwad), al-Husary (Murattal and Teaching), al-Minshawi, ash-Shatri, ash-Shuraim, ar-Rifai and al-Muaiqly. al-Jalil and Toure wait, as they have no verse files. al-Ghamdi waits too: his files for 51:60, 60:13 and 102:8 stop 0.3 to 0.9 seconds before the voice does. A recitation with any missing or cut-off verse is left out until fixed.
 - The playback service, queue, verse lengths and downloads live in `core:audio`, since adhkar will play verses too. The player screen gets its own feature module. The reader and player observe one playback state and send commands to it; neither owns it.
 - Playback runs in a Media3 `MediaSessionService`, always started by the person.
-- The current verse is the file being played. The current word comes from the position in it and the word timings of slice 4. Moving to a verse starts its file, so nothing seeks inside an MP3.
+- The current verse is the file being played. The current word comes from the position in it and the word timings of slice 4. Moving to a verse starts its file; only tapping a word seeks inside one, and verse files are short and constant bitrate.
 - The progress bar and the ring add up the verse lengths, so they are right before anything has loaded.
 - Basmala: verse files start directly at verse 1, so play the reciter's own al-Fatihah 1:1 first, except in al-Fatihah and at-Tawbah. It plays only when starting from verse 1, is not repeated with verse 1, and highlights the basmala line where the page has one.
 - Streamed audio may be kept for at most a week; slice 1 keeps none. Downloads the person asked for stay in private storage, outside backup, until deleted. Downloading a surah also fetches that reciter's al-Fatihah when the basmala needs it.
@@ -118,4 +118,4 @@ Play in the reader's toolbar starts the first verse that begins on the page and 
 ## Further Notes
 
 - Glossary terms added with this spec: reciter, recitation, follow.
-- Before release, check whether quranicaudio.com's files have changed since the lengths were measured: `tools/recitations/measure.py --check`.
+- Before release, check whether quranicaudio.com's files have changed since the lengths were measured: `tools/recitations/measure.py --check` and `tools/recitations/word_timings.py --check`.

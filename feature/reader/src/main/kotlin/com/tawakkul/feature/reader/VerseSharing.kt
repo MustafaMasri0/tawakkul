@@ -103,7 +103,7 @@ internal fun pageInteraction(
     state: ReaderUiState.Ready,
     actions: ReaderActions,
     sharing: VerseSharing,
-    extending: Boolean,
+    tapsWords: Boolean,
     onToggleBars: () -> Unit,
 ): PageInteraction {
     val play = stringResource(R.string.reader_action_play_from_here)
@@ -130,11 +130,13 @@ internal fun pageInteraction(
             }, onAction = { sharing.share(it, verseText(it), translation(it)) }),
         )
     }
-    return remember(extending, actions, verseActions) {
+    val extending = state.extending
+    return remember(extending, actions, tapsWords, verseActions) {
         PageInteraction(
             selecting = extending,
             onTap = { if (!extending) toggleBars() },
             onSelectVerse = actions.onSelectVerse,
+            onTapWord = actions.listening.onTapWord.takeIf { tapsWords },
             verseActions = verseActions,
         )
     }

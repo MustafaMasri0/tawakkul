@@ -46,6 +46,7 @@ class RecitersScreenshotTest(private val language: String, private val mode: Rea
         DownloadsScreen(
             state = DownloadsUiState.Ready(
                 chosen = Recitation.Alafasy,
+                wordHighlight = true,
                 onMobileData = false,
                 reciters = Recitation.entries.map {
                     if (it == Recitation.Husary) SavedRecitation(it, 12, 312_000_000L) else SavedRecitation(it)
@@ -54,6 +55,7 @@ class RecitersScreenshotTest(private val language: String, private val mode: Rea
             onBack = {},
             onChangeReciter = {},
             onOpen = {},
+            onWordHighlightChange = {},
             onMobileDataChange = {},
         )
     }

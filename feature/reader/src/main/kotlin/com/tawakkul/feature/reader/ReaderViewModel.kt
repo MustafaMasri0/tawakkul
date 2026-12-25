@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.data.BookmarkRepository
+import com.tawakkul.core.data.ListeningSettingsRepository
 import com.tawakkul.core.data.LiveStateRepository
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.ReadingPositionRepository
@@ -60,6 +61,7 @@ class ReaderViewModel @AssistedInject constructor(
     translations: TranslationRepository,
     private val positions: ReadingPositionRepository,
     private val settings: ReadingSettingsRepository,
+    listeningSettings: ListeningSettingsRepository,
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
     liveStates: LiveStateRepository,
@@ -78,7 +80,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val bookmarkLock = Mutex()
 
     private val selector = VerseSelector(viewModelScope, quran, loaded)
-    private val companion = RecitationCompanion(viewModelScope, quran, player, follow)
+    private val companion = RecitationCompanion(viewModelScope, quran, player, follow, listeningSettings)
     private var companionJob: Job? = null
 
     private val chrome =
@@ -269,6 +271,8 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     fun onPlayVerses(from: VerseKey, to: VerseKey?) = companion.play(from, to)
+
+    fun onTapWord(verse: VerseKey, word: Int) = companion.moveTo(verse, word)
 
     fun onPause() = companion.pause()
 

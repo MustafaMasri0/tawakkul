@@ -18,6 +18,7 @@ import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PrayerRoute
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeBookmarkRepository
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
@@ -706,6 +707,7 @@ class ReaderViewModelTest {
         translations,
         positions,
         settings,
+        FakeListeningSettingsRepository(),
         bookmarks,
         recentPlaces,
         liveStates,

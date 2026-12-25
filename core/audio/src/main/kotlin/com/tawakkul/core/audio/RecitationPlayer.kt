@@ -1,6 +1,7 @@
 package com.tawakkul.core.audio
 
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -8,6 +9,8 @@ interface RecitationPlayer {
     val playback: StateFlow<Playback?>
 
     val progress: Flow<RecitationProgress>
+
+    val words: Flow<WordRange?>
 
     val abandonedRequests: Flow<Unit>
 
@@ -26,4 +29,6 @@ interface RecitationPlayer {
     fun previous()
 
     fun seekTo(position: Long)
+
+    fun moveTo(verse: VerseKey, word: Int)
 }

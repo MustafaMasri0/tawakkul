@@ -7,7 +7,9 @@ import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.audio.RecitedPart
 import com.tawakkul.core.audio.RecitedPassage
+import com.tawakkul.core.audio.TimedWords
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,10 @@ class FakeRecitationPlayer(
     override val progress: Flow<RecitationProgress> = this.playback.filterNotNull().map {
         RecitationProgress(it.passage.startOf(it.index) + VERSE_MILLIS / 2, it.passage.duration)
     }
+
+    override val words = MutableStateFlow<WordRange?>(null)
+
+    val movedTo = mutableListOf<Pair<VerseKey, Int>>()
 
     override val abandonedRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -53,6 +59,11 @@ class FakeRecitationPlayer(
 
     override fun seekTo(position: Long) = moveTo { it.passage.nearestTo(position) }
 
+    override fun moveTo(verse: VerseKey, word: Int) {
+        movedTo += verse to word
+        if (playback.value?.passage?.parts.orEmpty().any { it.verse == verse }) reach(verse) else play(verse)
+    }
+
     fun setStatus(status: PlaybackStatus) = playback.update { it?.copy(status = status) }
 
     fun reach(verse: VerseKey) = moveTo { playing -> playing.passage.parts.indexOfFirst { it.verse == verse } }
@@ -72,8 +83,9 @@ class FakeRecitationPlayer(
             last: Int,
             basmala: Boolean = false,
             recitation: Recitation = Recitation.Alafasy,
+            words: List<TimedWords> = listOf(TimedWords(1..1, 0L)),
         ): Playback {
-            val verses = (from.ayah..last).map { RecitedPart(VerseKey(from.surah, it), VERSE_MILLIS) }
+            val verses = (from.ayah..last).map { RecitedPart(VerseKey(from.surah, it), VERSE_MILLIS, words = words) }
             val opening = RecitedPart(from, VERSE_MILLIS, basmala = true).takeIf { basmala }
             val passage = RecitedPassage(recitation, listOfNotNull(opening) + verses)
             return Playback(passage, 0, PlaybackStatus.Playing)

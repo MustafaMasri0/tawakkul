@@ -70,7 +70,7 @@ internal class FakePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     override fun handleSetMediaItems(items: List<MediaItem>, index: Int, position: Long) = done {
         queue = items.map(::data)
         this.index = index.coerceAtLeast(0)
-        this.position = 0L
+        this.position = position.coerceAtLeast(0L)
     }
 
     override fun handleReplaceMediaItems(from: Int, to: Int, items: List<MediaItem>) = done {

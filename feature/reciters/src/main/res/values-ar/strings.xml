@@ -16,6 +16,8 @@
     <string name="reciters_note">زر التشغيل يُسمعك مقطعًا من التلاوة. وبتنزيل السورة يمكن الاستماع إليها دون إنترنت.</string>
     <string name="reciters_downloads_title">القرّاء والتنزيلات</string>
     <string name="reciters_downloads_section">التنزيلات</string>
+    <string name="reciters_word_highlight">تمييز كل كلمة</string>
+    <string name="reciters_word_highlight_detail">تظهر الكلمة المتلوّة مميّزةً حيث تتيح التلاوة ذلك.</string>
     <string name="reciters_mobile_data">التنزيل عبر بيانات الجوال</string>
     <string name="reciters_mobile_data_detail">عند إيقافه تنتظر التنزيلات شبكة Wi-Fi.</string>
     <string name="reciters_space_used">المساحة المستخدمة على هذا الهاتف: %1$s</string>

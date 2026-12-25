@@ -60,6 +60,16 @@ class DownloadsViewModelTest {
     }
 
     @Test
+    fun wordsAreHighlightedUntilTurnedOff() = runTest(mainDispatcher.dispatcher) {
+        backgroundScope.launch { overview.uiState.collect {} }
+        assertTrue((overview.uiState.value as DownloadsUiState.Ready).wordHighlight)
+
+        overview.onWordHighlightChange(false)
+
+        assertFalse((overview.uiState.value as DownloadsUiState.Ready).wordHighlight)
+    }
+
+    @Test
     fun showsTheSizeOfTheWholeQuranFirst() = runTest(mainDispatcher.dispatcher) {
         backgroundScope.launch { surahs.uiState.collect {} }
 

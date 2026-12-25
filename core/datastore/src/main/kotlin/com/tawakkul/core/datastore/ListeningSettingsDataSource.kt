@@ -30,6 +30,8 @@ class ListeningSettingsDataSource @Inject constructor(private val dataStore: Dat
 
     val versePause: Flow<VersePause> = preferences.map { it[VERSE_PAUSE].toEntry(VersePause.None) }
 
+    val wordHighlight: Flow<Boolean> = preferences.map { it[WORD_HIGHLIGHT] ?: true }
+
     suspend fun allowMobileData() {
         dataStore.edit { it[MOBILE_DATA_ALLOWED] = true }
     }
@@ -50,11 +52,16 @@ class ListeningSettingsDataSource @Inject constructor(private val dataStore: Dat
         dataStore.edit { it[VERSE_PAUSE] = pause.name }
     }
 
+    suspend fun setWordHighlight(shown: Boolean) {
+        dataStore.edit { it[WORD_HIGHLIGHT] = shown }
+    }
+
     private companion object {
         val MOBILE_DATA_ALLOWED = booleanPreferencesKey("mobile_data_allowed")
         val RECITER = stringPreferencesKey("reciter")
         val DOWNLOADS_ON_MOBILE_DATA = booleanPreferencesKey("downloads_on_mobile_data")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val VERSE_PAUSE = stringPreferencesKey("verse_pause")
+        val WORD_HIGHLIGHT = booleanPreferencesKey("word_highlight")
     }
 }

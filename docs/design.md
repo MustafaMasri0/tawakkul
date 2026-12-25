@@ -47,6 +47,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The player's verse slider is a smooth progress bar with elapsed and remaining time and the current verse above it. Releasing it starts the nearest verse; previous and next move by verse.
 - Turning the page by hand stops the following, not the sound, and shows a "Back to the recitation" chip. The reading position moves only while the page follows on screen.
 - With the bars showing during a recitation, tapping a word moves the recitation there and tapping an empty area hides the bars. With them hidden, any tap brings them back.
+- The word being recited is filled with the primary colour inside the highlighted verse. The switch in Settings › Reciters turns off only the highlight; tapping words still works.
 - Listening on mobile data asks once: "You're on mobile data." with Listen and Wait for Wi-Fi. Downloads wait for Wi-Fi unless the person says otherwise.
 - Only downloads the person asks for are kept, so the board's line reads "Download a surah to listen offline."
 - The player's chips open one sheet for repeat, range, pause, speed and sleep timer. The range is always inside one surah, and choosing one around the current verse keeps reciting.

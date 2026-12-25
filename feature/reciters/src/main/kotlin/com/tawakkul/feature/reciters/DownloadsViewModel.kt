@@ -23,10 +23,12 @@ class DownloadsViewModel @Inject constructor(
     val uiState: StateFlow<DownloadsUiState> = combine(
         reciters.recitation,
         downloads.downloads,
+        settings.wordHighlight,
         settings.downloadsOnMobileData,
-    ) { chosen, saved, onMobileData ->
+    ) { chosen, saved, wordHighlight, onMobileData ->
         DownloadsUiState.Ready(
             chosen = chosen,
+            wordHighlight = wordHighlight,
             onMobileData = onMobileData,
             reciters = Recitation.entries.map { recitation ->
                 SavedRecitation(
@@ -38,6 +40,10 @@ class DownloadsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DownloadsUiState.Loading)
 
+    fun onWordHighlightChange(shown: Boolean) {
+        viewModelScope.launch { settings.setWordHighlight(shown) }
+    }
+
     fun onMobileDataChange(allowed: Boolean) {
         viewModelScope.launch { settings.setDownloadsOnMobileData(allowed) }
     }
@@ -46,8 +52,12 @@ class DownloadsViewModel @Inject constructor(
 sealed interface DownloadsUiState {
     data object Loading : DownloadsUiState
 
-    data class Ready(val chosen: Recitation, val onMobileData: Boolean, val reciters: List<SavedRecitation>) :
-        DownloadsUiState {
+    data class Ready(
+        val chosen: Recitation,
+        val wordHighlight: Boolean,
+        val onMobileData: Boolean,
+        val reciters: List<SavedRecitation>,
+    ) : DownloadsUiState {
         val bytes: Long get() = reciters.sumOf { it.bytes }
     }
 }

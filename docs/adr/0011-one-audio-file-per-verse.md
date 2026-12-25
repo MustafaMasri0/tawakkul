@@ -9,6 +9,7 @@ ADR 0010 relied on jumping to a verse inside a surah file. In the real ExoPlayer
 - 6,236 files per reciter, so a surah download is many small files.
 - al-Jalil and Toure have no verse files and wait. al-Ghamdi waits because three of his verses are cut off. Ten launch recitations remain.
 - The lengths come from `tools/recitations/measure.py`, which downloads every verse and fails if one is missing or far too short. Run it with `--check` before each release, since the files could change under us.
+- Word timings come from Quran.com through `tools/recitations/word_timings.py`, which numbers the words as our database does; it has the same `--check`. al-Muaiqly has none. Tapping a word jumps inside one verse file, which is short and constant bitrate, so ADR 0010's problem doesn't return.
 
 ## Considered Options
 

@@ -11,26 +11,42 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import com.tawakkul.core.designsystem.theme.PageColors
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 
-internal fun DrawScope.drawGlyphs(layout: PageLayout, ink: Color) {
+internal fun DrawScope.drawText(layout: PageLayout, ink: Color, words: WordRange?, colors: WordColors) {
+    if (words != null) {
+        val padding = layout.geometry.fontSize * WORD_PADDING
+        drawRows(layout, layout.wordRows(words), padding, layout.geometry.fontSize * WORD_CORNER, colors.fill)
+    }
     layout.glyphs.forEach { glyph ->
+        val recited = words != null && glyph.isIn(words)
         scale(scaleX = glyph.scaleX, scaleY = 1f, pivot = glyph.topLeft) {
-            drawText(glyph.layout, color = ink, topLeft = glyph.topLeft)
+            drawText(glyph.layout, color = if (recited) colors.ink else ink, topLeft = glyph.topLeft)
         }
     }
 }
 
 internal fun DrawScope.drawHighlight(layout: PageLayout, verses: Set<VerseKey>, basmala: Int?, color: Color) {
+    val padding = layout.geometry.fontSize * HIGHLIGHT_PADDING
+    val rows = verses.flatMap(layout::verseRows) + basmala?.let(layout::basmalaRows).orEmpty()
+    drawRows(layout, rows, padding, padding, color)
+}
+
+private fun DrawScope.drawRows(
+    layout: PageLayout,
+    rows: List<Pair<Int, ClosedFloatingPointRange<Float>>>,
+    padding: Float,
+    corner: Float,
+    color: Color,
+) {
     val geometry = layout.geometry
     val inset = geometry.lineHeight * HIGHLIGHT_INSET
-    val padding = geometry.fontSize * HIGHLIGHT_PADDING
-    val rows = verses.flatMap(layout::verseRows) + basmala?.let(layout::basmalaRows).orEmpty()
     rows.forEach { (row, span) ->
         drawRoundRect(
             color = color,
             topLeft = Offset(span.start - padding, geometry.lineTop(row) + inset),
             size = Size(span.endInclusive - span.start + 2 * padding, geometry.lineHeight - 2 * inset),
-            cornerRadius = CornerRadius(padding),
+            cornerRadius = CornerRadius(corner),
         )
     }
 }
@@ -64,3 +80,5 @@ private val SPINE_WIDTH = 14.dp
 private const val SPINE_ALPHA = 0.12f
 private const val HIGHLIGHT_INSET = 0.08f
 private const val HIGHLIGHT_PADDING = 0.12f
+private const val WORD_PADDING = 0.06f
+private const val WORD_CORNER = 0.2f

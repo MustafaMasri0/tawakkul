@@ -21,6 +21,9 @@ enum class Recitation(@StringRes val reciter: Int, val style: RecitationStyle, i
     Shuraim(R.string.audio_reciter_shuraim, RecitationStyle.Murattal, "Saood_ash-Shuraym_128kbps"),
     Shatri(R.string.audio_reciter_shatri, RecitationStyle.Murattal, "Abu_Bakr_Ash-Shaatree_128kbps"),
     Rifai(R.string.audio_reciter_rifai, RecitationStyle.Murattal, "Hani_Rifai_192kbps"),
+    ;
+
+    internal val hasWordTimings: Boolean get() = this != Muaiqly
 }
 
 internal fun Recitation.addressOf(verse: VerseKey): String =

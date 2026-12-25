@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.data.OfflineQuranRepository
 import com.tawakkul.core.database.di.quranDatabaseBuilder
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,14 +50,40 @@ class PageHitTest {
     fun findsTheVerseUnderAWord() {
         val word = layout.glyphs.first { it.verse == AYAT_AL_KURSI && !it.isVerseEnd }
 
-        assertEquals(PageHit(AYAT_AL_KURSI, onMarker = false), layout.hit(word.bounds.center))
+        assertEquals(PageHit(AYAT_AL_KURSI, onMarker = false, word = word.word), layout.hit(word.bounds.center))
     }
 
     @Test
     fun knowsWhenTheVerseNumberMarkerIsTapped() {
         val marker = layout.glyphs.first { it.verse == AYAT_AL_KURSI && it.isVerseEnd }
 
-        assertEquals(PageHit(AYAT_AL_KURSI, onMarker = true), layout.hit(marker.bounds.center))
+        assertEquals(PageHit(AYAT_AL_KURSI, onMarker = true, word = null), layout.hit(marker.bounds.center))
+    }
+
+    @Test
+    fun everyWordIsFoundByItsNumberInTheVerse() {
+        val words = layout.glyphs.filter { it.verse == AYAT_AL_KURSI && !it.isVerseEnd }
+
+        assertEquals((1..words.size).toList(), words.map { layout.hit(it.bounds.center)?.word })
+    }
+
+    @Test
+    fun aTapFarFromAnyWordKeepsTheVerseButNotTheWord() {
+        val last = layout.glyphs.filter { it.row == 14 }.minBy { it.bounds.left }
+        val beside = last.bounds.left - layout.geometry.fontSize
+        val narrow = layout.copy(geometry = layout.geometry.copy(margin = beside - 1f))
+
+        assertNull(narrow.hit(Offset(beside, last.bounds.center.y))?.word)
+        assertEquals(last.verse, narrow.hit(Offset(beside, last.bounds.center.y))?.verse)
+    }
+
+    @Test
+    fun aRepeatedWordOfAnotherVerseIsNotMarked() {
+        val rows = layout.wordRows(WordRange(AYAT_AL_KURSI, 1..2))
+
+        val words = layout.glyphs.filter { it.verse == AYAT_AL_KURSI && it.word in 1..2 }
+        assertEquals(words.map { it.row }.distinct(), rows.map { it.first })
+        assertEquals(words.minOf { it.bounds.left }, rows.minOf { it.second.start })
     }
 
     @Test
