@@ -74,7 +74,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - Alerts are off until the person answers "Hear the adhan at prayer times?", asked once after the city is set.
 - The adhan stays quiet when the phone is on silent, Fajr included, unless "Play on silent" is on for that prayer.
 - The adhan shows a notification with Stop, and a volume key stops it. No full-screen page. Tapping it opens the reader.
-- One muezzin serves the four prayers and one serves Fajr. al-Afasy is the default.
+- One muezzin serves the four prayers and one serves Fajr. al-Afasy is the default and Ali Mulla the second voice.
 - Automatic silent mode is off by default: silent at the iqama for 20 minutes, then back.
 - The Qibla has no map view for now. A phone without a compass shows degrees from north.
 - After Isha the list keeps today's times and shows tomorrow's Fajr as next. Without an iqama column, the khutbah time sits under Jumu'ah.
