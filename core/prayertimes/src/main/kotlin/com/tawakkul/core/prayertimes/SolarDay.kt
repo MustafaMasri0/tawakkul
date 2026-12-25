@@ -28,7 +28,7 @@ internal data class SolarDay(
     val isha: Instant,
 ) {
     val isInOrder: Boolean
-        get() = listOf(fajr, sunrise, dhuhr, asr, maghrib, isha).zipWithNext { a, b -> a < b }.all { it }
+        get() = listOf(fajr, sunrise, dhuhr, asr, maghrib).zipWithNext { a, b -> a < b }.all { it } && maghrib <= isha
 }
 
 internal fun solarDay(date: LocalDate, coordinates: Coordinates, zone: ZoneId, calculation: Calculation): SolarDay {
