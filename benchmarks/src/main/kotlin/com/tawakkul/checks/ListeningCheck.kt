@@ -27,6 +27,7 @@ class ListeningCheck {
 
     @Before
     fun openAFreshApp() {
+        hideDialogsOfOtherApps()
         shell("pm clear $PACKAGE")
         shell("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
         openTheApp()
@@ -39,6 +40,7 @@ class ListeningCheck {
         }
         shell("cmd connectivity airplane-mode disable")
         shell("am force-stop $PACKAGE")
+        assertFalse(crashes(), crashes().contains(PACKAGE))
     }
 
     @Test
@@ -76,6 +78,11 @@ class ListeningCheck {
         find(reciting(verse = 3))
     }
 
+    private fun hideDialogsOfOtherApps() {
+        shell("settings put global hide_error_dialogs 1")
+        device.findObjects(By.res("android:id/aerr_wait")).forEach { it.click() }
+    }
+
     private fun openTheApp() {
         shell("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $PACKAGE/$ACTIVITY")
         find(By.descContains("Open contents"))
@@ -85,13 +92,13 @@ class ListeningCheck {
 
     private fun find(target: BySelector): UiObject2 =
         checkNotNull(device.wait(Until.findObject(target), TIMEOUT_MILLIS)) {
-            "Not on screen: $target. ${notResponding()} Shown instead: ${shown()}"
+            "Not on screen: $target. ${crashes()} Shown instead: ${shown()}"
         }
 
     private fun shown() = device.findObjects(By.pkg(Pattern.compile(".+")))
         .mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }
 
-    private fun notResponding() = shell("logcat -b events -d -s am_anr am_crash")
+    private fun crashes() = shell("logcat -b events -d -s am_anr am_crash")
 
     private fun isPlaying() = shell("dumpsys media_session").substringAfter(PACKAGE, "").contains("state=PLAYING")
 
