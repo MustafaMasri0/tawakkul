@@ -70,6 +70,14 @@ _Avoid_: Today, My day, home, dashboard
 The call to stand for congregational prayer, a set time after the adhan that depends on the country.
 _Avoid_: Iqamah, second call
 
+**Khutbah time**:
+When the Friday sermon starts. It takes the place of the **iqama** for Jumu'ah.
+_Avoid_: Sermon time, Friday iqama
+
+**Calculation method**:
+The published rule, such as Umm al-Qura, that turns the sun's position into Fajr and Isha times.
+_Avoid_: Convention, authority
+
 ## Remembrance
 
 **Dhikr**:

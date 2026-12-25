@@ -13,6 +13,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 | Design system | https://claude.ai/artifact/QsPmwnYAKTmY8syggCG72M | Approved |
 | Navigation | https://claude.ai/artifact/NVaeh6KwgoWF7MmVPbjSHj | Final (Option B) |
 | Hi-fi screens | https://claude.ai/artifact/QNeLzoGNk1nr1XxDaABKmM | Approved; every screen follows it |
+| Prayer widgets | https://claude.ai/artifact/AVME7G9hkXmdVjt7ZJCvdC | Approved: direction B, "Arches" |
 | Daily rhythm (notifications) | https://claude.ai/artifact/6cX1L3M5i6gARcmE9T2fMx | Approved |
 | Architecture | https://claude.ai/artifact/6QECRpfKo6UAY8bxGR8jZK | Agreed; summarised in ADRs |
 | App icon | https://claude.ai/artifact/KVSq1bHSWUok73XbRXFSRx | Placeholder "Open" icon; to be redone |
@@ -61,6 +62,23 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The first download asks for permission to show notifications. It runs either way.
 - Offline, a snackbar offers a downloaded reciter for that surah, or else to download the surah. The reciter never changes by itself.
 - The app is free, with no ads or purchases.
+
+### Prayer times
+
+- With no city, the pill says "Set prayer times" and the Tawakkul page shows the city card. The app never asks by itself.
+- The Tawakkul page shows only features that exist, with no "coming soon".
+- Imsak, Duha, midnight and the last third sit behind "More times" under the prayer list.
+- Times follow the person when the app opens. A time zone change sends one "Update your prayer times?" notification. No background location, unlike the scope.
+- The iqama column is hidden in countries with no published rule until the person enters their mosque's times.
+- On Friday, Jumu'ah replaces Dhuhr and shows the khutbah time in place of the iqama.
+- Alerts are off until the person answers "Hear the adhan at prayer times?", asked once after the city is set.
+- The adhan stays quiet when the phone is on silent, Fajr included, unless "Play on silent" is on for that prayer.
+- The adhan shows a notification with Stop, and a volume key stops it. No full-screen page. Tapping it opens the reader.
+- One muezzin serves the four prayers and one serves Fajr. Ali Mulla is the default.
+- Automatic silent mode is off by default: silent at the iqama for 20 minutes, then back.
+- The Qibla has no map view for now. A phone without a compass shows degrees from north.
+- Countdowns show hours and minutes, and seconds only in the last minute.
+- The month shows both dates and each day's times. Occasions come with the Hijri calendar feature.
 
 ### Tablets and foldables
 
