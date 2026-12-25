@@ -157,7 +157,7 @@ class AdhanJourneyTest {
         awaitNode(hasText("Play on silent"))
 
         waitUntil { adhans().size == 1 }
-        assertEquals("Adhan.Asr", adhans().single().action)
+        assertEquals("Asr", adhans().single().getStringExtra("prayer"))
     }
 
     @Test
@@ -210,8 +210,9 @@ class AdhanJourneyTest {
         chooseRiyadhAndAnswer("Yes")
         waitUntil { adhans().isNotEmpty() }
         val prayer = checkNotNull(adhans().first().getStringExtra("prayer"))
-        val name = if (prayer == "Dhuhr") "Dhuhr" else prayer
-        tap(hasContentDescription(name, substring = true) and hasStateDescription("Alerts on"))
+        val row = hasContentDescription(prayer, substring = true)
+        val friday = hasContentDescription("Jumu", substring = true)
+        tap((if (prayer == "Dhuhr") row or friday else row) and hasStateDescription("Alerts on"))
         tap(hasText("Reminder before"))
         waitUntil { alarms("Reminder.").isNotEmpty() }
         AlarmReceiver().onReceive(app, alarms("Reminder.").first())
