@@ -17,7 +17,7 @@ class IqamaTimesTest {
         val shipped = IqamaTimes.parse(File("../../data/iqama.json").readText())
 
         assertEquals(listOf(25, 20, 20, 10, 20), shipped.ruleFor("SA", today)?.inOrder())
-        assertEquals(listOf(20, 20, 20, 10, 20), shipped.ruleFor("QA", today)?.inOrder())
+        assertEquals(listOf(25, 20, 25, 10, 20), shipped.ruleFor("QA", today)?.inOrder())
         assertEquals(IqamaRule(minutes = null, khutbah = LocalTime.of(12, 45)), shipped.ruleFor("AE", today))
         assertNull(shipped.ruleFor("JO", today))
     }
@@ -43,7 +43,9 @@ class IqamaTimesTest {
     fun aBrokenFileIsRefused() {
         val broken = listOf(
             "not json",
-            """{"countries": [{"country": "SA", "source": "https://example.com"}]}""",
+            """{"countries": [${entry()}]}""",
+            file(entry()).dropLast(3),
+            """{"updated": "2026-12-25", "countries": [{"country": "SA", "source": "https://example.com"}]}""",
             file(entry(isha = 0)),
             file(entry(isha = 200)),
             file(entry(country = "Saudi")),
@@ -58,7 +60,7 @@ class IqamaTimesTest {
 
     private fun IqamaRule.inOrder() = Prayer.entries.map { minutes?.get(it) }
 
-    private fun file(vararg entries: String) = """{"countries": [${entries.joinToString()}]}"""
+    private fun file(vararg entries: String) = """{"updated": "2026-12-25", "countries": [${entries.joinToString()}]}"""
 
     private fun entry(
         country: String = "SA",

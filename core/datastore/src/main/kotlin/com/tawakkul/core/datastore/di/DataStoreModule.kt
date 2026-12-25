@@ -19,6 +19,10 @@ import javax.inject.Singleton
 @Retention(AnnotationRetention.BINARY)
 annotation class PlaceStore
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PrayerSettingsStore
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataStoreModule {
@@ -36,4 +40,12 @@ internal object DataStoreModule {
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("prayer_place") }
+
+    @Provides
+    @Singleton
+    @PrayerSettingsStore
+    fun prayerSettingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        ) { context.preferencesDataStoreFile("prayer_settings") }
 }

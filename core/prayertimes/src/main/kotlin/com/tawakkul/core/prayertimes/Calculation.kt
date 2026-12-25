@@ -1,5 +1,7 @@
 package com.tawakkul.core.prayertimes
 
+import com.tawakkul.core.model.Prayer
+
 enum class CalculationMethod {
     MuslimWorldLeague,
     NorthAmerica,
@@ -20,7 +22,15 @@ enum class CalculationMethod {
 
 enum class AsrRule { Standard, Hanafi }
 
-data class Calculation(val method: CalculationMethod, val asr: AsrRule = AsrRule.Standard) {
+enum class FarNorthRule { MiddleOfTheNight, SeventhOfTheNight, TwilightAngle }
+
+data class Calculation(
+    val method: CalculationMethod,
+    val asr: AsrRule = AsrRule.Standard,
+    val farNorth: FarNorthRule? = null,
+    val minutes: Map<Prayer, Int> = emptyMap(),
+    val hijriDays: Int = 0,
+) {
     companion object {
         fun forCountry(country: String): Calculation = Calculation(
             method = Methods[country] ?: CalculationMethod.MuslimWorldLeague,

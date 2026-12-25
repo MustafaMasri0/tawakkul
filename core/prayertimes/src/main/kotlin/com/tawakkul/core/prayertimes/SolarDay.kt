@@ -5,6 +5,7 @@ import com.batoulapps.adhan2.CalculationParameters
 import com.batoulapps.adhan2.Coordinates as LibraryCoordinates
 import com.batoulapps.adhan2.HighLatitudeRule
 import com.batoulapps.adhan2.Madhab
+import com.batoulapps.adhan2.PrayerAdjustments
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.data.DateComponents
 import java.time.Instant
@@ -37,17 +38,22 @@ internal fun solarDay(date: LocalDate, coordinates: Coordinates, zone: ZoneId, c
     return if (offset == 0L) first else nearestWithDayAndNight(date.plusDays(offset), coordinates, angles)
 }
 
-private class Angles(val parameters: CalculationParameters, val maghrib: Double? = null)
+private class Angles(
+    val parameters: CalculationParameters,
+    val maghrib: Double? = null,
+    val farNorth: FarNorthRule? = null,
+)
 
 private fun Calculation.angles(date: LocalDate): Angles {
     val angles = OurAngles[method] ?: Angles(Presets.getValue(method).parameters)
-    val isLateIsha = method == CalculationMethod.UmmAlQura && date.isInRamadan
+    val isLateIsha = method == CalculationMethod.UmmAlQura && date.plusDays(hijriDays.toLong()).isInRamadan
     return Angles(
         parameters = angles.parameters.copy(
             madhab = if (asr == AsrRule.Hanafi) Madhab.HANAFI else Madhab.SHAFI,
             ishaInterval = if (isLateIsha) RAMADAN_ISHA_MINUTES else angles.parameters.ishaInterval,
         ),
         maghrib = angles.maghrib,
+        farNorth = farNorth,
     )
 }
 
@@ -59,13 +65,15 @@ private val Presets = mapOf(
     CalculationMethod.Karachi to Preset.KARACHI,
     CalculationMethod.Gulf to Preset.DUBAI,
     CalculationMethod.Kuwait to Preset.KUWAIT,
-    CalculationMethod.Qatar to Preset.QATAR,
     CalculationMethod.Singapore to Preset.SINGAPORE,
     CalculationMethod.Turkey to Preset.TURKEY,
     CalculationMethod.MoonsightingCommittee to Preset.MOON_SIGHTING_COMMITTEE,
 )
 
+private val QatarCalendarHouse = PrayerAdjustments(fajr = -1, dhuhr = 1, asr = 1, maghrib = 2, isha = 2)
+
 private val OurAngles = mapOf(
+    CalculationMethod.Qatar to Angles(Preset.QATAR.parameters.copy(methodAdjustments = QatarCalendarHouse)),
     CalculationMethod.Tehran to angles(fajr = 17.7, isha = 14.0, maghrib = 4.5),
     CalculationMethod.Jafari to angles(fajr = 16.0, isha = 14.0, maghrib = 4.0),
     CalculationMethod.France to angles(fajr = 12.0, isha = 12.0),
@@ -89,12 +97,7 @@ private fun nearestWithDayAndNight(date: LocalDate, coordinates: Coordinates, an
 private fun solarDayOrNull(date: LocalDate, coordinates: Coordinates, angles: Angles): SolarDay? = try {
     val place = LibraryCoordinates(coordinates.latitude, coordinates.longitude)
     val day = DateComponents(date.year, date.monthValue, date.dayOfMonth)
-    val rule = if (abs(coordinates.latitude) > HIGH_LATITUDE) {
-        HighLatitudeRule.SEVENTH_OF_THE_NIGHT
-    } else {
-        HighLatitudeRule.MIDDLE_OF_THE_NIGHT
-    }
-    val parameters = angles.parameters.copy(highLatitudeRule = rule)
+    val parameters = angles.parameters.copy(highLatitudeRule = highLatitudeRule(angles.farNorth, coordinates.latitude))
     val times = PrayerTimes(place, day, parameters)
     val maghrib = angles.maghrib?.let { PrayerTimes(place, day, parameters.copy(ishaAngle = it)).isha } ?: times.maghrib
     SolarDay(
@@ -109,6 +112,16 @@ private fun solarDayOrNull(date: LocalDate, coordinates: Coordinates, angles: An
 } catch (_: IllegalStateException) {
     null
 }
+
+private fun highLatitudeRule(chosen: FarNorthRule?, latitude: Double): HighLatitudeRule = when (chosen) {
+    FarNorthRule.MiddleOfTheNight -> HighLatitudeRule.MIDDLE_OF_THE_NIGHT
+    FarNorthRule.SeventhOfTheNight -> HighLatitudeRule.SEVENTH_OF_THE_NIGHT
+    FarNorthRule.TwilightAngle -> HighLatitudeRule.TWILIGHT_ANGLE
+    null -> automaticRule(latitude)
+}
+
+private fun automaticRule(latitude: Double) =
+    if (abs(latitude) > HIGH_LATITUDE) HighLatitudeRule.SEVENTH_OF_THE_NIGHT else HighLatitudeRule.MIDDLE_OF_THE_NIGHT
 
 private const val RAMADAN = 9
 private const val RAMADAN_ISHA_MINUTES = 120
