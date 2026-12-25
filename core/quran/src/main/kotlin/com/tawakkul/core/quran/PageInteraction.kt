@@ -8,6 +8,7 @@ data class PageInteraction(
     val selecting: Boolean,
     val onTap: () -> Unit,
     val onSelectVerse: (VerseKey) -> Unit,
+    val onTapWord: ((verse: VerseKey, word: Int) -> Unit)? = null,
     val verseActions: List<VerseAccessibilityAction> = emptyList(),
 )
 

@@ -70,6 +70,29 @@ class RecitersScreenTest {
     }
 
     @Test
+    fun turnsTheWordHighlightOff() {
+        compose.setContent {
+            DownloadsScreen(
+                state = DownloadsUiState.Ready(
+                    chosen = Recitation.Alafasy,
+                    wordHighlight = true,
+                    onMobileData = false,
+                    reciters = emptyList(),
+                ),
+                onBack = {},
+                onChangeReciter = {},
+                onOpen = {},
+                onWordHighlightChange = { done += "highlight $it" },
+                onMobileDataChange = {},
+            )
+        }
+
+        compose.onNodeWithText("Highlight each word").performClick()
+
+        assertEquals(listOf("highlight false"), done)
+    }
+
+    @Test
     fun downloadsCancelsAndDeletes() {
         val surahs = listOf("Al-Fatihah", "Al-Baqarah", "Ali 'Imran").mapIndexed { index, name ->
             Surah(index + 1, "", name, name, 7, Revelation.Meccan, 1)

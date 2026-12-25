@@ -41,6 +41,8 @@ sealed interface ReaderUiState {
         val highlightedBasmala: Int?
             get() = recitation?.spot?.takeIf { it.basmala && selection == null }?.verse?.key?.surah
 
+        val canTapWords: Boolean get() = recitation?.run { status.isActive && hasWords } == true && selection == null
+
         val canReturnToRecitation: Boolean get() = recitation?.following == false
 
         fun juzOn(shown: IntRange): IntRange = if (shown.first == shown.last) {

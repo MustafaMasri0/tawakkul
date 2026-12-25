@@ -54,6 +54,7 @@ import com.tawakkul.core.designsystem.theme.PageColors
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.HizbQuarter
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import kotlin.math.roundToInt
 
 @Composable
@@ -65,11 +66,13 @@ fun MushafPage(
     fit: PageFit = PageFit.FillHeight,
     highlights: Set<VerseKey> = emptySet(),
     highlightedBasmala: Int? = null,
+    recitedWords: () -> WordRange? = { null },
     interaction: PageInteraction? = null,
     inset: PageInset? = null,
     covered: Dp = 0.dp,
 ) {
     val colors = TawakkulTheme.pageColors
+    val wordColors = wordColors()
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val fonts = rememberPageFonts(content.number)
@@ -105,7 +108,7 @@ fun MushafPage(
         ) {
             Canvas(Modifier.matchParentSize()) {
                 drawHighlight(layout, highlights, highlightedBasmala, colors.verseFocus)
-                drawGlyphs(layout, colors.ink)
+                drawText(layout, colors.ink, recitedWords(), wordColors)
             }
             PageDecorations(content, layout, colors)
             VerseSemantics(content, content.page.verses, layout, interaction?.verseActions.orEmpty())
@@ -217,8 +220,11 @@ internal fun Modifier.pageGestures(layout: PageLayout, interaction: PageInteract
         detectTapGestures(
             onTap = { point ->
                 val hit = currentLayout.hit(point)
+                val word = hit?.word
+                val tapWord = current.onTapWord
                 when {
                     hit != null && (hit.onMarker || current.selecting) -> current.onSelectVerse(hit.verse)
+                    word != null && tapWord != null -> tapWord(hit.verse, word)
                     else -> current.onTap()
                 }
             },

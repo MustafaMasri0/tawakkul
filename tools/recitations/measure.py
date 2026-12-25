@@ -89,11 +89,12 @@ def milliseconds(data):
 
 
 def download(address):
+    request = urllib.request.Request(address, headers={"User-Agent": "verse-files/1"})
     for attempt in range(ATTEMPTS):
         try:
-            with urllib.request.urlopen(address, timeout=60) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 data = response.read()
-                if len(data) == int(response.headers["Content-Length"]):
+                if len(data) == int(response.headers.get("Content-Length", len(data))):
                     return data
         except urllib.error.HTTPError as error:
             if error.code == 404:

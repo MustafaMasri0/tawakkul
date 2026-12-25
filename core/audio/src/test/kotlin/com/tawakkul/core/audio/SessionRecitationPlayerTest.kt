@@ -610,6 +610,7 @@ class SessionRecitationPlayerTest {
                     .map { (number, name) -> Surah(number, name, name, name, 1, Revelation.Meccan, 1) },
             ),
             VerseDurations(context, UnconfinedTestDispatcher(testScheduler)),
+            WordTimings(context, UnconfinedTestDispatcher(testScheduler)),
         )
         player = SessionRecitationPlayer(
             connection,

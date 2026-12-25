@@ -16,6 +16,8 @@
     <string name="reciters_note">Tap play to hear a sample. Download a surah to listen offline.</string>
     <string name="reciters_downloads_title">Reciters and downloads</string>
     <string name="reciters_downloads_section">Downloads</string>
+    <string name="reciters_word_highlight">Highlight each word</string>
+    <string name="reciters_word_highlight_detail">Shows the word being recited, where the recitation allows it.</string>
     <string name="reciters_mobile_data">Download on mobile data</string>
     <string name="reciters_mobile_data_detail">When off, downloads wait for Wi-Fi.</string>
     <string name="reciters_space_used">%1$s used on this phone</string>

@@ -9,9 +9,9 @@ internal class RecitationQueue(private val player: Player) {
 
     val step: RecitedStep? get() = steps.getOrNull(player.currentMediaItemIndex)
 
-    fun load(plan: RecitationPlan, items: Map<RecitedPart, MediaItem>, at: RecitedStep) {
+    fun load(plan: RecitationPlan, items: Map<RecitedPart, MediaItem>, at: RecitedStep, position: Long = 0L) {
         arrange(plan, at)
-        player.setMediaItems(sounds.map { it.item(items) }, plan.placeOf(at), 0L)
+        player.setMediaItems(sounds.map { it.item(items) }, plan.placeOf(at), position)
     }
 
     fun settle(plan: RecitationPlan, items: Map<RecitedPart, MediaItem>, at: RecitedStep) {

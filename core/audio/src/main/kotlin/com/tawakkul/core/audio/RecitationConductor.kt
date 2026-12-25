@@ -29,8 +29,8 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
 
     val step: RecitedStep? get() = queue?.step
 
-    fun announce(passage: RecitedPassage) {
-        mutableCurrent.value = plan(passage).playback(RecitedStep(0), PlaybackStatus.Buffering)
+    fun announce(passage: RecitedPassage, step: RecitedStep) {
+        mutableCurrent.value = plan(passage).playback(step, PlaybackStatus.Buffering)
     }
 
     fun begin(
@@ -39,6 +39,7 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
         sounds: Map<RecitedPart, MediaItem>,
         status: PlaybackStatus,
         step: RecitedStep = RecitedStep(0),
+        position: Long = 0L,
     ) {
         if (player !== this.player) queue = RecitationQueue(player)
         this.player = player
@@ -47,7 +48,7 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
         reached = step
         mutableCurrent.value = plan.playback(step, status)
         player.setPlaybackSpeed(options.speed)
-        queue?.load(plan, sounds, step)
+        queue?.load(plan, sounds, step, position)
     }
 
     fun end() {
@@ -93,14 +94,15 @@ internal class RecitationConductor(private val sleepTimer: SleepTimer) {
             }
         }
 
-    fun moveTo(verse: RecitationPlan.(RecitedStep) -> RecitedStep?) = whileReciting { player, playback, step ->
-        val target = plan(playback.passage).verse(step)
-        val place = target?.let { queue?.placeOf(it) } ?: -1
-        when {
-            place >= 0 -> player.seekTo(place, 0L)
-            target != null -> begin(player, playback.passage, items, playback.status, target)
+    fun moveTo(position: Long = 0L, verse: RecitationPlan.(RecitedStep) -> RecitedStep?) =
+        whileReciting { player, playback, step ->
+            val target = plan(playback.passage).verse(step)
+            val place = target?.let { queue?.placeOf(it) } ?: -1
+            when {
+                place >= 0 -> player.seekTo(place, position)
+                target != null -> begin(player, playback.passage, items, playback.status, target, position)
+            }
         }
-    }
 
     fun arrive(status: PlaybackStatus, jumped: Boolean) = whileReciting { player, playback, step ->
         if (step.kind == StepKind.Sleep) {

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 
 @Composable
 fun FlowingPageText(
@@ -24,13 +25,14 @@ fun FlowingPageText(
     modifier: Modifier = Modifier,
     highlights: Set<VerseKey> = emptySet(),
     highlightedBasmala: Int? = null,
+    recitedWords: () -> WordRange? = { null },
     interaction: PageInteraction? = null,
 ) {
     val blocks = remember(content.page) { content.page.flowBlocks() }
     val position by rememberUpdatedState(onPosition)
     FlowBox(blocks, content.number, style, justified = true, modifier) { layout ->
         LaunchedEffect(layout) { position(FlowPositions(content.number, layout)) }
-        FlowGlyphs(layout, highlights, highlightedBasmala, Modifier.pageGestures(layout, interaction))
+        FlowGlyphs(layout, highlights, highlightedBasmala, recitedWords, Modifier.pageGestures(layout, interaction))
         VerseSemantics(content, content.page.verses, layout, interaction?.verseActions.orEmpty())
     }
 }
@@ -41,11 +43,12 @@ fun VerseText(
     verse: VerseKey,
     style: QuranTextStyle,
     modifier: Modifier = Modifier,
+    recitedWords: () -> WordRange? = { null },
     interaction: PageInteraction? = null,
 ) {
     val blocks = remember(content.page, verse) { listOf(content.page.verseBlock(verse)) }
     FlowBox(blocks, content.number, style, justified = false, modifier) { layout ->
-        FlowGlyphs(layout, emptySet(), null, Modifier.pageGestures(layout, interaction))
+        FlowGlyphs(layout, emptySet(), null, recitedWords, Modifier.pageGestures(layout, interaction))
         VerseSemantics(content, listOf(verse), layout, interaction?.verseActions.orEmpty())
     }
 }
@@ -67,7 +70,7 @@ fun SurahHeading(
         )
     }
     FlowBox(blocks, page, style, justified = false, modifier) { layout ->
-        FlowGlyphs(layout, emptySet(), surah.takeIf { basmalaHighlighted })
+        FlowGlyphs(layout, emptySet(), surah.takeIf { basmalaHighlighted }, { null })
     }
 }
 
@@ -94,11 +97,18 @@ private fun FlowBox(
 }
 
 @Composable
-private fun FlowGlyphs(layout: PageLayout, highlights: Set<VerseKey>, basmala: Int?, modifier: Modifier = Modifier) {
+private fun FlowGlyphs(
+    layout: PageLayout,
+    highlights: Set<VerseKey>,
+    basmala: Int?,
+    recitedWords: () -> WordRange?,
+    modifier: Modifier = Modifier,
+) {
     val colors = TawakkulTheme.pageColors
+    val wordColors = wordColors()
     Canvas(modifier.fillMaxWidth().height(with(LocalDensity.current) { layout.geometry.height.toDp() })) {
         drawHighlight(layout, highlights, basmala, colors.verseFocus)
-        drawGlyphs(layout, colors.ink)
+        drawText(layout, colors.ink, recitedWords(), wordColors)
     }
 }
 

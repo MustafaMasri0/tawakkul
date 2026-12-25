@@ -47,6 +47,7 @@ import com.tawakkul.core.model.Surah
 import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseTranslation
+import com.tawakkul.core.model.WordRange
 import com.tawakkul.core.quran.MushafPageContent
 import com.tawakkul.core.quran.PageInteraction
 import com.tawakkul.core.quran.QuranTextStyle
@@ -169,6 +170,7 @@ internal fun VerseByVerseView(
                         playing = state.recitation?.takeIf { it.status.isActive }?.spot?.verse?.key == verse,
                         basmala = state.highlightedBasmala == verse.surah,
                     ),
+                    recitedWords = recitedWords(state) { it.key == verse },
                     interaction = interaction,
                     onTogglePlay = { actions.listening.toggle(state.recitation, verse) },
                     onToggleBookmark = { actions.onToggleVerseBookmark(verse) },
@@ -193,6 +195,7 @@ private fun VerseBlock(
     translation: VerseTranslation?,
     style: QuranTextStyle,
     marks: VerseMarks,
+    recitedWords: () -> WordRange?,
     interaction: PageInteraction,
     onTogglePlay: () -> Unit,
     onToggleBookmark: () -> Unit,
@@ -223,7 +226,7 @@ private fun VerseBlock(
                 onToggleBookmark = onToggleBookmark,
                 onMore = { interaction.onSelectVerse(verse) },
             )
-            VerseText(content, verse, style, interaction = interaction)
+            VerseText(content, verse, style, recitedWords = recitedWords, interaction = interaction)
             if (translation != null) {
                 TranslationText(verse, translation, Modifier.padding(top = dimensionResource(R.dimen.reader_verse_gap)))
             }

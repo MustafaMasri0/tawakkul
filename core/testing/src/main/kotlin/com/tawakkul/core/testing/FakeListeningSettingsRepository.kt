@@ -16,6 +16,8 @@ class FakeListeningSettingsRepository(allowed: Boolean = false) : ListeningSetti
 
     override val versePause = MutableStateFlow(VersePause.None)
 
+    override val wordHighlight = MutableStateFlow(true)
+
     override suspend fun allowMobileData() {
         mobileDataAllowed.value = true
     }
@@ -34,5 +36,9 @@ class FakeListeningSettingsRepository(allowed: Boolean = false) : ListeningSetti
 
     override suspend fun setVersePause(pause: VersePause) {
         versePause.value = pause
+    }
+
+    override suspend fun setWordHighlight(shown: Boolean) {
+        wordHighlight.value = shown
     }
 }

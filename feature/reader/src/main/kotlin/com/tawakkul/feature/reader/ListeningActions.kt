@@ -6,6 +6,7 @@ import com.tawakkul.core.model.VerseKey
 internal data class ListeningActions(
     val onPlay: (page: Int, top: VerseKey?) -> Unit = { _, _ -> },
     val onPlayVerses: (from: VerseKey, to: VerseKey?) -> Unit = { _, _ -> },
+    val onTapWord: (verse: VerseKey, word: Int) -> Unit = { _, _ -> },
     val onPause: () -> Unit = {},
     val onResume: () -> Unit = {},
     val onBackToRecitation: () -> Unit = {},

@@ -18,6 +18,8 @@ internal class OfflineListeningSettingsRepository @Inject constructor(
 
     override val versePause: Flow<VersePause> = dataSource.versePause
 
+    override val wordHighlight: Flow<Boolean> = dataSource.wordHighlight
+
     override suspend fun allowMobileData() = saveIfPossible(TAG) { dataSource.allowMobileData() }
 
     override suspend fun setReciter(reciter: String) = saveIfPossible(TAG) { dataSource.setReciter(reciter) }
@@ -28,6 +30,8 @@ internal class OfflineListeningSettingsRepository @Inject constructor(
     override suspend fun setPlaybackSpeed(speed: Float) = saveIfPossible(TAG) { dataSource.setPlaybackSpeed(speed) }
 
     override suspend fun setVersePause(pause: VersePause) = saveIfPossible(TAG) { dataSource.setVersePause(pause) }
+
+    override suspend fun setWordHighlight(shown: Boolean) = saveIfPossible(TAG) { dataSource.setWordHighlight(shown) }
 
     private companion object {
         const val TAG = "ListeningSettings"

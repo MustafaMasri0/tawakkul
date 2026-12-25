@@ -14,6 +14,8 @@ interface ListeningSettingsRepository {
 
     val versePause: Flow<VersePause>
 
+    val wordHighlight: Flow<Boolean>
+
     suspend fun allowMobileData()
 
     suspend fun setReciter(reciter: String)
@@ -23,4 +25,6 @@ interface ListeningSettingsRepository {
     suspend fun setPlaybackSpeed(speed: Float)
 
     suspend fun setVersePause(pause: VersePause)
+
+    suspend fun setWordHighlight(shown: Boolean)
 }

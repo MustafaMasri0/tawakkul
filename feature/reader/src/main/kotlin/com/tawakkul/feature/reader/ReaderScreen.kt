@@ -96,6 +96,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 listening = ListeningActions(
                     onPlay = viewModel::onPlay,
                     onPlayVerses = viewModel::onPlayVerses,
+                    onTapWord = viewModel::onTapWord,
                     onPause = viewModel::onPause,
                     onResume = viewModel::onResume,
                     onBackToRecitation = viewModel::onBackToRecitation,
@@ -181,7 +182,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
         focus.requestFocus()
         barsVisible = !barsVisible
     }
-    val interaction = pageInteraction(state, actions, sharing, state.extending, toggleBars)
+    val interaction = pageInteraction(state, actions, sharing, tapsWords = showBars && state.canTapWords, toggleBars)
     KeepReaderFocused(focus, panel)
     ShowJump(state.jump, scroller, focus, actions.onJumpShown)
     ReaderWindowEffects(barsVisible = showBars, darkPage = darkPage, keepScreenOn = state.settings.keepScreenOn)
@@ -224,7 +225,7 @@ private fun ReadyReader(state: ReaderUiState.Ready, actions: ReaderActions, dark
     }
 }
 
-private val ReaderUiState.Ready.extending: Boolean get() = selection?.extending == true
+internal val ReaderUiState.Ready.extending: Boolean get() = selection?.extending == true
 
 @Composable
 private fun SelectedVerse(

@@ -31,6 +31,7 @@ fun EntryProviderScope<NavKey>.recitersEntry(navigator: Navigator, onBack: () ->
             onBack = onBack,
             onChangeReciter = { navigator.navigate(RecitersRoute) },
             onOpen = { navigator.navigate(SurahDownloadsRoute(it.name)) },
+            onWordHighlightChange = viewModel::onWordHighlightChange,
             onMobileDataChange = viewModel::onMobileDataChange,
         )
     }

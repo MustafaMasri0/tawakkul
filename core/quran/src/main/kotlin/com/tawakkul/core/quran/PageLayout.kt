@@ -17,6 +17,7 @@ import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.Word
+import com.tawakkul.core.model.WordRange
 
 enum class PageFit { FillHeight, FitWidth }
 
@@ -82,6 +83,7 @@ internal data class PlacedGlyph(
     val row: Int,
     val isVerseEnd: Boolean = false,
     val basmalaOf: Int? = null,
+    val word: Int? = null,
 ) {
     val bounds: Rect
         get() = Rect(topLeft, Size(layout.size.width * scaleX, layout.size.height.toFloat()))
@@ -89,6 +91,8 @@ internal data class PlacedGlyph(
 
 internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<PlacedGlyph>, val rowOf: Map<Int, Int>) {
     fun verseRows(verse: VerseKey) = rowsWhere { it.verse == verse }
+
+    fun wordRows(words: WordRange) = rowsWhere { it.isIn(words) }
 
     fun basmalaRows(surah: Int) = rowsWhere { it.basmalaOf == surah }
 
@@ -117,24 +121,9 @@ internal data class PageLayout(val geometry: PageGeometry, val glyphs: List<Plac
     }
 
     fun firstRowOf(verse: VerseKey): Int? = glyphs.firstOrNull { it.verse == verse }?.row
-
-    fun hit(point: Offset): PageHit? {
-        val inside = point.y >= geometry.linesTop && point.x in geometry.margin..geometry.width - geometry.margin
-        val row = ((point.y - geometry.linesTop) / geometry.lineHeight).toInt()
-        val glyph = glyphs
-            .filter { inside && it.row == row && it.verse != null }
-            .minByOrNull { it.distanceTo(point.x) }
-        return glyph?.verse?.let { PageHit(it, onMarker = glyph.isVerseEnd && glyph.distanceTo(point.x) == 0f) }
-    }
 }
 
-private fun PlacedGlyph.distanceTo(x: Float): Float = when {
-    x < bounds.left -> bounds.left - x
-    x > bounds.right -> x - bounds.right
-    else -> 0f
-}
-
-internal data class PageHit(val verse: VerseKey, val onMarker: Boolean)
+internal fun PlacedGlyph.isIn(words: WordRange) = verse == words.verse && word != null && word in words.positions
 
 private val QuranPage.firstRow: Int get() = (PageGeometry.LINES_PER_PAGE - lines.size).coerceAtLeast(0) / 2
 
@@ -221,6 +210,7 @@ internal fun placeWord(
     verse = word.verse,
     row = row,
     isVerseEnd = word.isVerseEnd,
+    word = word.position.takeUnless { word.isVerseEnd },
 )
 
 internal fun placeSurahName(

@@ -47,6 +47,10 @@ class RecitationServiceTest {
         val address = session.player.currentMediaItem?.localConfiguration?.uri
         assertEquals("https://example.com/2:256.mp3", address.toString())
 
+        controller.seekTo(1, 1_500L)
+        idle()
+        assertEquals(1_500L, session.player.currentPosition)
+
         controller.seekToPrevious()
         idle()
         assertEquals("2:255", session.player.currentMediaItem?.mediaId)

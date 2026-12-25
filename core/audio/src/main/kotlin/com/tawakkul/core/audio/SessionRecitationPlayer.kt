@@ -7,6 +7,7 @@ import com.tawakkul.core.audio.di.AudioScope
 import com.tawakkul.core.audio.download.Downloads
 import com.tawakkul.core.audio.download.RecitationDownloads
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -65,21 +66,32 @@ internal class SessionRecitationPlayer @Inject constructor(
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    override val progress: Flow<RecitationProgress> = flow {
+    override val progress: Flow<RecitationProgress> = steadily { (playback) -> playback.passage.tick() }
+        .filterNotNull()
+        .map { (playback, elapsed) -> RecitationProgress(elapsed, playback.passage.duration) }
+
+    override val words: Flow<WordRange?> = steadily(::untilNextWord)
+        .map { it?.takeIf { conductor.step?.kind == StepKind.Verse }?.run { playback.part.wordsAt(position) } }
+        .distinctUntilChanged()
+
+    private fun steadily(wait: (Moment) -> Long): Flow<Moment?> = flow {
         val position = SteadyPosition()
         var lastJump = jumps.value
         emitAll(
             combine(current, jumps, ::Pair).transformLatest { (playback, jump) ->
                 if (playback == null) {
                     position.reset()
+                    emit(null)
                     return@transformLatest
                 }
                 if (jump != lastJump) position.reset()
                 lastJump = jump
-                emit(playback.progress(position))
+                var moment = playback.at(position)
+                emit(moment)
                 while (playback.status == PlaybackStatus.Playing) {
-                    delay(playback.passage.tick())
-                    emit(playback.progress(position))
+                    delay(wait(moment))
+                    moment = playback.at(position)
+                    emit(moment)
                 }
             },
         )
@@ -123,7 +135,7 @@ internal class SessionRecitationPlayer @Inject constructor(
         starting = scope.launch { start(from, to, again) }
     }
 
-    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean) {
+    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean, word: Int? = null) {
         val passage = passages.passage(from, to, reciter.filterNotNull().first())
         if (!mayPlay(passage)) return
         val items = passages.mediaItems(passage)
@@ -133,15 +145,17 @@ internal class SessionRecitationPlayer @Inject constructor(
         }
         sleepTimer.clearIfOverdue()
         conductor.adopt(controls.options.first())
-        conductor.announce(passage)
+        val step = RecitedStep(if (word == null) 0 else passage.indexOf(from))
+        val position = word?.let(passage.parts[step.index]::startOf) ?: 0L
+        conductor.announce(passage, step)
         val player = connected()
         if (reciter.value == passage.recitation) {
-            conductor.begin(player, passage, items, PlaybackStatus.Buffering)
+            conductor.begin(player, passage, items, PlaybackStatus.Buffering, step, position)
             player.prepare()
             player.play()
         } else {
             finish()
-            start(from, to, again = true)
+            start(from, to, again = true, word)
         }
     }
 
@@ -188,6 +202,17 @@ internal class SessionRecitationPlayer @Inject constructor(
 
     override fun seekTo(position: Long) {
         conductor.moveTo { RecitedStep(passage.nearestTo(position), rangeRound = it.rangeRound) }
+    }
+
+    override fun moveTo(verse: VerseKey, word: Int) {
+        val passage = current.value?.passage
+        val index = passage?.indexOf(verse) ?: -1
+        if (passage != null && index >= 0) {
+            conductor.moveTo(passage.parts[index].startOf(word)) { RecitedStep(index, rangeRound = it.rangeRound) }
+        } else {
+            starting?.cancel()
+            starting = scope.launch { start(verse, to = null, again = false, word) }
+        }
     }
 
     private fun pauseAndAsk() {
@@ -240,7 +265,7 @@ internal class SessionRecitationPlayer @Inject constructor(
         connection.release()
     }
 
-    private fun Playback.progress(position: SteadyPosition): RecitationProgress {
+    private fun Playback.at(position: SteadyPosition): Moment {
         val step = conductor.step ?: RecitedStep(index)
         val reported = passage.elapsed(
             index = step.index.coerceIn(passage.parts.indices),
@@ -252,7 +277,12 @@ internal class SessionRecitationPlayer @Inject constructor(
             playing = status == PlaybackStatus.Playing && step.kind == StepKind.Verse,
             speed = conductor.speed,
         )
-        return RecitationProgress(elapsed.coerceAtMost(passage.duration), passage.duration)
+        return Moment(this, elapsed.coerceAtMost(passage.duration))
+    }
+
+    private fun untilNextWord(moment: Moment): Long {
+        val next = moment.playback.part.words.firstOrNull { it.start > moment.position } ?: return LONGEST_WAIT_MILLIS
+        return ((next.start - moment.position) / conductor.speed).toLong().coerceIn(FRAME_MILLIS, LONGEST_WAIT_MILLIS)
     }
 
     private companion object {
@@ -263,6 +293,12 @@ internal class SessionRecitationPlayer @Inject constructor(
         )
     }
 }
+
+private data class Moment(val playback: Playback, val elapsed: Long) {
+    val position: Long get() = (elapsed - playback.passage.startOf(playback.index)).coerceAtLeast(0L)
+}
+
+private fun RecitedPassage.indexOf(verse: VerseKey) = parts.indexOfFirst { it.verse == verse && !it.basmala }
 
 private fun Downloads.has(passage: RecitedPassage) = isSaved(passage.recitation, passage.first.surah)
 
@@ -286,6 +322,7 @@ private fun RecitedPassage.tick() = (duration / STEPS).coerceIn(FRAME_MILLIS, TI
 private const val STEPS = 2_000L
 private const val FRAME_MILLIS = 16L
 private const val TICK_MILLIS = 50L
+private const val LONGEST_WAIT_MILLIS = 250L
 private const val PATIENCE_MILLIS = 5_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)

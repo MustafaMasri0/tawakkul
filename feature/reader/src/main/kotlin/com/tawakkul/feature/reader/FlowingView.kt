@@ -199,6 +199,7 @@ internal fun FlowingView(
                     onPosition = { place.onPosition(page, it) },
                     highlights = state.highlights,
                     highlightedBasmala = state.highlightedBasmala,
+                    recitedWords = recitedWords(state) { it.page == page },
                     interaction = interaction,
                     modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.reader_flow_margin)),
                 )

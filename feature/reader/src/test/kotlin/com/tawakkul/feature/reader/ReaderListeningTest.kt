@@ -8,8 +8,10 @@ import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.WordRange
 import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.testing.FakeBookmarkRepository
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeLiveStateRepository
 import com.tawakkul.core.testing.FakeReadingPositionRepository
 import com.tawakkul.core.testing.FakeReadingSettingsRepository
@@ -18,6 +20,7 @@ import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -37,6 +40,7 @@ class ReaderListeningTest {
 
     private val positions = FakeReadingPositionRepository()
     private val settings = FakeReadingSettingsRepository()
+    private val listeningSettings = FakeListeningSettingsRepository()
     private val player = FakeRecitationPlayer(surahLength = 8)
     private val follow = RecitationFollow()
 
@@ -260,6 +264,47 @@ class ReaderListeningTest {
         assertEquals(emptySet<VerseKey>(), state.highlights)
     }
 
+    @Test
+    fun theHighlightedWordFollowsTheSetting() = runTest {
+        val viewModel = reading(VerseKey(2, 3))
+        viewModel.onPlay(page = 3, top = null)
+        val word = WordRange(VerseKey(2, 3), 2..2)
+        player.words.value = word
+        val recitation = checkNotNull(ready(viewModel).recitation)
+        assertEquals(word, recitation.words.first())
+
+        listeningSettings.setWordHighlight(false)
+
+        assertNull(recitation.words.first())
+        assertTrue(ready(viewModel).canTapWords)
+    }
+
+    @Test
+    fun tappingAWordMovesTheRecitationAndFollowsAgain() = runTest {
+        val viewModel = reading(VerseKey(2, 3))
+        viewModel.onPlay(page = 3, top = null)
+        viewModel.onPageSettled(5)
+        assertTrue(ready(viewModel).canReturnToRecitation)
+
+        viewModel.onTapWord(VerseKey(2, 7), 4)
+
+        assertEquals(listOf(VerseKey(2, 7) to 4), player.movedTo)
+        assertFalse(ready(viewModel).canReturnToRecitation)
+        assertEquals(VerseKey(2, 7), positions.saved.value)
+    }
+
+    @Test
+    fun wordsAreOnlyTappableWhileReciting() = runTest {
+        val viewModel = reading(VerseKey(2, 3))
+        assertFalse(ready(viewModel).canTapWords)
+
+        viewModel.onPlay(page = 3, top = null)
+        assertTrue(ready(viewModel).canTapWords)
+
+        player.pause()
+        assertFalse(ready(viewModel).canTapWords)
+    }
+
     private class WaitingPlayer(player: RecitationPlayer) : RecitationPlayer by player {
         override fun play(from: VerseKey, to: VerseKey?, again: Boolean) = Unit
     }
@@ -279,6 +324,7 @@ class ReaderListeningTest {
         FakeTranslationRepository(),
         positions,
         settings,
+        listeningSettings,
         FakeBookmarkRepository(),
         FakeRecentPlaceRepository(),
         FakeLiveStateRepository(),

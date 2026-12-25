@@ -1,5 +1,6 @@
 package com.tawakkul.feature.reciters
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,7 @@ internal fun DownloadsScreen(
     onBack: () -> Unit,
     onChangeReciter: () -> Unit,
     onOpen: (Recitation) -> Unit,
+    onWordHighlightChange: (Boolean) -> Unit,
     onMobileDataChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -47,7 +49,24 @@ internal fun DownloadsScreen(
             modifier = Modifier.padding(padding),
         ) {
             item { ChosenReciter(state.chosen, onChangeReciter) }
-            item { MobileDataSwitch(state.onMobileData, onMobileDataChange) }
+            item {
+                SettingSwitch(
+                    title = R.string.reciters_word_highlight,
+                    detail = R.string.reciters_word_highlight_detail,
+                    index = 1,
+                    checked = state.wordHighlight,
+                    onChange = onWordHighlightChange,
+                )
+            }
+            item {
+                SettingSwitch(
+                    title = R.string.reciters_mobile_data,
+                    detail = R.string.reciters_mobile_data_detail,
+                    index = 2,
+                    checked = state.onMobileData,
+                    onChange = onMobileDataChange,
+                )
+            }
             item { DownloadsHeader(state.bytes) }
             itemsIndexed(state.reciters, key = { _, saved -> saved.recitation }) { index, saved ->
                 SavedReciter(saved, index, state.reciters.size) { onOpen(saved.recitation) }
@@ -60,7 +79,7 @@ internal fun DownloadsScreen(
 private fun ChosenReciter(recitation: Recitation, onChange: () -> Unit) {
     SegmentedListItem(
         onClick = onChange,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = SETTINGS),
         colors = itemColors(),
         overlineContent = { Text(stringResource(R.string.reciters_title)) },
         leadingContent = { ReciterCircle(chosen = false) },
@@ -72,16 +91,22 @@ private fun ChosenReciter(recitation: Recitation, onChange: () -> Unit) {
 }
 
 @Composable
-private fun MobileDataSwitch(allowed: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingSwitch(
+    @StringRes title: Int,
+    @StringRes detail: Int,
+    index: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     SegmentedListItem(
-        checked = allowed,
+        checked = checked,
         onCheckedChange = onChange,
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = SETTINGS),
         colors = itemColors(),
-        trailingContent = { Switch(checked = allowed, onCheckedChange = null) },
-        supportingContent = { Text(stringResource(R.string.reciters_mobile_data_detail)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        supportingContent = { Text(stringResource(detail)) },
     ) {
-        Text(stringResource(R.string.reciters_mobile_data))
+        Text(stringResource(title))
     }
 }
 
@@ -131,3 +156,5 @@ private fun Chevron() {
 @Composable
 internal fun itemColors(): ListItemColors =
     ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+
+private const val SETTINGS = 3

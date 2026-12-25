@@ -685,6 +685,7 @@ class RepeatAndTimingTest {
             context,
             FakeQuranRepository(surahs = listOf(Surah(112, "", "", "", 4, Revelation.Meccan, 1))),
             VerseDurations(context, UnconfinedTestDispatcher(testScheduler)),
+            WordTimings(context, UnconfinedTestDispatcher(testScheduler)),
         )
         gate = MobileDataGate(network, HeadphoneMonitor(context), settings, backgroundScope)
         controls = ListeningControls(settings, backgroundScope)

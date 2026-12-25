@@ -118,6 +118,7 @@ internal fun ReaderPage(
             fit = fit,
             highlights = state.highlights,
             highlightedBasmala = state.highlightedBasmala,
+            recitedWords = recitedWords(state) { it.page == number },
             interaction = interaction,
             inset = inset,
             covered = covered,

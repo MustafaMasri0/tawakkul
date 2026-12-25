@@ -1,6 +1,6 @@
 # Word by word
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 4, stories 46–49)
 Blocked by: 01; test with every recitation once 02 is in
 
