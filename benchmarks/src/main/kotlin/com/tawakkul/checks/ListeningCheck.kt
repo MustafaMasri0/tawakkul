@@ -8,6 +8,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.util.regex.Pattern
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,7 +84,14 @@ class ListeningCheck {
     private fun reciting(verse: Int) = By.descContains("Al-Fatihah $verse. $OPEN_PLAYER")
 
     private fun find(target: BySelector): UiObject2 =
-        checkNotNull(device.wait(Until.findObject(target), TIMEOUT_MILLIS)) { "Not on screen: $target" }
+        checkNotNull(device.wait(Until.findObject(target), TIMEOUT_MILLIS)) {
+            "Not on screen: $target. ${notResponding()} Shown instead: ${shown()}"
+        }
+
+    private fun shown() = device.findObjects(By.pkg(Pattern.compile(".+")))
+        .mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }
+
+    private fun notResponding() = shell("logcat -b events -d -s am_anr am_crash")
 
     private fun isPlaying() = shell("dumpsys media_session").substringAfter(PACKAGE, "").contains("state=PLAYING")
 

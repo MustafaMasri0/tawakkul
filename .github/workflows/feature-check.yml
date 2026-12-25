@@ -68,7 +68,7 @@ jobs:
 
       - name: List what was checked
         if: always()
-        run: find benchmarks/build/outputs -name 'TEST-*.xml' -exec grep -hE '<testsuite |<testcase |<failure' {} + | cut -c1-300 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: find benchmarks/build/outputs -name 'TEST-*.xml' -exec grep -hE -A8 '<testsuite |<testcase |<failure' {} + | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the report and screenshots
         if: always()
