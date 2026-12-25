@@ -24,3 +24,57 @@ jobs:
 
       - name: Release build
         run: ./gradlew assembleRelease
+
+  listening:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'feature-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Free disk space for the emulator
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/powershell /usr/share/swift
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the app and the checks
+        run: ./gradlew :app:assembleBenchmark :benchmarks:assembleBenchmark
+
+      - name: Listen in the real app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          disk-size: 4096M
+          script: ./gradlew :benchmarks:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.tawakkul.checks
+
+      - name: List what was checked
+        if: always()
+        run: find benchmarks/build/outputs -name 'TEST-*.xml' -exec grep -hE -A8 '<testsuite |<testcase |<failure' {} + | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: feature-check
+          path: benchmarks/build/outputs/
+          retention-days: 7
+          if-no-files-found: ignore
