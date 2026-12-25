@@ -15,11 +15,15 @@ import com.tawakkul.core.alarms.adhan.StoredAdhanDownloads
 import com.tawakkul.core.alarms.adhan.TakbirSampler
 import com.tawakkul.core.alarms.adhan.WorkAdhanDownloadScheduler
 import com.tawakkul.core.alarms.notify.SystemAnnouncer
+import com.tawakkul.core.alarms.ticks.MinuteWatcher
+import com.tawakkul.core.alarms.ticks.SystemTickAlarm
+import com.tawakkul.core.alarms.ticks.TickAlarm
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import java.time.ZoneId
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -54,6 +58,12 @@ internal interface AlarmModule {
 
     @Binds
     fun adhanSampler(sampler: TakbirSampler): AdhanSampler
+
+    @Binds
+    fun tickAlarm(alarm: SystemTickAlarm): TickAlarm
+
+    @Multibinds
+    fun minuteWatchers(): Set<MinuteWatcher>
 
     companion object {
         @Provides
