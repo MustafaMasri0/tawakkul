@@ -7,7 +7,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - `./gradlew assembleDebug`
 - `./gradlew ktlintCheck detekt lint test assembleDebug` runs everything CI runs. `./gradlew ktlintFormat` fixes formatting.
 - CI runs on every PR that changes more than docs, and after each merge, which refreshes the build cache PRs start from. The repo is public, so its minutes are free.
-- The release build runs weekly and on a feature's last PR: add the `feature-check` label (remove and re-add to repeat).
+- The release build and the emulator script run weekly and on a feature's last PR: add the `feature-check` label (remove and re-add to repeat).
 - Benchmarks run weekly, not on every PR. To run them on a PR, add the `benchmark` label (remove and re-add to repeat).
 - Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.
 
@@ -36,7 +36,8 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - Fix the reproduced findings that are crashes, lost data or bugs people would realistically meet, in the same PR, then merge once CI and any needed PC check pass. Open a GitHub issue for each of the rest. Never review the fixes or start a second review.
 - A bug that was there before the PR also becomes a GitHub issue. Don't fix it in that PR or hold up the merge for it. Only crashes and lost data must be fixed before the feature's last PR.
 - Every feature adds a few whole-app tests: open the app as a person would and go through its main flows, without an emulator. Change an old one only when its behaviour changes on purpose.
-- `/verify-tawakkul` on Mustafa's PC is only for what tests can't prove: once per feature, on its last PR, for about 30 minutes, or for a small app fix. Never wait out real timers. If it finds a bug, fix it and recheck only that bug.
+- What those tests can't prove, such as real audio, the notification or airplane mode, goes in a short emulator script in `benchmarks/.../checks/`. It runs on GitHub weekly and on a feature's last PR, with the `feature-check` label.
+- `/verify-tawakkul` on Mustafa's PC is only for what neither can prove, such as how something looks or feels: once per feature, on its last PR, for about 30 minutes, or for a small app fix. Never wait out real timers. If it finds a bug, fix it and recheck only that bug.
 - Screenshots are for checking work only. Never commit them; share them in the conversation instead.
 - Docs stay short and open with a two-line summary. Mustafa prefers brief over thorough.
 
