@@ -10,11 +10,14 @@ import com.tawakkul.core.data.PrayerTimesRepository
 import java.time.Clock
 import java.time.Duration
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface CountdownDisplay {
     fun show(times: PrayerTimes.Ready, left: Duration?)
@@ -22,6 +25,7 @@ interface CountdownDisplay {
     fun hide()
 }
 
+@Singleton
 class CountdownWatcher @Inject constructor(
     private val settings: AlertSettingsRepository,
     places: PlaceRepository,
@@ -31,17 +35,24 @@ class CountdownWatcher @Inject constructor(
     private val display: CountdownDisplay,
     private val clock: Clock,
 ) : MinuteWatcher {
-    override val isWatching: Flow<Boolean> =
+    private val turn = Mutex()
+
+    private val isOn: Flow<Boolean> =
         combine(settings.settings, places.place, health.report) { settings, place, report ->
             settings.countdown.isOn && place != null && report.phone.showsNotifications
-        }.distinctUntilChanged()
-            .onEach { if (!it) display.hide() }
+        }
+
+    override val isWatching: Flow<Boolean> = isOn.distinctUntilChanged()
+        .onEach { if (!it) turn.withLock { display.hide() } }
 
     override suspend fun onMinute() {
         val times = prayerTimes.prayerTimes.first() as? PrayerTimes.Ready ?: return
-        val hiddenUntil = settings.settings.first().countdown.hiddenUntil
-        if (hiddenUntil == null || clock.instant() >= hiddenUntil) {
-            display.show(times, left = times.countdown.takeIf { sink.exactAllowed.first() })
+        val left = times.countdown.takeIf { sink.exactAllowed.first() }
+        turn.withLock {
+            val hiddenUntil = settings.settings.first().countdown.hiddenUntil
+            if (isOn.first() && (hiddenUntil == null || clock.instant() >= hiddenUntil)) {
+                display.show(times, left)
+            }
         }
     }
 
