@@ -166,9 +166,14 @@ class ListeningJourneyTest {
     )
 
     private fun awaitNode(matcher: SemanticsMatcher) {
-        compose.waitUntil(TIMEOUT) {
-            shadowOf(Looper.getMainLooper()).idle()
-            isShown(matcher)
+        try {
+            compose.waitUntil(TIMEOUT) {
+                shadowOf(Looper.getMainLooper()).idle()
+                isShown(matcher)
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            Diag.dump(compose, service.get().onGetSession(notification())?.player, matcher.description)
+            throw e
         }
         compose.waitForIdle()
     }

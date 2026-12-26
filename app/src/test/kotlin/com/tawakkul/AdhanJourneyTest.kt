@@ -289,9 +289,14 @@ class AdhanJourneyTest {
         compose.waitForIdle()
     }
 
-    private fun waitUntil(condition: () -> Boolean) = compose.waitUntil(TIMEOUT) {
-        shadowOf(Looper.getMainLooper()).idle()
-        condition()
+    private fun waitUntil(condition: () -> Boolean) = try {
+        compose.waitUntil(TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
+    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+        Diag.dump(compose, runCatching { recitation.player() }.getOrNull(), "adhan waitUntil")
+        throw e
     }
 
     private fun isShown(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
