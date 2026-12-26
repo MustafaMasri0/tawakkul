@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.alarms.health.AlertHealth
 import com.tawakkul.core.alarms.health.HealthReport
 import com.tawakkul.core.data.AlertSettingsRepository
+import com.tawakkul.core.data.HiddenProblemsRepository
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerTimes
@@ -35,6 +36,7 @@ class HubViewModel @Inject constructor(
     private val places: PlaceRepository,
     private val quran: QuranRepository,
     private val alerts: AlertSettingsRepository,
+    private val hiddenProblems: HiddenProblemsRepository,
     private val health: AlertHealth,
 ) : ViewModel() {
     private val location = MutableStateFlow(LocationSearch.Idle)
@@ -43,7 +45,7 @@ class HubViewModel @Inject constructor(
         prayerTimes.prayerTimes,
         positions.position().map { readingPlace(it ?: OpeningVerse) },
         location,
-        combine(alerts.settings, health.report, ::alertsState),
+        combine(alerts.settings, hiddenProblems.problems, health.report, ::alertsState),
         HubUiState::Ready,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HubUiState.Loading)
 
@@ -54,7 +56,7 @@ class HubViewModel @Inject constructor(
     fun onShown() = health.lookAgain()
 
     fun onHideProblem(problem: AlertProblem) {
-        viewModelScope.launch { alerts.update { it.copy(hiddenProblems = it.hiddenProblems + problem) } }
+        viewModelScope.launch { hiddenProblems.update { it + problem } }
     }
 
     fun onAdhanAnswer(yes: Boolean) {
@@ -79,18 +81,18 @@ class HubViewModel @Inject constructor(
     }
 
     private suspend fun forgetSolvedProblems(report: HealthReport) {
-        val hidden = alerts.settings.first().hiddenProblems
+        val hidden = hiddenProblems.problems.first()
         if (!report.problems.containsAll(hidden)) {
-            alerts.update { it.copy(hiddenProblems = it.hiddenProblems intersect report.problems.toSet()) }
+            hiddenProblems.update { it intersect report.problems.toSet() }
         }
     }
 
-    private fun alertsState(settings: AlertSettings, report: HealthReport) = AlertsState(
+    private fun alertsState(settings: AlertSettings, hidden: Set<AlertProblem>, report: HealthReport) = AlertsState(
         asksAboutTheAdhan = !settings.adhanAnswered,
         on = Prayer.entries.filterTo(mutableSetOf()) {
             settings.alerts(it).isOn && it !in report.phone.hiddenPrayers
         },
-        problem = report.problems.firstOrNull { it !in settings.hiddenProblems }.takeIf { settings.isOn },
+        problem = report.problems.firstOrNull { it !in hidden }.takeIf { settings.isOn },
     )
 
     private suspend fun readingPlace(verse: VerseKey): ReadingPlace? {

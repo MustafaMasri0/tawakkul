@@ -27,6 +27,10 @@ annotation class PrayerSettingsStore
 @Retention(AnnotationRetention.BINARY)
 annotation class AlertStore
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class HiddenProblemsStore
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataStoreModule {
@@ -60,4 +64,12 @@ internal object DataStoreModule {
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("prayer_alerts") }
+
+    @Provides
+    @Singleton
+    @HiddenProblemsStore
+    fun hiddenProblemsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        ) { context.preferencesDataStoreFile("hidden_problems") }
 }

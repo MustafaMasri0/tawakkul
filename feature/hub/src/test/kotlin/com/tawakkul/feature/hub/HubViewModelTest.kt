@@ -15,6 +15,7 @@ import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
+import com.tawakkul.core.testing.FakeHiddenProblemsRepository
 import com.tawakkul.core.testing.FakePhoneChecks
 import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakePrayerTimesRepository
@@ -38,6 +39,7 @@ class HubViewModelTest {
     private val positions = FakeReadingPositionRepository()
     private val places = FakePlaceRepository()
     private val alerts = FakeAlertSettingsRepository()
+    private val hiddenProblems = FakeHiddenProblemsRepository()
     private val sink = FakeAlarmSink()
     private val phone = FakePhoneChecks()
     private val fatihah = Surah(1, "الفاتحة", "Al-Fatihah", "", 7, Revelation.Meccan, 1)
@@ -143,7 +145,7 @@ class HubViewModelTest {
         assertNull(viewModel.ready.alerts.problem)
 
         sink.exactAllowed.value = true
-        assertEquals(setOf(AlertProblem.Battery), alerts.settings.value.hiddenProblems)
+        assertEquals(setOf(AlertProblem.Battery), hiddenProblems.problems.value)
         sink.exactAllowed.value = false
         assertEquals(AlertProblem.ExactAlarms, viewModel.ready.alerts.problem)
     }
@@ -162,7 +164,7 @@ class HubViewModelTest {
 
     private fun TestScope.viewModel(): HubViewModel {
         val health = alertHealth(alerts, sink = sink, checks = phone)
-        return HubViewModel(prayerTimes, positions, places, quran, alerts, health).also {
+        return HubViewModel(prayerTimes, positions, places, quran, alerts, hiddenProblems, health).also {
             backgroundScope.launch { it.uiState.collect {} }
         }
     }

@@ -49,7 +49,6 @@ data class AlertSettings(
     val volume: Float = 1f,
     val silentMode: SilentMode = SilentMode(),
     val countdown: Countdown = Countdown(),
-    val hiddenProblems: Set<AlertProblem> = emptySet(),
 ) {
     val isOn: Boolean get() = prayers.values.any(PrayerAlerts::isOn)
 
