@@ -49,7 +49,7 @@ internal class SystemPhoneSilencer @Inject constructor(@ApplicationContext priva
             }
         }
         val changes = IntentFilter(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
-        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_EXPORTED)
         trySend(isAllowed)
         awaitClose { context.unregisterReceiver(receiver) }
     }.conflate().distinctUntilChanged()
