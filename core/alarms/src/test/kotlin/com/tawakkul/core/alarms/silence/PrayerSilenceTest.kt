@@ -171,6 +171,35 @@ class PrayerSilenceTest {
     }
 
     @Test
+    fun takingAccessAwayDuringTheSilenceRestoresTheRingerOnceItIsBack() = test { silence ->
+        silence.at("17:22")
+        silencer.allowed.value = false
+
+        silence.at("17:42")
+        assertEquals(RingerState.Quiet, ringer.state)
+        assertEquals(riyadhAt("2026-12-26T19:02"), alarm.at)
+
+        silencer.allowed.value = true
+        assertEquals(RingerState.Normal, ringer.state)
+        assertNull(saved().until)
+
+        silence.at("19:02")
+        assertEquals(2, silencer.silenced)
+    }
+
+    @Test
+    fun aRingerLeftSilentWithoutAccessIsRestoredAfterARestart() {
+        test { silence ->
+            silence.at("17:22")
+            silencer.allowed.value = false
+            silence.at("17:42")
+        }
+        silencer.allowed.value = true
+
+        test { assertEquals(RingerState.Normal, ringer.state) }
+    }
+
+    @Test
     fun aTravellersPhoneIsNotSilencedAtOldTimes() = test { silence ->
         phoneZone = ZoneId.of("Europe/London")
 
