@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -151,6 +152,7 @@ class ListeningJourneyTest {
     private fun changeViewTo(view: String) {
         tap(hasContentDescription("Reading view and text size"))
         tap(hasText(view))
+        awaitNode(hasText(view) and isOn())
         screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         listen(seconds = 1)
     }
