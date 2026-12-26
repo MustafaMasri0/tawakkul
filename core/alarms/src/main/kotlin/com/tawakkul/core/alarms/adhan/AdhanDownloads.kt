@@ -5,6 +5,7 @@ import android.util.Log
 import com.tawakkul.core.audio.Connection
 import com.tawakkul.core.audio.NetworkMonitor
 import com.tawakkul.core.audio.download.AudioFetcher
+import com.tawakkul.core.audio.download.unfinishedCopies
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.ListeningSettingsRepository
 import com.tawakkul.core.database.di.IoDispatcher
@@ -42,6 +43,8 @@ internal class AdhanFiles @Inject constructor(@ApplicationContext private val co
     fun savedCopyOf(recording: AdhanRecording): File? = file(recording).takeIf(File::exists)
 
     fun file(recording: AdhanRecording) = File(File(context.filesDir, "adhan"), recording.fileName)
+
+    fun download(recording: AdhanRecording) = File("${file(recording).path}.download")
 }
 
 internal fun interface AdhanFetcher {
@@ -103,13 +106,14 @@ internal class StoredAdhanDownloads @Inject constructor(
                     failedFiles.update { it + recording.fileName }
                 }
             }
+            forgetUnneededDownloads()
             tried.none { it in failedFiles.value }
         }
     }
 
     private suspend fun save(recording: AdhanRecording, address: String): Boolean {
         val file = files.file(recording)
-        val whole = File("${file.path}.download")
+        val whole = files.download(recording)
         file.parentFile?.mkdirs()
         return try {
             val bytes = fetcher.fetch(address, whole, recording.bytes)
@@ -122,6 +126,12 @@ internal class StoredAdhanDownloads @Inject constructor(
         } finally {
             whole.delete()
         }
+    }
+
+    private suspend fun forgetUnneededDownloads() {
+        val needed = settings.settings.first().missing().mapTo(mutableSetOf()) { it.fileName }
+        AdhanRecording.entries.filter { it.fileName !in needed }
+            .forEach { files.download(it).unfinishedCopies().forEach(File::delete) }
     }
 
     private fun AlertSettings.missing() = Prayer.entries
