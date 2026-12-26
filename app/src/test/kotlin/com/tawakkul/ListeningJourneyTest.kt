@@ -124,6 +124,14 @@ class ListeningJourneyTest {
         }
     }
 
+    @Test
+    fun repro52AVerseLastsAsLongAsItsRecording() {
+        play()
+        listen(seconds = 10)
+        val shown = compose.onAllNodes(openPlayer).fetchSemanticsNodes().map { it.config.toString() }
+        assertTrue("after 10 s of a 180 s verse: $shown", isShown(hasContentDescription("Al-Fatihah 1. Open the player")))
+    }
+
     private fun changeViewTo(view: String) {
         tap(hasContentDescription("Reading view and text size"))
         tap(hasText(view))
