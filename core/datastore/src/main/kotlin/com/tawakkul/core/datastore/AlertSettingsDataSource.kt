@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -23,18 +22,26 @@ import com.tawakkul.core.model.SilentMode
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 
 class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val dataStore: DataStore<Preferences>) {
     val settings: Flow<AlertSettings> = dataStore.data
-        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+        .retryWhen { error, attempt ->
+            (error is IOException).also { retry -> if (retry) delay(retryDelay(attempt)) }
+        }
         .map { it.toSettings() }
 
     suspend fun update(change: (AlertSettings) -> AlertSettings) {
         dataStore.edit { it.write(change(it.toSettings())) }
     }
+
+    private fun retryDelay(attempt: Long) =
+        (FIRST_RETRY * (1 shl attempt.coerceAtMost(MAX_DOUBLINGS).toInt())).coerceAtMost(LONGEST_RETRY)
 
     private fun Preferences.toSettings() = AlertSettings(
         adhanAnswered = this[ADHAN_ANSWERED] ?: false,
@@ -95,6 +102,9 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
     private val Prayer.iqamaReminder get() = booleanPreferencesKey("${name}_iqama_reminder")
 
     private companion object {
+        val FIRST_RETRY = 1.seconds
+        val LONGEST_RETRY = 1.minutes
+        const val MAX_DOUBLINGS = 6L
         val ADHAN_ANSWERED = booleanPreferencesKey("adhan_answered")
         val MUEZZIN = stringPreferencesKey("muezzin")
         val FAJR_MUEZZIN = stringPreferencesKey("fajr_muezzin")

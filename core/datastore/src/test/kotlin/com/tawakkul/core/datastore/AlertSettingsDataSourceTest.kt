@@ -1,6 +1,8 @@
 package com.tawakkul.core.datastore
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
@@ -9,11 +11,16 @@ import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerAlerts
 import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.model.SilentMode
+import java.io.IOException
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -63,5 +70,24 @@ class AlertSettingsDataSourceTest {
         dataSource.update { it.copy(silentMode = SilentMode(), countdown = Countdown()) }
         assertEquals(SilentMode(), dataSource.settings.first().silentMode)
         assertEquals(Countdown(), dataSource.settings.first().countdown)
+    }
+
+    @Test
+    fun aFailedReadKeepsTheChosenAlertsAndTriesAgain() = runTest {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.newFile("alerts.preferences_pb").also { it.delete() }
+        }
+        AlertSettingsDataSource(store).update { settings ->
+            settings.copy(prayers = Prayer.entries.associateWith { PrayerAlerts(PrayerSound.Adhan) })
+        }
+        var failures = 1
+        val flaky = object : DataStore<Preferences> by store {
+            override val data: Flow<Preferences> = flow {
+                if (failures-- > 0) throw IOException("busy")
+                emitAll(store.data)
+            }
+        }
+
+        assertTrue(AlertSettingsDataSource(flaky).settings.first().isOn)
     }
 }
