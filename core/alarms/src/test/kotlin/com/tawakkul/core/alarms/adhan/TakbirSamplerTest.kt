@@ -1,8 +1,11 @@
 package com.tawakkul.core.alarms.adhan
 
 import android.content.Context
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.audio.AudioManagerCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSpec
@@ -112,6 +115,33 @@ class TakbirSamplerTest {
         sampler.stop()
         assertEquals(AdhanSample(), sampler.sample.value)
     }
+
+    @Test
+    fun anotherSoundTakingOverEndsTheSampleAndLeavesTheRecitationPaused() {
+        AdhanFiles(context).file(AdhanRecording.Alafasy).run {
+            parentFile?.mkdirs()
+            writeBytes(SilentWav)
+        }
+        recitations.play(VerseKey(2, 255))
+        sampler.play(AdhanRecording.Alafasy)
+        waitUntil { audio().lastAudioFocusRequest != null }
+
+        focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        waitUntil { sampler.sample.value.playing == null }
+        sampler.stop()
+        idle()
+
+        assertEquals(PlaybackStatus.Paused, recitations.playback.value?.status)
+    }
+
+    private fun focusListener(): AudioManager.OnAudioFocusChangeListener {
+        val focus = audio().lastAudioFocusRequest
+        return focus.listener ?: AudioFocusRequest::class.java.getDeclaredMethod("getOnAudioFocusChangeListener")
+            .apply { isAccessible = true }
+            .invoke(focus.audioFocusRequest) as AudioManager.OnAudioFocusChangeListener
+    }
+
+    private fun audio() = shadowOf(AudioManagerCompat.getAudioManager(context))
 
     private fun answer(request: DataSpec): DataSpec {
         val host = request.uri.host.orEmpty()
