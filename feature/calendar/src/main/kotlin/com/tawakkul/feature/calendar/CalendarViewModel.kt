@@ -8,15 +8,22 @@ import com.tawakkul.core.prayertimes.Timetable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -24,7 +31,11 @@ import kotlinx.coroutines.flow.update
 class CalendarViewModel @Inject constructor(timetables: TimetableRepository, private val clock: Clock) : ViewModel() {
     private val choice = MutableStateFlow(Choice())
 
-    val uiState: StateFlow<CalendarUiState> = combine(timetables.timetable.filterNotNull(), choice, ::uiState)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<CalendarUiState> = timetables.timetable.filterNotNull()
+        .flatMapLatest { timetable ->
+            combine(timetable.today(), choice) { today, chosen -> timetable.uiState(today, chosen) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarUiState.Loading)
 
     fun onChooseSystem(system: CalendarSystem) = choice.update { it.copy(system = system) }
@@ -42,14 +53,22 @@ class CalendarViewModel @Inject constructor(timetables: TimetableRepository, pri
         choice.update { it.copy(day = if (hasToday) null else month.first) }
     }
 
-    private fun uiState(timetable: Timetable, choice: Choice): CalendarUiState {
-        val today = clock.instant().atZone(timetable.place.zone).toLocalDate()
+    private fun Timetable.today(): Flow<LocalDate> = flow {
+        while (true) {
+            val now = clock.instant().atZone(place.zone)
+            emit(now.toLocalDate())
+            val midnight = now.toLocalDate().plusDays(1).atStartOfDay(place.zone)
+            delay(minOf(Duration.between(now, midnight), LOOK_AGAIN).toMillis() + 1)
+        }
+    }.distinctUntilChanged()
+
+    private fun Timetable.uiState(today: LocalDate, choice: Choice): CalendarUiState {
         val selected = choice.day ?: today
         return CalendarUiState.Ready(
             system = choice.system,
-            month = CalendarMonth.around(selected, choice.system, timetable.settings.hijriDays),
+            month = CalendarMonth.around(selected, choice.system, settings.hijriDays),
             today = today,
-            selected = timetable.selected(selected),
+            selected = selected(selected),
         )
     }
 
@@ -69,6 +88,7 @@ class CalendarViewModel @Inject constructor(timetables: TimetableRepository, pri
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        val LOOK_AGAIN: Duration = Duration.ofMinutes(1)
     }
 }
 
