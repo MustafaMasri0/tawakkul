@@ -127,6 +127,17 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun todayMovesOnAtMidnightWhileTheMonthIsOpen() = watching {
+        assertEquals(date("2026-12-20"), ready().today)
+
+        clock.advance(Duration.ofHours(24))
+        advanceTimeBy(Duration.ofHours(24).toMillis())
+
+        assertEquals(date("2026-12-21"), ready().today)
+        assertEquals(date("2026-12-21"), ready().selected.date)
+    }
+
+    @Test
     fun comingBackTomorrowAfterLookingAheadOpensOnTomorrow() = runTest(main.dispatcher) {
         val evening = backgroundScope.launch { viewModel.uiState.collect {} }
         ready()
