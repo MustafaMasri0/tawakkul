@@ -80,7 +80,7 @@ class StoredRecitationDownloadsTest {
         assertFalse(downloads.run())
 
         assertEquals(DownloadStatus.Failed, downloads.surah()?.status)
-        assertFalse(folder().list().orEmpty().any { it.startsWith("002") })
+        assertFalse("002.mp3" in folder().list().orEmpty())
     }
 
     @Test

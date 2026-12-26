@@ -79,6 +79,19 @@ class StoredAdhanDownloadsTest {
     }
 
     @Test
+    fun onlyTheVoicesStillWantedKeepWhatWasHalfSaved() = runTest(UnconfinedTestDispatcher()) {
+        val folder = File(context.filesDir, "adhan").apply { mkdirs() }
+        val wanted = File(folder, "alafasy.mp3.download.1a.part").apply { writeText("half") }
+        val dropped = File(folder, "ali-mulla.mp4.download.2b.part").apply { writeText("half") }
+        sizeOf = { throw IOException("offline") }
+
+        downloads().run()
+
+        assertTrue(wanted.exists())
+        assertFalse(dropped.exists())
+    }
+
+    @Test
     fun losingTheConnectionTriesAgainLater() = runTest(UnconfinedTestDispatcher()) {
         sizeOf = { throw IOException("offline") }
 
