@@ -1,9 +1,6 @@
 package com.tawakkul.feature.prayer
 
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -79,53 +76,40 @@ private fun ChoiceLink(choice: CalculationChoice, state: CalculationUiState.Read
 @Composable
 private fun AdjustItem(prayer: Prayer, adhan: LocalTime, minutes: Int, index: Int, onMove: (Int) -> Unit) {
     val name = prayerName(prayer)
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = Prayer.entries.size),
-        colors = itemColors(),
-        supportingContent = { Text(clockTime(adhan)) },
-        trailingContent = {
-            Stepper(
-                value = stringResource(R.string.prayer_minutes, signedNumber(minutes)),
-                lower = StepperButton(
-                    label = stringResource(R.string.prayer_minute_earlier, name),
-                    enabled = minutes > PrayerSettings.AdhanMinutes.first,
-                    onClick = { onMove(-1) },
-                ),
-                higher = StepperButton(
-                    label = stringResource(R.string.prayer_minute_later, name),
-                    enabled = minutes < PrayerSettings.AdhanMinutes.last,
-                    onClick = { onMove(1) },
-                ),
-            )
-        },
-    ) {
-        Text(name)
+    StepperItem(title = name, index = index, count = Prayer.entries.size, detail = clockTime(adhan)) {
+        Stepper(
+            value = stringResource(R.string.prayer_minutes, signedNumber(minutes)),
+            lower = StepperButton(
+                label = stringResource(R.string.prayer_minute_earlier, name),
+                enabled = minutes > PrayerSettings.AdhanMinutes.first,
+                onClick = { onMove(-1) },
+            ),
+            higher = StepperButton(
+                label = stringResource(R.string.prayer_minute_later, name),
+                enabled = minutes < PrayerSettings.AdhanMinutes.last,
+                onClick = { onMove(1) },
+            ),
+        )
     }
 }
 
 @Composable
 private fun HijriItem(state: CalculationUiState.Ready, onMove: (Int) -> Unit) {
     val days = state.settings.hijriDays
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        colors = itemColors(),
-        trailingContent = {
-            Stepper(
-                value = signedNumber(days),
-                lower = StepperButton(
-                    label = stringResource(R.string.prayer_day_earlier),
-                    enabled = days > PrayerSettings.HijriDays.first,
-                    onClick = { onMove(-1) },
-                ),
-                higher = StepperButton(
-                    label = stringResource(R.string.prayer_day_later),
-                    enabled = days < PrayerSettings.HijriDays.last,
-                    onClick = { onMove(1) },
-                ),
-            )
-        },
-    ) {
-        Text(hijriDate(state.hijriDate))
+    StepperItem(title = hijriDate(state.hijriDate), index = 0, count = 1) {
+        Stepper(
+            value = signedNumber(days),
+            lower = StepperButton(
+                label = stringResource(R.string.prayer_day_earlier),
+                enabled = days > PrayerSettings.HijriDays.first,
+                onClick = { onMove(-1) },
+            ),
+            higher = StepperButton(
+                label = stringResource(R.string.prayer_day_later),
+                enabled = days < PrayerSettings.HijriDays.last,
+                onClick = { onMove(1) },
+            ),
+        )
     }
 }
 
