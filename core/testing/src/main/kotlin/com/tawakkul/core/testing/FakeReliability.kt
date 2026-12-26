@@ -34,8 +34,12 @@ class FakePhoneSilencer(allowed: Boolean = true, private val ringer: FakeRinger 
         ringer.state = RingerState.Quiet
     }
 
-    override fun restore() {
-        ringer.state = RingerState.Normal
+    var refusesRestore = false
+
+    override fun restore(): Boolean {
+        val restores = isAllowed && !refusesRestore
+        if (restores) ringer.state = RingerState.Normal
+        return restores
     }
 }
 

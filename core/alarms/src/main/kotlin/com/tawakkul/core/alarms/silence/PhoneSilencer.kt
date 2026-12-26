@@ -31,7 +31,7 @@ interface PhoneSilencer {
 
     fun silence()
 
-    fun restore()
+    fun restore(): Boolean
 }
 
 internal class SystemPhoneSilencer @Inject constructor(@ApplicationContext private val context: Context) :
@@ -49,17 +49,20 @@ internal class SystemPhoneSilencer @Inject constructor(@ApplicationContext priva
             }
         }
         val changes = IntentFilter(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
-        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_EXPORTED)
         trySend(isAllowed)
         awaitClose { context.unregisterReceiver(receiver) }
     }.conflate().distinctUntilChanged()
 
-    override fun silence() = ifAllowed {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rule = notifications.automaticZenRules.keys.firstOrNull() ?: notifications.addAutomaticZenRule(rule())
-            setPraying(rule, Condition.STATE_TRUE)
-        } else {
-            audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+    override fun silence() {
+        ifAllowed {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val rule = notifications.automaticZenRules.keys.firstOrNull()
+                    ?: notifications.addAutomaticZenRule(rule())
+                setPraying(rule, Condition.STATE_TRUE)
+            } else {
+                audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+            }
         }
     }
 
@@ -89,11 +92,10 @@ internal class SystemPhoneSilencer @Inject constructor(@ApplicationContext priva
 
     private fun name() = ContextCompat.getContextForLanguage(context).getString(R.string.alarms_silent_mode)
 
-    private fun ifAllowed(change: () -> Unit) {
-        try {
-            if (isAllowed) change()
-        } catch (error: SecurityException) {
-            Log.w("PhoneSilencer", "The phone took the permission away", error)
-        }
+    private fun ifAllowed(change: () -> Unit): Boolean = try {
+        isAllowed.also { if (it) change() }
+    } catch (error: SecurityException) {
+        Log.w("PhoneSilencer", "The phone took the permission away", error)
+        false
     }
 }
