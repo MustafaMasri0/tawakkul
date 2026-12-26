@@ -118,10 +118,13 @@ class TakbirSamplerTest {
 
     @Test
     fun anotherSoundTakingOverEndsTheSampleAndLeavesTheRecitationPaused() {
-        blocked = listOf("islamweb.net")
+        AdhanFiles(context).file(AdhanRecording.Alafasy).run {
+            parentFile?.mkdirs()
+            writeBytes(SilentWav)
+        }
         recitations.play(VerseKey(2, 255))
         sampler.play(AdhanRecording.Alafasy)
-        waitUntil { sampler.sample.value == AdhanSample(AdhanRecording.Alafasy) }
+        waitUntil { audio().lastAudioFocusRequest != null }
 
         focusListener().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         waitUntil { sampler.sample.value.playing == null }
@@ -132,11 +135,13 @@ class TakbirSamplerTest {
     }
 
     private fun focusListener(): AudioManager.OnAudioFocusChangeListener {
-        val focus = checkNotNull(shadowOf(AudioManagerCompat.getAudioManager(context)).lastAudioFocusRequest)
+        val focus = audio().lastAudioFocusRequest
         return focus.listener ?: AudioFocusRequest::class.java.getDeclaredMethod("getOnAudioFocusChangeListener")
             .apply { isAccessible = true }
             .invoke(focus.audioFocusRequest) as AudioManager.OnAudioFocusChangeListener
     }
+
+    private fun audio() = shadowOf(AudioManagerCompat.getAudioManager(context))
 
     private fun answer(request: DataSpec): DataSpec {
         val host = request.uri.host.orEmpty()
