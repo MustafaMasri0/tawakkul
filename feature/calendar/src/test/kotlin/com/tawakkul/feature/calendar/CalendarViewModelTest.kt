@@ -127,6 +127,42 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun todayMovesOnAtMidnightWhileTheMonthIsOpen() = watching {
+        assertEquals(date("2026-12-20"), ready().today)
+
+        pass(untilMidnight.minusMillis(1))
+        assertEquals(date("2026-12-20"), ready().today)
+
+        pass(Duration.ofMillis(3))
+        assertEquals(date("2026-12-21"), ready().today)
+        assertEquals(date("2026-12-21"), ready().selected.date)
+    }
+
+    @Test
+    fun goingBackToTodayFollowsTodayPastMidnight() = watching {
+        viewModel.onChooseDay(date("2026-12-05"))
+        ready()
+        viewModel.onChooseDay(date("2026-12-20"))
+        ready()
+
+        pass(untilMidnight.plusSeconds(1))
+
+        assertEquals(date("2026-12-21"), ready().today)
+        assertEquals(date("2026-12-21"), ready().selected.date)
+    }
+
+    @Test
+    fun anotherTappedDayStaysPastMidnight() = watching {
+        viewModel.onChooseDay(date("2026-12-05"))
+        ready()
+
+        pass(untilMidnight.plusSeconds(1))
+
+        assertEquals(date("2026-12-21"), ready().today)
+        assertEquals(date("2026-12-05"), ready().selected.date)
+    }
+
+    @Test
     fun comingBackTomorrowAfterLookingAheadOpensOnTomorrow() = runTest(main.dispatcher) {
         val evening = backgroundScope.launch { viewModel.uiState.collect {} }
         ready()
@@ -151,6 +187,16 @@ class CalendarViewModelTest {
 
     private suspend fun moveTo(city: City) = places.choose(city)
 
+    private fun TestScope.pass(time: Duration) {
+        val end = clock.now + time
+        while (clock.now < end) {
+            val step = minOf(Duration.ofSeconds(1), Duration.between(clock.now, end))
+            clock.advance(step)
+            advanceTimeBy(step.toMillis())
+        }
+        runCurrent()
+    }
+
     private fun TestScope.ready(): CalendarUiState.Ready {
         runCurrent()
         return viewModel.uiState.value as CalendarUiState.Ready
@@ -166,6 +212,10 @@ class CalendarViewModelTest {
     private fun date(date: String) = LocalDate.parse(date)
 
     private companion object {
+        val untilMidnight: Duration = Duration.between(
+            Instant.parse("2026-12-19T22:00:00Z"),
+            Instant.parse("2026-12-20T21:00:00Z"),
+        )
         val published = IqamaTimes.parse(
             """{"updated": "2026-12-25", "countries": [
                 {"country": "AE", "khutbah": "12:45", "source": "https://example.com"},
