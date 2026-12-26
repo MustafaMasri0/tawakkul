@@ -33,17 +33,15 @@ class PrayerSilence @Inject constructor(
     private val clock: Clock,
     @AlarmScope private val scope: CoroutineScope,
 ) {
-    private val changes = combine(timetables.timetable, settings.settings, silencer.allowed) { timetable, settings, _ ->
-        timetable to settings
-    }
+    private val current = combine(timetables.timetable, settings.settings, ::Pair)
     private val turn = Mutex()
 
     fun start() {
-        scope.launch { changes.collect { update() } }
+        scope.launch { combine(current, silencer.allowed) { _, _ -> }.collect { update() } }
     }
 
     suspend fun update() = turn.withLock {
-        val (timetable, settings) = changes.first()
+        val (timetable, settings) = current.first()
         val now = clock.instant()
         val ended = settings.silentMode.endedBy(now).restoredFrom(settings.silentMode)
         val mode = if (timetable == null) ended else ended.startedBy(now, timetable, settings)
