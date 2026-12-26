@@ -28,19 +28,19 @@ jobs:
         run: |
           mkdir -p failures
           fails=0
-          for i in $(seq 1 8); do
+          for i in $(seq 1 40); do
             if ./gradlew :app:testDebugUnitTest --tests '*ListeningJourney*' --tests '*AdhanJourney*' --rerun -q > run.log 2>&1; then
               echo "run $i passed"
             else
               fails=$((fails+1))
               echo "run $i FAILED"
-              grep -E "FAILED|Exception at" run.log || true
+              python3 .github/flaky52_report.py app/build/test-results/testDebugUnitTest || cat run.log
               mkdir -p failures/run$i
               cp -r app/build/test-results/testDebugUnitTest failures/run$i/ || true
               cp run.log failures/run$i/
             fi
           done
-          echo "shard ${{ matrix.shard }}: $fails of 8 runs failed" | tee -a $GITHUB_STEP_SUMMARY
+          echo "shard ${{ matrix.shard }}: $fails of 40 runs failed" | tee -a $GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@v7
         if: always()
