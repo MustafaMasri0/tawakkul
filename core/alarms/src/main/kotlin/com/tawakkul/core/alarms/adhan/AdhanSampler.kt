@@ -112,7 +112,9 @@ internal class TakbirSampler @Inject constructor(
     private inner class SampleListener(private val recording: AdhanRecording, private val otherSources: List<Uri>) :
         Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            if (!player.playWhenReady) interrupted = false
+            val takenOver = !player.playWhenReady ||
+                player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+            if (takenOver) interrupted = false
             when {
                 player.playerError != null && otherSources.isNotEmpty() ->
                     start(recording, otherSources, player.volume)
@@ -122,7 +124,7 @@ internal class TakbirSampler @Inject constructor(
                     sampled.value = AdhanSample(failed = recording)
                 }
 
-                player.playbackState == Player.STATE_ENDED || !player.playWhenReady -> stop()
+                player.playbackState == Player.STATE_ENDED || takenOver -> stop()
 
                 else -> sampled.update { it.copy(isLoading = player.playbackState == Player.STATE_BUFFERING) }
             }
