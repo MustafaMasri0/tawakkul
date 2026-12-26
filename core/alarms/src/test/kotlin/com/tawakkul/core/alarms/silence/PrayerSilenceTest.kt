@@ -247,6 +247,30 @@ class PrayerSilenceTest {
     }
 
     @Test
+    fun aSilenceWhoseEndCannotBeSavedDoesNotStart() = test { silence ->
+        settings.refusesSaves = true
+
+        silence.at("17:22")
+        assertEquals(RingerState.Normal, ringer.state)
+
+        silence.at("17:42")
+        silence.at("19:22")
+        assertEquals(0, silencer.silenced)
+    }
+
+    @Test
+    fun itSilencesWhatIsLeftOnceTheEndCanBeSaved() = test { silence ->
+        settings.refusesSaves = true
+        silence.at("17:22")
+
+        settings.refusesSaves = false
+        silence.at("17:25")
+
+        assertEquals(RingerState.Quiet, ringer.state)
+        assertEquals(riyadhAt("2026-12-26T17:42"), alarm.at)
+    }
+
+    @Test
     fun offMeansNoAlarm() {
         settings.settings.value = AlertSettings()
         test { assertNull(alarm.at) }
