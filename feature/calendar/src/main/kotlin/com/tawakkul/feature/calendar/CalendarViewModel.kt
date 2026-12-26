@@ -40,7 +40,10 @@ class CalendarViewModel @Inject constructor(timetables: TimetableRepository, pri
 
     fun onChooseSystem(system: CalendarSystem) = choice.update { it.copy(system = system) }
 
-    fun onChooseDay(date: LocalDate) = choice.update { it.copy(day = date) }
+    fun onChooseDay(date: LocalDate) {
+        val today = (uiState.value as? CalendarUiState.Ready)?.today
+        choice.update { it.copy(day = if (date == today) null else date) }
+    }
 
     fun onPreviousMonth() = moveTo { it.first.minusDays(1) }
 
