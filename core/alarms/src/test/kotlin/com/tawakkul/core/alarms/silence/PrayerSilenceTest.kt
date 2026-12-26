@@ -188,6 +188,20 @@ class PrayerSilenceTest {
     }
 
     @Test
+    fun aRestoreThePhoneRefusesWithAccessDoesNotStopLaterSilences() = test { silence ->
+        silence.at("17:22")
+        silencer.refusesRestore = true
+
+        silence.at("17:42")
+        assertNull(saved().until)
+
+        silencer.refusesRestore = false
+        ringer.state = RingerState.Normal
+        silence.at("19:02")
+        assertEquals(2, silencer.silenced)
+    }
+
+    @Test
     fun aRingerLeftSilentWithoutAccessIsRestoredAfterARestart() {
         test { silence ->
             silence.at("17:22")
