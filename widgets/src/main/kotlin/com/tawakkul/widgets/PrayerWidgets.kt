@@ -35,6 +35,8 @@ class PrayerWidgets @Inject constructor(
 
     override suspend fun onMinute() = draw()
 
+    suspend fun onLanguageChanged() = draw()
+
     suspend fun onPlacedChanged() {
         isPlaced.value = placed().isNotEmpty()
         draw()

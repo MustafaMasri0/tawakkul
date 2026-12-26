@@ -29,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -85,6 +86,21 @@ class WidgetJourneyTest {
         waitUntil { minuteAlarms() == 0 }
     }
 
+    @Test
+    fun aNewAppLanguageReachesTheWidgetWithoutExactAlarms() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        app.sendBroadcast(Intent(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED))
+        awaitNode(contents)
+        placeTheWidget()
+        waitUntil { "Set your city" in texts() }
+        letTheWidgetSettle()
+
+        RuntimeEnvironment.setQualifiers("+ar")
+        app.onConfigurationChanged(app.resources.configuration)
+
+        waitUntil { "تحديد المدينة" in texts() }
+    }
+
     private fun chooseRiyadh() {
         tap(hasText("Choose city"))
         awaitNode(hasSetTextAction())
@@ -103,6 +119,12 @@ class WidgetJourneyTest {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(ID))
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, ID)
         app.sendBroadcast(told)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun letTheWidgetSettle() = repeat(SETTLE_STEPS) {
+        Thread.sleep(SETTLE_STEP_MS)
+        compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -144,6 +166,8 @@ class WidgetJourneyTest {
     private companion object {
         const val ID = 1
         const val TIMEOUT = 30_000L
+        const val SETTLE_STEPS = 30
+        const val SETTLE_STEP_MS = 100L
 
         val prayers = listOf("Fajr", "Dhuhr", "Jumu'ah", "Asr", "Maghrib", "Isha")
         val contents = hasContentDescription("Al-Fatihah, page 1", substring = true)
