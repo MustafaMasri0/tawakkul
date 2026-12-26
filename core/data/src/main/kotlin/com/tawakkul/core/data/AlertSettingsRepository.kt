@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 interface AlertSettingsRepository {
     val settings: Flow<AlertSettings>
 
-    suspend fun update(change: (AlertSettings) -> AlertSettings)
+    suspend fun update(change: (AlertSettings) -> AlertSettings): Boolean
 }
 
 suspend fun AlertSettingsRepository.updatePrayer(prayer: Prayer, change: (PrayerAlerts) -> PrayerAlerts) =
@@ -23,7 +23,7 @@ internal class OfflineAlertSettingsRepository @Inject constructor(private val da
     override val settings: Flow<AlertSettings> = dataSource.settings
 
     override suspend fun update(change: (AlertSettings) -> AlertSettings) =
-        withContext(NonCancellable) { saveIfPossible(TAG) { dataSource.update(change) } }
+        withContext(NonCancellable) { savedIfPossible(TAG) { dataSource.update(change) } }
 
     private companion object {
         const val TAG = "AlertSettings"

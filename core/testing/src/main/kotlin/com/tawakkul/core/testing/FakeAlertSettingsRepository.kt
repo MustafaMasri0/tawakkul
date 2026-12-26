@@ -9,7 +9,8 @@ class FakeAlertSettingsRepository(settings: AlertSettings = AlertSettings()) : A
     override val settings = MutableStateFlow(settings)
     var refusesSaves = false
 
-    override suspend fun update(change: (AlertSettings) -> AlertSettings) {
+    override suspend fun update(change: (AlertSettings) -> AlertSettings): Boolean {
         if (!refusesSaves) settings.update(change)
+        return !refusesSaves
     }
 }
