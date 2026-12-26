@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
@@ -80,6 +81,7 @@ class AdhanJourneyTest {
             ComponentName(app, RecitationService::class.java),
             recitation.get().onBind(Intent(MediaSessionService.SERVICE_INTERFACE)),
         )
+        recitation.playOnTheTestClock()
         screen = ActivityScenario.launch(MainActivity::class.java)
     }
 
@@ -223,6 +225,13 @@ class AdhanJourneyTest {
 
         assertEquals(0, notifications.activeNotifications.size)
         service.destroy()
+    }
+
+    private fun ServiceController<RecitationService>.playOnTheTestClock() {
+        val player = player()
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .build()
     }
 
     private fun ServiceController<RecitationService>.player(): Player {
