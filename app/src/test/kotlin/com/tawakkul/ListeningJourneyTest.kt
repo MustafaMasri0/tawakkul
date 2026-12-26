@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -61,6 +62,7 @@ class ListeningJourneyTest {
             ComponentName(app, RecitationService::class.java),
             service.get().onBind(Intent(MediaSessionService.SERVICE_INTERFACE)),
         )
+        playOnTheTestClock()
         screen = ActivityScenario.launch(MainActivity::class.java)
     }
 
@@ -160,6 +162,13 @@ class ListeningJourneyTest {
     private fun listen(seconds: Int) = repeat(seconds * STEPS_PER_SECOND) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MILLIS / STEPS_PER_SECOND))
         Thread.sleep(1)
+    }
+
+    private fun playOnTheTestClock() {
+        val player = checkNotNull(service.get().onGetSession(notification())).player
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .build()
     }
 
     private fun skipTo(verse: Int) {
