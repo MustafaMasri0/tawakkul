@@ -33,7 +33,9 @@ class PrayerSilence @Inject constructor(
     private val clock: Clock,
     @AlarmScope private val scope: CoroutineScope,
 ) {
-    private val changes = combine(timetables.timetable, settings.settings, ::Pair)
+    private val changes = combine(timetables.timetable, settings.settings, silencer.allowed) { timetable, settings, _ ->
+        timetable to settings
+    }
     private val turn = Mutex()
 
     fun start() {
@@ -43,8 +45,7 @@ class PrayerSilence @Inject constructor(
     suspend fun update() = turn.withLock {
         val (timetable, settings) = changes.first()
         val now = clock.instant()
-        val ended = settings.silentMode.endedBy(now)
-        if (settings.silentMode.until != null && ended.until == null) silencer.restore()
+        val ended = settings.silentMode.endedBy(now).restoredFrom(settings.silentMode)
         val mode = if (timetable == null) ended else ended.startedBy(now, timetable, settings)
         alarm.set(mode.nextChange(now, timetable, settings))
         if (mode != settings.silentMode) save(mode)
@@ -54,6 +55,11 @@ class PrayerSilence @Inject constructor(
         val end = until ?: return this
         val clockWentBack = lastStart?.let { now < it } == true
         return if (!isOn || now >= end || clockWentBack) copy(until = null) else this
+    }
+
+    private fun SilentMode.restoredFrom(silent: SilentMode): SilentMode {
+        val endsNow = silent.until != null && until == null
+        return if (endsNow && !silencer.restore()) silent else this
     }
 
     private suspend fun SilentMode.startedBy(now: Instant, timetable: Timetable, settings: AlertSettings): SilentMode {
@@ -83,8 +89,10 @@ class PrayerSilence @Inject constructor(
     private fun maySilence(timetable: Timetable, now: Instant) =
         silencer.isAllowed && !ringer.isQuiet && phoneZone.sharesTheClockWith(timetable.place, now)
 
-    private fun SilentMode.nextChange(now: Instant, timetable: Timetable?, settings: AlertSettings): Instant? =
-        until ?: if (isOn) timetable?.silentStarts(now, settings)?.first { it.at > now && isNew(it) }?.at else null
+    private fun SilentMode.nextChange(now: Instant, timetable: Timetable?, settings: AlertSettings): Instant? {
+        val end = until?.takeIf { it > now }
+        return end ?: if (isOn) timetable?.silentStarts(now, settings)?.first { it.at > now && isNew(it) }?.at else null
+    }
 
     private suspend fun save(mode: SilentMode) = settings.update { latest ->
         latest.copy(

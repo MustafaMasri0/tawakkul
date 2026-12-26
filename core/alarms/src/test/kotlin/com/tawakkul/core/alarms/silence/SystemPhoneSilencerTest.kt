@@ -9,6 +9,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +73,21 @@ class SystemPhoneSilencerTest {
         silencer.restore()
 
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+    }
+
+    @Test
+    @Config(sdk = [26, 28])
+    fun aRingerSilencedBeforeAccessWasTakenAwayIsRestoredOnceItIsBack() {
+        allow()
+        silencer.silence()
+        shadowOf(notifications).setNotificationPolicyAccessGranted(false)
+
+        assertFalse(silencer.restore())
+        assertEquals(AudioManager.RINGER_MODE_SILENT, audio.ringerMode)
+
+        allow()
+        assertTrue(silencer.restore())
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
     }
 
     @Test
