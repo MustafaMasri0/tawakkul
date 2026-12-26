@@ -73,6 +73,7 @@ dependencies {
 
     testImplementation(projects.core.database)
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.media3.session)

@@ -3,7 +3,6 @@ package com.tawakkul.core.datastore
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.model.Muezzin
@@ -59,7 +58,6 @@ class AlertSettingsDataSourceTest {
                 until = Instant.ofEpochSecond(200),
             ),
             countdown = Countdown(isOn = true, hiddenUntil = Instant.ofEpochSecond(300)),
-            hiddenProblems = setOf(AlertProblem.Battery),
         )
         dataSource.update { chosen }
         assertEquals(chosen, dataSource.settings.first())

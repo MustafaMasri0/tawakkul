@@ -21,19 +21,29 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tawakkul.core.alarms.CountdownDismissedReceiver
 import com.tawakkul.core.alarms.TickReceiver
+import com.tawakkul.core.model.AlertProblem
+import java.io.File
 import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -47,6 +57,9 @@ import org.robolectric.shadows.ShadowAlarmManager
 class ReliabilityJourneyTest {
     @get:Rule
     val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -104,6 +117,22 @@ class ReliabilityJourneyTest {
         scrollTo(hasText("Some alerts may not arrive"))
         tap(hasText("Notification health check"))
         awaitNode(hasContentDescription("Allow: Notifications"))
+    }
+
+    @Test
+    fun aProblemPutAsideIsNotTakenToAnotherPhone() {
+        chooseRiyadhAndSayYes()
+        comeBackAfter { shadowOf(notifications).setNotificationsEnabled(false) }
+        tap(hasText("Not now"))
+        waitUntil { !isShown(hasText("Prayer alerts are off")) }
+
+        BackupRules.sections.forEach { (file, sections) ->
+            sections.forEach { section ->
+                val carried = BackupRules.filesSent(app.filesDir, file, section)
+                    .filter { it.holdsSetting(AlertProblem.Notifications.name) }
+                assertEquals(section, emptyList<String>(), carried.map(File::getName))
+            }
+        }
     }
 
     @Test
@@ -240,6 +269,20 @@ class ReliabilityJourneyTest {
         assertTrue("The countdown came back", cameBack.isFailure)
     }
 
+    private fun File.holdsSetting(value: String): Boolean {
+        if (extension != PREFERENCES) return false
+        val copy = copyTo(File(folder.newFolder(), name))
+        val scope = CoroutineScope(Dispatchers.IO + Job())
+        return try {
+            runBlocking {
+                PreferenceDataStoreFactory.create(scope = scope) { copy }.data.first().asMap().values
+                    .any { it == value || (it as? Set<*>)?.contains(value) == true }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private fun openedPage() = shadowOf(app).nextStartedActivity?.action
 
     private fun silences() = alarms("com.tawakkul.silence.change")
@@ -283,6 +326,7 @@ class ReliabilityJourneyTest {
         const val TIMEOUT = 30_000L
         const val A_MOMENT = 1_000L
         const val RIYADH = "Asia/Riyadh"
+        const val PREFERENCES = "preferences_pb"
         val countdownSwitch = hasText("Next prayer in notifications")
     }
 }

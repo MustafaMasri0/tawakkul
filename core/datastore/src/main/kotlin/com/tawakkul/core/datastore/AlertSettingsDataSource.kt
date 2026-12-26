@@ -9,9 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.tawakkul.core.datastore.di.AlertStore
-import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.model.Muezzin
@@ -60,8 +58,6 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
             isOn = this[COUNTDOWN] ?: false,
             hiddenUntil = this[COUNTDOWN_HIDDEN_UNTIL]?.let(Instant::ofEpochMilli),
         ),
-        hiddenProblems = this[HIDDEN_PROBLEMS].orEmpty()
-            .mapNotNullTo(mutableSetOf()) { name -> AlertProblem.entries.find { it.name == name } },
     )
 
     private fun Preferences.alerts(prayer: Prayer) = PrayerAlerts(
@@ -83,7 +79,6 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
         setOrRemove(SILENT_UNTIL, settings.silentMode.until?.toEpochMilli())
         this[COUNTDOWN] = settings.countdown.isOn
         setOrRemove(COUNTDOWN_HIDDEN_UNTIL, settings.countdown.hiddenUntil?.toEpochMilli())
-        this[HIDDEN_PROBLEMS] = settings.hiddenProblems.mapTo(mutableSetOf()) { it.name }
         settings.prayers.forEach { (prayer, alerts) ->
             this[prayer.sound] = alerts.sound.name
             this[prayer.playsOnSilent] = alerts.playsOnSilent
@@ -116,6 +111,5 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
         val SILENT_UNTIL = longPreferencesKey("silent_until")
         val COUNTDOWN = booleanPreferencesKey("countdown")
         val COUNTDOWN_HIDDEN_UNTIL = longPreferencesKey("countdown_hidden_until")
-        val HIDDEN_PROBLEMS = stringSetPreferencesKey("hidden_problems")
     }
 }
