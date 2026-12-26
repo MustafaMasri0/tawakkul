@@ -119,8 +119,16 @@ class ListeningJourneyTest {
     fun changingTheReadingViewKeepsFollowing() {
         play()
         changeViewTo("Verse by verse")
-        (2..7).forEach(::skipTo)
-        compose.onNodeWithContentDescription("More for Al-Fatihah 7").assertIsDisplayed()
+        (2..7).forEach {
+            skipTo(it)
+            println("DIAG52 after skip $it back=${isShown(backToTheRecitation)} uptime=${android.os.SystemClock.uptimeMillis()}")
+        }
+        try {
+            compose.onNodeWithContentDescription("More for Al-Fatihah 7").assertIsDisplayed()
+        } catch (e: AssertionError) {
+            Diag.dump(compose, service.get().onGetSession(notification())?.player, "displayed 7")
+            throw e
+        }
         listOf("Flowing", "Mushaf").forEach { view ->
             changeViewTo(view)
             assertFalse(view, isShown(backToTheRecitation))

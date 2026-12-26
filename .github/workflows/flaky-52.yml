@@ -29,7 +29,7 @@ jobs:
           mkdir -p failures
           fails=0
           for i in $(seq 1 40); do
-            if ./gradlew :app:testDebugUnitTest --tests '*ListeningJourney*' --tests '*AdhanJourney*' --rerun -q > run.log 2>&1; then
+            if ./gradlew :app:testDebugUnitTest --tests '*ListeningJourney*changingTheReadingView*' --rerun -q > run.log 2>&1; then
               echo "run $i passed"
             else
               fails=$((fails+1))
