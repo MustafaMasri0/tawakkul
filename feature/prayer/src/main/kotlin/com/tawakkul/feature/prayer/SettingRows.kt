@@ -2,6 +2,7 @@ package com.tawakkul.feature.prayer
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -20,14 +21,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 
@@ -154,6 +158,66 @@ internal fun Stepper(value: String, lower: StepperButton, higher: StepperButton,
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
         StepButton(higher, R.drawable.prayer_ic_add)
+    }
+}
+
+@Composable
+internal fun StepperItem(
+    title: String,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    stepper: @Composable () -> Unit,
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val needed = subcompose(StepperSlot.Measure) {
+            StepperListItem(title, detail, index, count, below = false, stepper, Modifier.clearAndSetSemantics {})
+        }.single().maxIntrinsicWidth(Constraints.Infinity)
+        val below = needed > constraints.maxWidth
+        val item = subcompose(if (below) StepperSlot.Below else StepperSlot.Beside) {
+            StepperListItem(title, detail, index, count, below, stepper)
+        }.single().measure(constraints)
+        layout(item.width, item.height) { item.placeRelative(0, 0) }
+    }
+}
+
+private enum class StepperSlot { Measure, Beside, Below }
+
+@Composable
+private fun StepperListItem(
+    title: String,
+    detail: String?,
+    index: Int,
+    count: Int,
+    below: Boolean,
+    stepper: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val supporting: (@Composable () -> Unit)? = when {
+        below -> {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.prayer_gap))) {
+                    detail?.let { Text(it) }
+                    stepper()
+                }
+            }
+        }
+
+        detail != null -> {
+            { Text(detail) }
+        }
+
+        else -> null
+    }
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = itemColors(),
+        supportingContent = supporting,
+        trailingContent = stepper.takeUnless { below },
+        modifier = modifier,
+    ) {
+        Text(title)
     }
 }
 
