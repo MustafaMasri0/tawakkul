@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -128,8 +129,13 @@ class ListeningJourneyTest {
     fun repro52AVerseLastsAsLongAsItsRecording() {
         play()
         listen(seconds = 10)
-        val shown = compose.onAllNodes(openPlayer).fetchSemanticsNodes().map { it.config.toString() }
-        assertTrue("after 10 s of a 180 s verse: $shown", isShown(hasContentDescription("Al-Fatihah 1. Open the player")))
+        val p = checkNotNull(service.get().onGetSession(notification())).player
+        val shown = compose.onAllNodes(openPlayer).fetchSemanticsNodes().map {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)
+        }
+        val state = "state=${p.playbackState} idx=${p.currentMediaItemIndex} pos=${p.currentPosition} " +
+            "uptime=${android.os.SystemClock.uptimeMillis()}"
+        assertTrue("after 10 s of a 180 s verse: $shown $state", isShown(hasContentDescription("Al-Fatihah 1. Open the player")))
     }
 
     private fun changeViewTo(view: String) {
