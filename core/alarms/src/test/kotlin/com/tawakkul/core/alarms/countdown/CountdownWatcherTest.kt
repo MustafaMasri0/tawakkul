@@ -2,6 +2,7 @@ package com.tawakkul.core.alarms.countdown
 
 import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.data.PrayerTimes
+import com.tawakkul.core.data.PrayerTimesRepository
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.prayertimes.Calculation
@@ -18,8 +19,10 @@ import com.tawakkul.core.testing.SettableClock
 import com.tawakkul.core.testing.alertHealth
 import java.time.Duration
 import java.time.LocalDateTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -84,6 +87,25 @@ class CountdownWatcherTest {
         settings.update { it.copy(countdown = Countdown(isOn = true)) }
         watcher.onMinute()
         places.place.value = null
+        assertNull(display.shown)
+    }
+
+    @Test
+    fun turningItOffWhileTheTimesLoadLeavesNothingBehind() = runTest(UnconfinedTestDispatcher()) {
+        val loading = CompletableDeferred<Unit>()
+        val slow = object : PrayerTimesRepository {
+            override val prayerTimes = flow {
+                loading.await()
+                emit(times("16:00"))
+            }
+        }
+        val watcher = CountdownWatcher(settings, places, health, slow, sink, display, clock)
+        backgroundScope.launch { watcher.isWatching.collect {} }
+        backgroundScope.launch { watcher.onMinute() }
+
+        settings.update { it.copy(countdown = Countdown(isOn = false)) }
+        loading.complete(Unit)
+
         assertNull(display.shown)
     }
 
