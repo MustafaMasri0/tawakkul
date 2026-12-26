@@ -68,9 +68,9 @@ class PrayerSilence @Inject constructor(
 
             !maySilence(timetable, now) -> copy(lastStart = start.at, lastPrayer = start.prayer)
 
-            else -> copy(lastStart = start.at, lastPrayer = start.prayer, until = start.at + length).also {
-                save(it)
-                silencer.silence()
+            else -> {
+                val silent = copy(lastStart = start.at, lastPrayer = start.prayer, until = start.at + length)
+                if (save(silent)) silent.also { silencer.silence() } else this
             }
         }
     }

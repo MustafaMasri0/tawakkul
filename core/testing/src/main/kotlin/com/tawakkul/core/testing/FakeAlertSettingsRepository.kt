@@ -7,6 +7,10 @@ import kotlinx.coroutines.flow.update
 
 class FakeAlertSettingsRepository(settings: AlertSettings = AlertSettings()) : AlertSettingsRepository {
     override val settings = MutableStateFlow(settings)
+    var refusesSaves = false
 
-    override suspend fun update(change: (AlertSettings) -> AlertSettings) = settings.update(change)
+    override suspend fun update(change: (AlertSettings) -> AlertSettings): Boolean {
+        if (!refusesSaves) settings.update(change)
+        return !refusesSaves
+    }
 }
