@@ -59,7 +59,7 @@ class PrayerSilence @Inject constructor(
 
     private fun SilentMode.restoredFrom(silent: SilentMode): SilentMode {
         val endsNow = silent.until != null && until == null
-        return if (endsNow && !silencer.restore()) silent else this
+        return if (endsNow && !silencer.restore() && !silencer.isAllowed) silent else this
     }
 
     private suspend fun SilentMode.startedBy(now: Instant, timetable: Timetable, settings: AlertSettings): SilentMode {
