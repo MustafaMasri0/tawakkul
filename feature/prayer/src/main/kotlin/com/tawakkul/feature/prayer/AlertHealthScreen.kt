@@ -1,5 +1,6 @@
 package com.tawakkul.feature.prayer
 
+import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -24,7 +26,10 @@ import androidx.compose.ui.semantics.semantics
 import com.tawakkul.core.alarms.health.HealthReport
 import com.tawakkul.core.alarms.health.PhoneMaker
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.clockTime
+import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.AlertProblem
+import java.time.ZoneId
 
 @Composable
 internal fun AlertHealthScreen(report: HealthReport?, actions: AlertHealthActions, modifier: Modifier = Modifier) {
@@ -37,7 +42,8 @@ internal fun AlertHealthScreen(report: HealthReport?, actions: AlertHealthAction
         }
         val checks = report.checks()
         itemsIndexed(checks) { index, check ->
-            CheckItem(check, isFine = check.problem !in report.problems, index, checks.size, actions.onFix)
+            val isFine = check.problem !in report.problems
+            CheckItem(check, report.detail(check, isFine), isFine, index, checks.size, actions.onFix)
         }
         val notes = report.notes()
         if (notes.isNotEmpty()) item { SectionHeader(R.string.prayer_health_notes) }
@@ -54,7 +60,14 @@ internal fun AlertHealthScreen(report: HealthReport?, actions: AlertHealthAction
 }
 
 @Composable
-private fun CheckItem(check: Check, isFine: Boolean, index: Int, count: Int, onFix: (AlertProblem) -> Unit) {
+private fun CheckItem(
+    check: Check,
+    detail: String,
+    isFine: Boolean,
+    index: Int,
+    count: Int,
+    onFix: (AlertProblem) -> Unit,
+) {
     val title = stringResource(check.text.title)
     val buttonBelow = !isFine && LocalDensity.current.fontScale > LARGE_TEXT
     SegmentedListItem(
@@ -64,7 +77,7 @@ private fun CheckItem(check: Check, isFine: Boolean, index: Int, count: Int, onF
         leadingContent = { Icon(painterResource(check.icon), contentDescription = null) },
         supportingContent = {
             Column {
-                Text(stringResource(if (isFine) check.text.detail else check.whenWrong))
+                Text(detail)
                 if (buttonBelow) FixButton(title, check.fix) { onFix(check.problem) }
             }
         },
@@ -124,6 +137,24 @@ private fun NoteItem(note: Note, index: Int, count: Int) {
     }
 }
 
+@Composable
+private fun HealthReport.detail(check: Check, isFine: Boolean): String {
+    val lost = missed.takeIf { check.problem == AlertProblem.Missed }
+    return when {
+        lost != null -> {
+            val time = clockTime(lost.at.atZone(ZoneId.systemDefault()).toLocalTime())
+            stringResource(check.whenWrong, prayerName(lost.prayer), time)
+        }
+
+        check.problem == AlertProblem.NoneOn && isFine -> {
+            val names = on.sorted().map { prayerName(it) }
+            ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
+        }
+
+        else -> stringResource(if (isFine) check.text.detail else check.whenWrong)
+    }
+}
+
 private const val LARGE_TEXT = 1.3f
 
 private class Line(@StringRes val title: Int, @StringRes val detail: Int)
@@ -147,6 +178,24 @@ private fun notifications(problem: AlertProblem, @StringRes whenWrong: Int) = Ch
 )
 
 private fun HealthReport.checks() = listOfNotNull(
+    Check(
+        problem = AlertProblem.Missed,
+        icon = R.drawable.prayer_ic_notifications,
+        text = Line(R.string.prayer_health_missed, R.string.prayer_health_missed_detail),
+        fix = R.string.prayer_health_open_settings,
+    ).takeIf { missed != null },
+    Check(
+        problem = AlertProblem.NoneOn,
+        icon = R.drawable.prayer_ic_mosque,
+        text = Line(R.string.prayer_health_prayers, R.string.prayer_health_prayers_off),
+        fix = R.string.prayer_health_choose,
+    ),
+    Check(
+        problem = AlertProblem.City,
+        icon = DesignR.drawable.designsystem_ic_location_on,
+        text = Line(R.string.prayer_health_city, R.string.prayer_health_city_missing),
+        fix = R.string.prayer_health_choose,
+    ).takeIf { AlertProblem.City in problems },
     if (AlertProblem.SomeNotifications in problems) {
         notifications(AlertProblem.SomeNotifications, R.string.prayer_health_some_notifications_off)
     } else {

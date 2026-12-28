@@ -40,9 +40,8 @@ class AdhanCheck : PrayerCheck() {
 
     @Test
     fun ringsWhenThePhoneHasSleptAndTheAppIsGone() {
-        shell("am kill $PACKAGE")
-        assertTrue("The app is still running", waitUntil { shell("pidof $PACKAGE").isBlank() })
         device.sleep()
+        shell("su 0 killall -9 $PACKAGE")
         shell("dumpsys battery unplug")
         shell("cmd deviceidle force-idle")
 

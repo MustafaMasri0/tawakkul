@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.tawakkul.core.datastore.ForgetHiddenProblems
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,6 +31,10 @@ annotation class AlertStore
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class HiddenProblemsStore
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AlertArrivalsStore
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -63,6 +68,7 @@ internal object DataStoreModule {
     fun alertDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            migrations = listOf(ForgetHiddenProblems),
         ) { context.preferencesDataStoreFile("prayer_alerts") }
 
     @Provides
@@ -72,4 +78,12 @@ internal object DataStoreModule {
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("hidden_problems") }
+
+    @Provides
+    @Singleton
+    @AlertArrivalsStore
+    fun alertArrivalsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        ) { context.preferencesDataStoreFile("alert_arrivals") }
 }

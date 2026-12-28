@@ -6,23 +6,20 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.tawakkul.core.datastore.di.PlaceStore
 import com.tawakkul.core.prayertimes.City
 import com.tawakkul.core.prayertimes.Coordinates
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.prayertimes.zoneOrPhones
-import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+@Singleton
 class PlaceDataSource @Inject constructor(@param:PlaceStore private val dataStore: DataStore<Preferences>) {
-    val place: Flow<Place?> = dataStore.data
-        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-        .map { it.toPlace() }
+    val place: Flow<Place?> = SteadyPreferences(dataStore, "place").data.map { it.toPlace() }
 
     suspend fun save(place: Place) {
         dataStore.edit { it.write(place) }

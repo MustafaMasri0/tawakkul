@@ -39,7 +39,17 @@ data class SilentMode(
 
 data class Countdown(val isOn: Boolean = false, val hiddenUntil: Instant? = null)
 
-enum class AlertProblem { Notifications, SomeNotifications, Battery, ExactAlarms, Clock, AlarmVolume }
+enum class AlertProblem {
+    NoneOn,
+    City,
+    Notifications,
+    SomeNotifications,
+    Battery,
+    ExactAlarms,
+    Clock,
+    AlarmVolume,
+    Missed,
+}
 
 data class AlertSettings(
     val adhanAnswered: Boolean = false,

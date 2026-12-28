@@ -5,4 +5,5 @@
     <include domain="file" path="datastore/" />
     <exclude domain="file" path="datastore/prayer_place.preferences_pb" />
     <exclude domain="file" path="datastore/hidden_problems.preferences_pb" />
+    <exclude domain="file" path="datastore/alert_arrivals.preferences_pb" />
 </full-backup-content>

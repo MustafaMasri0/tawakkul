@@ -1,15 +1,18 @@
 package com.tawakkul.core.alarms.health
 
 import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.alarms.PhoneStart
 import com.tawakkul.core.alarms.PhoneZone
 import com.tawakkul.core.alarms.Ringer
 import com.tawakkul.core.alarms.adhan.AdhanDownloads
 import com.tawakkul.core.alarms.adhan.AdhanRecording
 import com.tawakkul.core.alarms.sharesTheClockWith
+import com.tawakkul.core.data.AlertArrivalsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
+import com.tawakkul.core.model.ExpectedAlert
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.prayertimes.City
 import java.time.Clock
@@ -22,15 +25,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 
 data class HealthReport(
-    val isOn: Boolean = false,
+    val on: Set<Prayer> = emptySet(),
     val isAudible: Boolean = false,
     val city: City? = null,
     val problems: List<AlertProblem> = emptyList(),
     val waitsForTheVoice: Boolean = false,
     val voiceFailed: Boolean = false,
     val isQuietNow: Boolean = false,
+    val missed: ExpectedAlert? = null,
     val phone: PhoneState = PhoneState(),
-)
+) {
+    val isOn: Boolean get() = on.isNotEmpty()
+}
 
 private data class Voices(val saved: Set<AdhanRecording>, val failed: Set<AdhanRecording>)
 
@@ -41,9 +47,11 @@ class AlertHealth @Inject constructor(
     places: PlaceRepository,
     sink: AlarmSink,
     downloads: AdhanDownloads,
+    arrivals: AlertArrivalsRepository,
     private val checks: PhoneChecks,
     private val ringer: Ringer,
     private val phoneZone: PhoneZone,
+    private val phoneStart: PhoneStart,
     private val clock: Clock,
 ) {
     private val looks = MutableStateFlow(0)
@@ -53,26 +61,32 @@ class AlertHealth @Inject constructor(
         places.place,
         sink.exactAllowed,
         combine(downloads.saved, downloads.failed, ::Voices),
-        looks,
-    ) { settings, place, exactAllowed, voices, _ ->
+        combine(arrivals.arrivals, looks) { arrivals, _ -> arrivals },
+    ) { settings, place, exactAllowed, voices, arrivals ->
         val phone = checks.check(settings)
         val sharesTheClock = place == null || phoneZone.sharesTheClockWith(place, clock.instant())
         val missing = settings.audible().map { AdhanRecording.of(settings.muezzin(it), it) } - voices.saved
+        val missed = arrivals.settledAt(clock.instant(), phoneStart.at()).missed
+            .takeIf { settings.isOn && exactAllowed }
         HealthReport(
-            isOn = settings.isOn,
+            on = Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn },
             isAudible = settings.isAudible,
             city = place?.city,
             problems = listOfNotNull(
+                AlertProblem.NoneOn.takeUnless { settings.isOn },
+                AlertProblem.City.takeIf { settings.isOn && place == null },
                 AlertProblem.Notifications.takeUnless { phone.showsNotifications },
                 AlertProblem.SomeNotifications.takeIf { phone.showsNotifications && phone.hidesSomeNotifications },
                 AlertProblem.Battery.takeIf { phone.restrictsBattery },
                 AlertProblem.ExactAlarms.takeUnless { exactAllowed },
                 AlertProblem.Clock.takeUnless { sharesTheClock },
                 AlertProblem.AlarmVolume.takeIf { settings.isAudible && phone.alarmVolumeIsOff },
+                AlertProblem.Missed.takeIf { missed != null },
             ),
             waitsForTheVoice = missing.isNotEmpty(),
             voiceFailed = missing.any { it in voices.failed },
             isQuietNow = ringer.isQuiet && settings.audible().any { !settings.alerts(it).playsOnSilent },
+            missed = missed,
             phone = phone,
         )
     }.distinctUntilChanged()

@@ -17,6 +17,7 @@ import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.AlertProblem
+import com.tawakkul.core.model.ExpectedAlert
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.navigation.CalculationChoice
 import com.tawakkul.core.prayertimes.Calculation
@@ -24,6 +25,7 @@ import com.tawakkul.core.prayertimes.City
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.prayertimes.PrayerSettings
 import com.tawakkul.core.testing.Cities
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Before
@@ -85,7 +87,10 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
 
     @Test
     fun healthyAlerts() = capture("health_fine") {
-        AlertHealthScreen(HealthReport(isOn = true, isAudible = true, city = Cities.Riyadh), AlertHealthActions())
+        AlertHealthScreen(
+            HealthReport(on = Prayer.entries.toSet(), isAudible = true, city = Cities.Riyadh),
+            AlertHealthActions(),
+        )
     }
 
     @Test
@@ -161,10 +166,11 @@ class PrayerSettingsScreenshotTest(private val language: String, private val mod
 
     companion object {
         private val blocked = HealthReport(
-            isOn = true,
+            on = Prayer.entries.toSet(),
             isAudible = true,
             city = Cities.Riyadh,
             problems = AlertProblem.entries - AlertProblem.SomeNotifications,
+            missed = ExpectedAlert("Adhan", Prayer.Asr, Instant.EPOCH),
             waitsForTheVoice = true,
             isQuietNow = true,
             phone = PhoneState(maker = PhoneMaker.Samsung, pausesUnusedApps = true),

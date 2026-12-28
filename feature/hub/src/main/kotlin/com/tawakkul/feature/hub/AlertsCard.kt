@@ -37,7 +37,7 @@ internal fun AlertsCard(alerts: AlertsState, actions: HubActions, modifier: Modi
 @Composable
 private fun ProblemCard(problem: AlertProblem, actions: HubActions, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val text = problem.text
+    val text = problem.text ?: return
     QuestionCard(
         title = stringResource(text.title),
         body = stringResource(text.body),
@@ -65,7 +65,7 @@ private class ProblemText(
     @StringRes val fix: Int = R.string.hub_open_settings,
 )
 
-private val AlertProblem.text: ProblemText
+private val AlertProblem.text: ProblemText?
     get() = when (this) {
         AlertProblem.Notifications ->
             ProblemText(R.string.hub_notifications_off, R.string.hub_notifications_off_body)
@@ -80,4 +80,8 @@ private val AlertProblem.text: ProblemText
         AlertProblem.Clock -> ProblemText(R.string.hub_clock, R.string.hub_clock_body, R.string.hub_choose_city)
 
         AlertProblem.AlarmVolume -> ProblemText(R.string.hub_volume_off, R.string.hub_volume_off_body)
+
+        AlertProblem.Missed -> ProblemText(R.string.hub_missed, R.string.hub_missed_body, R.string.hub_see_why)
+
+        AlertProblem.NoneOn, AlertProblem.City -> null
     }

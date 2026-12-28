@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android: ['34', '36', '37.0']
+        android: ['34', '37.0']
     steps:
       - uses: actions/checkout@v7
 

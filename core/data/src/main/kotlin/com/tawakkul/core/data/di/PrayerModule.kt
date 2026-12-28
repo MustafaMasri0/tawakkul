@@ -1,5 +1,6 @@
 package com.tawakkul.core.data.di
 
+import com.tawakkul.core.data.AlertArrivalsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.CityRepository
 import com.tawakkul.core.data.Compass
@@ -9,6 +10,7 @@ import com.tawakkul.core.data.IqamaSource
 import com.tawakkul.core.data.LiveStateSource
 import com.tawakkul.core.data.Locator
 import com.tawakkul.core.data.NetworkLocator
+import com.tawakkul.core.data.OfflineAlertArrivalsRepository
 import com.tawakkul.core.data.OfflineAlertSettingsRepository
 import com.tawakkul.core.data.OfflineCityRepository
 import com.tawakkul.core.data.OfflineHiddenProblemsRepository
@@ -30,6 +32,7 @@ import dagger.multibindings.IntoSet
 
 @Module
 @InstallIn(SingletonComponent::class)
+@Suppress("TooManyFunctions")
 internal interface PrayerModule {
     @Binds
     fun cityRepository(repository: OfflineCityRepository): CityRepository
@@ -60,6 +63,9 @@ internal interface PrayerModule {
 
     @Binds
     fun hiddenProblemsRepository(repository: OfflineHiddenProblemsRepository): HiddenProblemsRepository
+
+    @Binds
+    fun alertArrivalsRepository(repository: OfflineAlertArrivalsRepository): AlertArrivalsRepository
 
     @Binds
     @IntoSet

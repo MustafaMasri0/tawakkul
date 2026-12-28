@@ -75,8 +75,9 @@ class SettingsViewModel @Inject constructor(
         showsCountdown = settings.countdown.isOn,
         health = when {
             !report.isOn -> AlertsHealth.NothingOn
-            report.problems.isEmpty() -> AlertsHealth.Fine
-            else -> AlertsHealth.Blocked
+            report.problems.isNotEmpty() -> AlertsHealth.Blocked
+            report.isQuietNow -> AlertsHealth.Quiet
+            else -> AlertsHealth.Fine
         },
     )
 
@@ -122,6 +123,6 @@ data class AlertSummary(
     val health: AlertsHealth = AlertsHealth.NothingOn,
 )
 
-enum class AlertsHealth { NothingOn, Fine, Blocked }
+enum class AlertsHealth { NothingOn, Fine, Quiet, Blocked }
 
 enum class IqamaOrigin { Mosque, Country, None }

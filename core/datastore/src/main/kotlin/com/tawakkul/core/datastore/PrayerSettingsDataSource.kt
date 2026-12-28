@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.tawakkul.core.datastore.di.PrayerSettingsStore
@@ -13,19 +12,17 @@ import com.tawakkul.core.prayertimes.AsrRule
 import com.tawakkul.core.prayertimes.CalculationMethod
 import com.tawakkul.core.prayertimes.FarNorthRule
 import com.tawakkul.core.prayertimes.PrayerSettings
-import java.io.IOException
 import java.time.LocalTime
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+@Singleton
 class PrayerSettingsDataSource @Inject constructor(
     @param:PrayerSettingsStore private val dataStore: DataStore<Preferences>,
 ) {
-    val settings: Flow<PrayerSettings> = dataStore.data
-        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-        .map { it.toSettings() }
+    val settings: Flow<PrayerSettings> = SteadyPreferences(dataStore, "prayer settings").data.map { it.toSettings() }
 
     suspend fun update(change: (PrayerSettings) -> PrayerSettings) {
         dataStore.edit { it.write(change(it.toSettings())) }

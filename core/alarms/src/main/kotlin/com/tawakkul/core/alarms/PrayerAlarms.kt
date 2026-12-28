@@ -3,6 +3,7 @@ package com.tawakkul.core.alarms
 import com.tawakkul.core.alarms.adhan.AdhanDownloads
 import com.tawakkul.core.alarms.adhan.AdhanRecording
 import com.tawakkul.core.alarms.di.AlarmScope
+import com.tawakkul.core.data.AlertArrivalsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.TimetableRepository
@@ -16,11 +17,17 @@ import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+fun interface PhoneStart {
+    fun at(): Instant
+}
 
 fun interface PhoneZone {
     fun current(): ZoneId
@@ -39,7 +46,9 @@ class PrayerAlarms @Inject constructor(
     private val ringer: Ringer,
     private val announcer: Announcer,
     private val downloads: AdhanDownloads,
+    private val arrivals: AlertArrivalsRepository,
     private val phoneZone: PhoneZone,
+    private val phoneStart: PhoneStart,
     private val clock: Clock,
     @AlarmScope private val scope: CoroutineScope,
 ) {
@@ -58,10 +67,15 @@ class PrayerAlarms @Inject constructor(
     suspend fun schedule() = schedule(plans.first())
 
     suspend fun onAlarm(alarm: PrayerAlarm) {
-        val plan = plans.first()
+        val plan = withTimeoutOrNull(LongestRead) { plans.first() }
         val late = Duration.between(alarm.at, clock.instant())
-        if (late <= LatestNotification) announce(alarm, plan, late)
-        schedule(plan)
+        if (plan == null) {
+            if (late <= LatestNotification) announcer.notify(alarm, withSound = ringer.state == RingerState.Normal)
+        } else if (late <= LatestNotification) {
+            announce(alarm, plan, late)
+        }
+        arrivals.update { if (late <= LatestNotification) it.arrived(alarm.expected) else it.lost(alarm.expected) }
+        if (plan != null) schedule(plan)
     }
 
     suspend fun onTimeZoneChanged() {
@@ -72,7 +86,7 @@ class PrayerAlarms @Inject constructor(
         schedule(plan)
     }
 
-    private fun schedule(plan: Plan) {
+    private suspend fun schedule(plan: Plan) {
         val (timetable, place, settings) = plan
         val now = clock.instant()
         val alarms = if (timetable == null || place == null) {
@@ -81,6 +95,7 @@ class PrayerAlarms @Inject constructor(
             planAlarms(settings, timetable, place.zone, now)
         }
         sink.replaceAll(alarms.next, stillDue = alarms.due)
+        arrivals.update { it.settledAt(now, phoneStart.at()).expecting(alarms.next.map(PrayerAlarm::expected), now) }
         if (place == null || phoneZone.sharesTheClockWith(place, now)) announcer.forgetUpdateQuestion()
     }
 
@@ -115,5 +130,6 @@ class PrayerAlarms @Inject constructor(
 
     private companion object {
         val LatestAdhan: Duration = Duration.ofMinutes(5)
+        val LongestRead = 5.seconds
     }
 }
