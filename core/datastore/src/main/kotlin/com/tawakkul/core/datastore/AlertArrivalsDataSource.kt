@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.tawakkul.core.datastore.di.AlertArrivalsStore
 import com.tawakkul.core.model.AlertArrivals
@@ -27,15 +26,17 @@ class AlertArrivalsDataSource @Inject constructor(
         dataStore.edit { preferences ->
             val changed = change(preferences.toArrivals())
             preferences[EXPECTED] = changed.expected.mapTo(mutableSetOf()) { it.toText() }
-            val missed = changed.missed
-            if (missed == null) preferences.remove(MISSED) else preferences[MISSED] = missed.toText()
+            preferences[MISSED] = changed.missed.mapTo(mutableSetOf()) { it.toText() }
         }
     }
 
     private fun Preferences.toArrivals() = AlertArrivals(
-        expected = this[EXPECTED].orEmpty().mapNotNullTo(mutableSetOf()) { it.toAlert() },
-        missed = this[MISSED]?.toAlert(),
+        expected = alerts(EXPECTED),
+        missed = alerts(MISSED),
     )
+
+    private fun Preferences.alerts(key: Preferences.Key<Set<String>>) =
+        this[key].orEmpty().mapNotNullTo(mutableSetOf()) { it.toAlert() }
 
     private fun ExpectedAlert.toText() = listOf(kind, prayer.name, at.toEpochMilli()).joinToString(SEPARATOR)
 
@@ -49,6 +50,6 @@ class AlertArrivalsDataSource @Inject constructor(
     private companion object {
         const val SEPARATOR = "|"
         val EXPECTED = stringSetPreferencesKey("expected")
-        val MISSED = stringPreferencesKey("missed")
+        val MISSED = stringSetPreferencesKey("missed")
     }
 }

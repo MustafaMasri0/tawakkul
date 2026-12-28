@@ -32,10 +32,10 @@ class AlertArrivalsDataSourceTest {
         val asr = ExpectedAlert("Reminder", Prayer.Asr, Instant.ofEpochSecond(200))
         assertEquals(AlertArrivals(), dataSource.arrivals.first())
 
-        dataSource.update { AlertArrivals(expected = setOf(fajr, asr), missed = fajr) }
-        assertEquals(AlertArrivals(expected = setOf(fajr, asr), missed = fajr), dataSource.arrivals.first())
+        dataSource.update { AlertArrivals(expected = setOf(fajr, asr), missed = setOf(fajr)) }
+        assertEquals(AlertArrivals(expected = setOf(fajr, asr), missed = setOf(fajr)), dataSource.arrivals.first())
 
         dataSource.update { it.arrived(asr) }
-        assertEquals(AlertArrivals(expected = setOf(fajr)), dataSource.arrivals.first())
+        assertEquals(AlertArrivals(expected = setOf(fajr), missed = setOf(fajr)), dataSource.arrivals.first())
     }
 }

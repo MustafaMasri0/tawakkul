@@ -66,7 +66,7 @@ class AlertHealth @Inject constructor(
         val phone = checks.check(settings)
         val sharesTheClock = place == null || phoneZone.sharesTheClockWith(place, clock.instant())
         val missing = settings.audible().map { AdhanRecording.of(settings.muezzin(it), it) } - voices.saved
-        val missed = arrivals.settledAt(clock.instant(), phoneStart.at()).missed
+        val missed = arrivals.settledAt(clock.instant(), phoneStart.at()).lastMissed
             .takeIf { settings.isOn && exactAllowed }
         HealthReport(
             on = Prayer.entries.filterTo(mutableSetOf()) { settings.alerts(it).isOn },

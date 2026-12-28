@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.tawakkul.core.datastore.di.AlertStore
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
@@ -58,6 +59,7 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
     )
 
     private fun MutablePreferences.write(settings: AlertSettings) {
+        remove(OLD_HIDDEN_PROBLEMS)
         this[ADHAN_ANSWERED] = settings.adhanAnswered
         this[MUEZZIN] = settings.muezzin.name
         this[FAJR_MUEZZIN] = settings.fajrMuezzin.name
@@ -87,6 +89,7 @@ class AlertSettingsDataSource @Inject constructor(@param:AlertStore private val 
     private val Prayer.iqamaReminder get() = booleanPreferencesKey("${name}_iqama_reminder")
 
     private companion object {
+        val OLD_HIDDEN_PROBLEMS = stringSetPreferencesKey("hidden_problems")
         val ADHAN_ANSWERED = booleanPreferencesKey("adhan_answered")
         val MUEZZIN = stringPreferencesKey("muezzin")
         val FAJR_MUEZZIN = stringPreferencesKey("fajr_muezzin")

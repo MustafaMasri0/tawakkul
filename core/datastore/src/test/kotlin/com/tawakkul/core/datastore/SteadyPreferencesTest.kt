@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,18 +115,16 @@ class SteadyPreferencesTest {
     }
 
     @Test
-    fun theOldListOfHiddenProblemsIsForgotten() = runTest {
-        val file = folder.newFile("alerts.preferences_pb").also { it.delete() }
+    fun theOldListOfHiddenProblemsGoesWithTheNextSave() = runTest {
         val hidden = stringSetPreferencesKey("hidden_problems")
-        val store = PreferenceDataStoreFactory.create(
-            migrations = listOf(ForgetHiddenProblems),
-            scope = backgroundScope,
-        ) { file }
-        store.edit { it[Number] = 1 }
-        val old = preferencesOf(hidden to setOf("Battery"), Number to 1)
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            folder.newFile("alerts.preferences_pb").also { it.delete() }
+        }
+        store.edit { it[hidden] = setOf("Battery") }
 
-        assertTrue(ForgetHiddenProblems.shouldMigrate(old))
-        assertEquals(store.data.first(), ForgetHiddenProblems.migrate(old))
+        AlertSettingsDataSource(store).update { it.copy(adhanAnswered = true) }
+
+        assertFalse(hidden in store.data.first())
     }
 
     private fun TestScope.read(steady: SteadyPreferences, forMillis: Long = 1_000): List<Int?> {

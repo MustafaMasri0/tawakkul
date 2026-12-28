@@ -217,16 +217,37 @@ class PrayerAlarmsTest {
     }
 
     @Test
-    fun anAlertThePhoneNeverDeliveredIsRememberedUntilOneArrives() = test { alarms ->
-        val maghrib = maghrib()
-        clock.now = maghrib.at + Duration.ofMinutes(2)
+    fun aMissedAlertIsReportedUntilThatPrayersAlertArrives() = test { alarms ->
+        val fajr = next(Prayer.Fajr)
+        clock.now = fajr.at + Duration.ofMinutes(2)
         alarms.schedule()
-        clock.now = maghrib.at + Duration.ofHours(1)
+        clock.now = fajr.at + Duration.ofHours(1)
         alarms.schedule()
-        assertEquals(maghrib.expected, arrivals.arrivals.value.missed)
+        assertEquals(fajr.expected, arrivals.arrivals.value.lastMissed)
 
-        ring(alarms, sink.alarms.first { it.prayer == Prayer.Isha })
-        assertNull(arrivals.arrivals.value.missed)
+        ring(alarms, next(Prayer.Dhuhr))
+        assertEquals(fajr.expected, arrivals.arrivals.value.lastMissed)
+
+        ring(alarms, next(Prayer.Fajr))
+        assertNull(arrivals.arrivals.value.missed.find { it.prayer == Prayer.Fajr })
+    }
+
+    @Test
+    fun aMissedAlertStaysReportedWhenTheAppWasNeverOpenedInBetween() = test { alarms ->
+        val maghrib = maghrib()
+
+        ring(alarms, next(Prayer.Isha))
+
+        assertEquals(maghrib.expected, arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
+    fun turningAMissedAlertOffEndsItsReport() = test { alarms ->
+        clock.now = maghrib().at + Duration.ofHours(1)
+        alarms.schedule()
+        settings.update { it.copy(prayers = it.prayers + (Prayer.Maghrib to PrayerAlerts())) }
+
+        assertNull(arrivals.arrivals.value.lastMissed)
     }
 
     @Test
@@ -235,7 +256,7 @@ class PrayerAlarmsTest {
         clock.now += Duration.ofMinutes(30)
         alarms.schedule()
 
-        assertNull(arrivals.arrivals.value.missed)
+        assertNull(arrivals.arrivals.value.lastMissed)
     }
 
     @Test
@@ -245,7 +266,7 @@ class PrayerAlarmsTest {
         clock.now = maghrib.at + Duration.ofHours(1)
         alarms.schedule()
 
-        assertNull(arrivals.arrivals.value.missed)
+        assertNull(arrivals.arrivals.value.lastMissed)
     }
 
     @Test
@@ -255,7 +276,7 @@ class PrayerAlarmsTest {
         clock.now = maghrib.at + Duration.ofHours(1)
         alarms.schedule()
 
-        assertNull(arrivals.arrivals.value.missed)
+        assertNull(arrivals.arrivals.value.lastMissed)
     }
 
     @Test
@@ -353,6 +374,8 @@ class PrayerAlarmsTest {
         sink.deliver(alarm)
         alarms.onAlarm(alarm)
     }
+
+    private fun next(prayer: Prayer) = sink.alarms.filter { it.prayer == prayer && it.at > clock.now }.minBy { it.at }
 
     private fun maghrib() = sink.alarms.first { it.prayer == Prayer.Maghrib && it.kind == AlarmKind.Adhan }
 
