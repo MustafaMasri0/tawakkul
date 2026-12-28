@@ -55,16 +55,18 @@ abstract class AppCheck {
             "Not on screen: $target. ${crashes()} ${failedDownloads()} Shown instead: ${shown()}"
         }
 
-    protected fun tapOnceItSettles(target: BySelector) {
-        val tapped = waitUntil {
+    protected fun tapOnceItSettles(target: BySelector) = onceItSettles(target) { it.click() }
+
+    protected fun onceItSettles(target: BySelector, act: (UiObject2) -> Unit) {
+        val acted = waitUntil {
             try {
-                find(target).click()
+                act(find(target))
                 true
             } catch (_: StaleObjectException) {
                 false
             }
         }
-        check(tapped) { "It kept moving: $target" }
+        check(acted) { "It kept moving: $target" }
     }
 
     protected fun waitUntil(condition: () -> Boolean) = device.wait({ condition() }, TIMEOUT_MILLIS) == true
