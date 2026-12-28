@@ -2,6 +2,7 @@ package com.tawakkul.checks
 
 import android.os.SystemClock
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -25,6 +26,7 @@ abstract class PrayerCheck : AppCheck() {
         openTheApp()
         chooseRiyadh()
         find(By.text("Yes")).click()
+        check(device.wait(Until.gone(By.text("Yes")), TIMEOUT_MILLIS) == true) { "The adhan question stayed" }
         prepare()
         device.pressHome()
     }
@@ -35,6 +37,8 @@ abstract class PrayerCheck : AppCheck() {
         setTheClock(Instant.ofEpochMilli(startedAt + SystemClock.elapsedRealtime() - startedUpFor))
         shell("cmd connectivity airplane-mode disable")
         shell("cmd notification set_dnd off")
+        shell("cmd deviceidle unforce")
+        shell("dumpsys battery reset")
         shell("settings put global auto_time 1")
         shell("settings put global auto_time_zone 1")
         device.wakeUp()
