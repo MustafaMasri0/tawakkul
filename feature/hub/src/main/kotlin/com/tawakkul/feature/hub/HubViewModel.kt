@@ -92,7 +92,8 @@ class HubViewModel @Inject constructor(
         on = Prayer.entries.filterTo(mutableSetOf()) {
             settings.alerts(it).isOn && it !in report.phone.hiddenPrayers
         },
-        problem = report.problems.firstOrNull { it !in hidden }.takeIf { settings.isOn },
+        problem = report.problems.firstOrNull { it !in hidden && it != AlertProblem.City }
+            .takeIf { settings.isOn },
     )
 
     private suspend fun readingPlace(verse: VerseKey): ReadingPlace? {

@@ -29,6 +29,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.label.name == 'feature-check'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        android: ['34', '37.0']
     steps:
       - uses: actions/checkout@v7
 
@@ -58,7 +62,7 @@ jobs:
       - name: Listen in the real app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.android }}
           arch: x86_64
           target: default
           profile: pixel_6
@@ -74,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: feature-check
+          name: feature-check-${{ matrix.android }}
           path: benchmarks/build/outputs/
           retention-days: 7
           if-no-files-found: ignore

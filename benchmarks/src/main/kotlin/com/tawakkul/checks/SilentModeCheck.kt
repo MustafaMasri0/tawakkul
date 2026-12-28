@@ -19,7 +19,7 @@ class SilentModeCheck : PrayerCheck() {
         start = timeOfTheNextPrayer("iqama") ?: (checkNotNull(timeOfTheNextPrayer("adhan")) + AfterTheAdhan)
         find(By.desc("Settings")).click()
         find(By.text("Reading"))
-        find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.text(TITLE)))
+        onceItSettles(By.scrollable(true)) { it.scrollUntil(Direction.DOWN, Until.findObject(By.text(TITLE))) }
         tapOnceItSettles(By.text(TITLE))
         tapOnceItSettles(By.textContains("Quiet during the prayer"))
         find(By.text("Silent for"))

@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.Configuration
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.ticks.MinuteWatcher
@@ -12,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -42,9 +44,17 @@ class PrayerWidgets @Inject constructor(
         draw()
     }
 
-    private suspend fun draw() = drawing.withLock {
+    private suspend fun draw(): Unit = drawing.withLock {
+        val failure = runCatching { drawPlaced() }.exceptionOrNull()
+        if (failure != null) {
+            if (failure !is Exception || failure is CancellationException) throw failure
+            Log.w("PrayerWidgets", "The widgets could not be drawn", failure)
+        }
+    }
+
+    private suspend fun drawPlaced() {
         val placed = placed()
-        if (placed.isEmpty()) return@withLock
+        if (placed.isEmpty()) return
         val localized = ContextCompat.getContextForLanguage(context).facingItsLanguage()
         val state = widgetState(timetables.timetable.first(), clock.instant(), canCountDown(), localized)
         val views = WidgetViews(localized)

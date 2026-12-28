@@ -21,7 +21,10 @@ import com.tawakkul.core.prayertimes.Timetable
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.SettableClock
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -69,6 +72,23 @@ class PrayerWidgetsTest {
         shadowOf(manager).bindAppWidgetId(id, ComponentName(app, "another.app.Widget"))
         widgets.onPlacedChanged()
         assertFalse(widgets.isWatching.first())
+    }
+
+    @Test
+    fun aFailedDrawIsTriedAgainAtTheNextMinute() = runTest {
+        var failures = 1
+        val flaky = object : Clock() {
+            override fun instant(): Instant = if (failures-- > 0) error("The widget service is gone") else clock.now
+            override fun getZone(): ZoneId = clock.zone
+            override fun withZone(zone: ZoneId): Clock = this
+        }
+        val widgets = PrayerWidgets(app, timetables, sink, flaky, BatterySaver(app))
+        val id = place(WidgetKind.NextPrayer)
+
+        widgets.onMinute()
+        widgets.onMinute()
+
+        assertEquals("Maghrib", texts(id).first())
     }
 
     @Test

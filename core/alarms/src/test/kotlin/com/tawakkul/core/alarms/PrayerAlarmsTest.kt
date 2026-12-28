@@ -1,6 +1,7 @@
 package com.tawakkul.core.alarms
 
 import com.tawakkul.core.alarms.adhan.AdhanRecording
+import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Muezzin
 import com.tawakkul.core.model.Prayer
@@ -13,6 +14,7 @@ import com.tawakkul.core.prayertimes.Timetable
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhanDownloads
 import com.tawakkul.core.testing.FakeAlarmSink
+import com.tawakkul.core.testing.FakeAlertArrivalsRepository
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakeAnnouncer
 import com.tawakkul.core.testing.FakePlaceRepository
@@ -21,11 +23,15 @@ import com.tawakkul.core.testing.FakeRinger
 import com.tawakkul.core.testing.FakeTimetableRepository
 import com.tawakkul.core.testing.SettableClock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -48,6 +54,8 @@ class PrayerAlarmsTest {
     private val announcer = FakeAnnouncer()
     private val downloads = FakeAdhanDownloads()
     private val clock = SettableClock(riyadhAt("2026-12-26T16:00"))
+    private val arrivals = FakeAlertArrivalsRepository()
+    private var phoneStart = Instant.EPOCH
     private var phoneZone = Cities.Riyadh.zone
 
     @Test
@@ -194,6 +202,84 @@ class PrayerAlarmsTest {
     }
 
     @Test
+    fun anAlarmStillNotifiesWhenTheSettingsCannotBeRead() = test {
+        val maghrib = maghrib()
+        val unreadable = object : AlertSettingsRepository {
+            override val settings = emptyFlow<AlertSettings>().onCompletion { awaitCancellation() }
+            override suspend fun update(change: (AlertSettings) -> AlertSettings) = false
+        }
+        clock.now = maghrib.at
+
+        prayerAlarms(unreadable).onAlarm(maghrib)
+
+        assertEquals(listOf(maghrib to true), announcer.notified)
+        assertEquals(Prayer.entries.size, sink.alarms.size)
+    }
+
+    @Test
+    fun aMissedAlertIsReportedUntilThatPrayersAlertArrives() = test { alarms ->
+        val fajr = next(Prayer.Fajr)
+        clock.now = fajr.at + Duration.ofMinutes(2)
+        alarms.schedule()
+        clock.now = fajr.at + Duration.ofHours(1)
+        alarms.schedule()
+        assertEquals(fajr.expected, arrivals.arrivals.value.lastMissed)
+
+        ring(alarms, next(Prayer.Dhuhr))
+        assertEquals(fajr.expected, arrivals.arrivals.value.lastMissed)
+
+        ring(alarms, next(Prayer.Fajr))
+        assertNull(arrivals.arrivals.value.missed.find { it.prayer == Prayer.Fajr })
+    }
+
+    @Test
+    fun aMissedAlertStaysReportedWhenTheAppWasNeverOpenedInBetween() = test { alarms ->
+        val maghrib = maghrib()
+
+        ring(alarms, next(Prayer.Isha))
+
+        assertEquals(maghrib.expected, arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
+    fun turningAMissedAlertOffEndsItsReport() = test { alarms ->
+        clock.now = maghrib().at + Duration.ofHours(1)
+        alarms.schedule()
+        settings.update { it.copy(prayers = it.prayers + (Prayer.Maghrib to PrayerAlerts())) }
+
+        assertNull(arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
+    fun aDeliveredAlertIsNeverCalledMissing() = test { alarms ->
+        ring(alarms, maghrib())
+        clock.now += Duration.ofMinutes(30)
+        alarms.schedule()
+
+        assertNull(arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
+    fun anAlertWhileThePhoneWasOffIsNotMissing() = test { alarms ->
+        val maghrib = maghrib()
+        phoneStart = maghrib.at + Duration.ofMinutes(20)
+        clock.now = maghrib.at + Duration.ofHours(1)
+        alarms.schedule()
+
+        assertNull(arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
+    fun anAlertTurnedOffBeforeItsTimeIsNotMissing() = test { alarms ->
+        val maghrib = maghrib()
+        settings.settings.value = AlertSettings()
+        clock.now = maghrib.at + Duration.ofHours(1)
+        alarms.schedule()
+
+        assertNull(arrivals.arrivals.value.lastMissed)
+    }
+
+    @Test
     fun aTravellerIsAskedOnceAndHearsNoOldTimes() = test { alarms ->
         phoneZone = ZoneId.of("Europe/London")
         alarms.onTimeZoneChanged()
@@ -263,27 +349,33 @@ class PrayerAlarmsTest {
     }
 
     private fun test(body: suspend TestScope.(PrayerAlarms) -> Unit) = runTest(UnconfinedTestDispatcher()) {
-        val alarms = PrayerAlarms(
-            timetables = FakeTimetableRepository(places, calculation, iqama),
-            places = places,
-            settings = settings,
-            sink = sink,
-            ringer = ringer,
-            announcer = announcer,
-            downloads = downloads,
-            phoneZone = { phoneZone },
-            clock = clock,
-            scope = backgroundScope,
-        )
+        val alarms = prayerAlarms(settings)
         alarms.start()
         body(alarms)
     }
+
+    private fun TestScope.prayerAlarms(settings: AlertSettingsRepository) = PrayerAlarms(
+        timetables = FakeTimetableRepository(places, calculation, iqama),
+        places = places,
+        settings = settings,
+        sink = sink,
+        ringer = ringer,
+        announcer = announcer,
+        downloads = downloads,
+        arrivals = arrivals,
+        phoneZone = { phoneZone },
+        phoneStart = { phoneStart },
+        clock = clock,
+        scope = backgroundScope,
+    )
 
     private suspend fun ring(alarms: PrayerAlarms, alarm: PrayerAlarm, late: Duration = Duration.ZERO) {
         clock.now = alarm.at + late
         sink.deliver(alarm)
         alarms.onAlarm(alarm)
     }
+
+    private fun next(prayer: Prayer) = sink.alarms.filter { it.prayer == prayer && it.at > clock.now }.minBy { it.at }
 
     private fun maghrib() = sink.alarms.first { it.prayer == Prayer.Maghrib && it.kind == AlarmKind.Adhan }
 

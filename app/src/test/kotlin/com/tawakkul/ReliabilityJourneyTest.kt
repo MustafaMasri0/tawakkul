@@ -107,6 +107,17 @@ class ReliabilityJourneyTest {
     }
 
     @Test
+    fun withEveryAlertOffTheHealthCheckSaysSoAndLeadsToThePrayers() {
+        chooseRiyadhAndSay("No thanks")
+        tap(hasContentDescription("Settings"))
+        scrollTo(hasText("No alerts are on"))
+        tap(hasText("Notification health check"))
+
+        tap(hasContentDescription("Choose: Prayers with alerts"))
+        awaitNode(hasContentDescription("Fajr", substring = true) and hasStateDescription("Alerts off"))
+    }
+
+    @Test
     fun aProblemPutAsideStaysInTheHealthCheck() {
         chooseRiyadhAndSayYes()
         comeBackAfter { shadowOf(notifications).setNotificationsEnabled(false) }
@@ -126,6 +137,7 @@ class ReliabilityJourneyTest {
         tap(hasText("Not now"))
         waitUntil { !isShown(hasText("Prayer alerts are off")) }
 
+        waitUntil { app.filesDir.walk().any { it.holdsSetting(AlertProblem.Notifications.name) } }
         BackupRules.sections.forEach { (file, sections) ->
             sections.forEach { section ->
                 val carried = BackupRules.filesSent(app.filesDir, file, section)

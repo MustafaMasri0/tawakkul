@@ -41,5 +41,6 @@
     <string name="settings_health">فحص الإشعارات</string>
     <string name="settings_health_nothing_on">لا تنبيه مفعّل</string>
     <string name="settings_health_fine">كل التنبيهات تعمل في وقتها</string>
+    <string name="settings_health_quiet">هاتفك على الوضع الصامت، فلن تسمع الأذان</string>
     <string name="settings_health_blocked">قد لا تصل بعض التنبيهات</string>
 </resources>

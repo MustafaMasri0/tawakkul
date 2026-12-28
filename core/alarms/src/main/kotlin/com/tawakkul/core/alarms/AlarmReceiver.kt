@@ -9,8 +9,10 @@ import com.tawakkul.core.alarms.silence.PrayerSilence
 import com.tawakkul.core.alarms.ticks.MinuteTicks
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
 class AlarmReceiver : BroadcastReceiver() {
@@ -121,11 +123,11 @@ class CountdownDismissedReceiver : BroadcastReceiver() {
 
 private fun BroadcastReceiver.finishLater(scope: CoroutineScope, work: suspend () -> Unit) {
     val result = goAsync()
+    val job = scope.launch { work() }
     scope.launch {
-        try {
-            work()
-        } finally {
-            result?.finish()
-        }
+        withTimeoutOrNull(LongestBroadcast) { job.join() }
+        result?.finish()
     }
 }
+
+private val LongestBroadcast = 8.seconds

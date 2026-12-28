@@ -39,6 +39,18 @@ class AdhanCheck : PrayerCheck() {
     }
 
     @Test
+    fun ringsWhenThePhoneHasSleptAndTheAppIsGone() {
+        device.sleep()
+        shell("su 0 killall -9 $PACKAGE")
+        shell("dumpsys battery unplug")
+        shell("cmd deviceidle force-idle")
+
+        waitForTheAdhan()
+
+        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+    }
+
+    @Test
     fun ringsAfterARestartUntilAVolumeKeyIsPressed() {
         shell("am force-stop $PACKAGE")
         shell("su 0 am broadcast -f 32 -a android.intent.action.BOOT_COMPLETED -p $PACKAGE")

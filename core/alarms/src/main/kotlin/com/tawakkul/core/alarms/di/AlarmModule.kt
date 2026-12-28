@@ -1,7 +1,9 @@
 package com.tawakkul.core.alarms.di
 
+import android.os.SystemClock
 import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.Announcer
+import com.tawakkul.core.alarms.PhoneStart
 import com.tawakkul.core.alarms.PhoneZone
 import com.tawakkul.core.alarms.Ringer
 import com.tawakkul.core.alarms.SystemAlarmSink
@@ -20,6 +22,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -58,6 +61,10 @@ internal interface AlarmModule {
     companion object {
         @Provides
         fun phoneZone(): PhoneZone = PhoneZone(ZoneId::systemDefault)
+
+        @Provides
+        fun phoneStart(clock: Clock): PhoneStart =
+            PhoneStart { clock.instant().minusMillis(SystemClock.elapsedRealtime()) }
 
         @Provides
         @Singleton

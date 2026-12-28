@@ -1,6 +1,7 @@
 package com.tawakkul.core.testing
 
 import com.tawakkul.core.alarms.AlarmSink
+import com.tawakkul.core.alarms.PhoneStart
 import com.tawakkul.core.alarms.PhoneZone
 import com.tawakkul.core.alarms.Ringer
 import com.tawakkul.core.alarms.RingerState
@@ -11,6 +12,7 @@ import com.tawakkul.core.alarms.health.PhoneChecks
 import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.alarms.silence.PhoneSilencer
 import com.tawakkul.core.alarms.silence.SilenceAlarm
+import com.tawakkul.core.data.AlertArrivalsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerTimes
@@ -74,8 +76,10 @@ fun alertHealth(
     places: PlaceRepository = FakePlaceRepository(),
     sink: AlarmSink = FakeAlarmSink(),
     downloads: AdhanDownloads = FakeAdhanDownloads(),
+    arrivals: AlertArrivalsRepository = FakeAlertArrivalsRepository(),
     checks: PhoneChecks = FakePhoneChecks(),
     ringer: Ringer = FakeRinger(),
     phoneZone: PhoneZone = PhoneZone { ZoneOffset.UTC },
+    phoneStart: PhoneStart = PhoneStart { Instant.EPOCH },
     clock: Clock = SettableClock(Instant.EPOCH),
-) = AlertHealth(settings, places, sink, downloads, checks, ringer, phoneZone, clock)
+) = AlertHealth(settings, places, sink, downloads, arrivals, checks, ringer, phoneZone, phoneStart, clock)

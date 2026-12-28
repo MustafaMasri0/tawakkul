@@ -13,7 +13,10 @@ import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.AlertProblem
+import com.tawakkul.core.model.ExpectedAlert
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,14 +38,25 @@ class AlertHealthScreenTest {
     @Test
     fun everyProblemHasItsOwnButton() {
         val problems = AlertProblem.entries - AlertProblem.SomeNotifications
-        show(HealthReport(isOn = true, isAudible = true, city = Cities.Riyadh, problems = problems))
+        show(
+            HealthReport(
+                on = Prayer.entries.toSet(),
+                isAudible = true,
+                city = Cities.Riyadh,
+                problems = problems,
+                missed = ExpectedAlert("Adhan", Prayer.Asr, Instant.EPOCH),
+            ),
+        )
 
         listOf(
+            "Choose: Prayers with alerts",
+            "Choose: City",
             "Allow: Notifications",
             "Allow: Battery",
             "Allow: Alarms and reminders",
             "Change city: Time zone",
             "Turn up: Alarm volume",
+            "Open settings: An alert didn't arrive",
         ).forEach { compose.onNodeWithContentDescription(it).performClick() }
 
         assertEquals(problems, fixed)
@@ -50,7 +64,7 @@ class AlertHealthScreenTest {
 
     @Test
     fun oneBlockedKindIsToldApart() {
-        show(HealthReport(isOn = true, problems = listOf(AlertProblem.SomeNotifications)))
+        show(HealthReport(on = setOf(Prayer.Fajr), problems = listOf(AlertProblem.SomeNotifications)))
 
         compose.onNodeWithText("Some alerts can't show").assertExists()
         compose.onNodeWithContentDescription("Allow: Notifications").performClick()
@@ -69,6 +83,20 @@ class AlertHealthScreenTest {
         compose.onNodeWithText("On Samsung phones").performClick()
 
         assertTrue(opened)
+    }
+
+    @Test
+    fun itNamesThePrayersThatWillAlert() {
+        show(HealthReport(on = setOf(Prayer.Fajr, Prayer.Isha)))
+        compose.onNodeWithText("Fajr and Isha").assertExists()
+    }
+
+    @Test
+    fun withEveryAlertOffItNeverLooksFine() {
+        show(HealthReport(problems = listOf(AlertProblem.NoneOn)))
+        compose.onNodeWithText("None, so nothing will arrive").assertExists()
+        compose.onNodeWithContentDescription("Choose: Prayers with alerts").performClick()
+        assertEquals(listOf(AlertProblem.NoneOn), fixed)
     }
 
     private fun show(report: HealthReport, onOpenApp: () -> Unit = {}) = compose.setContent {

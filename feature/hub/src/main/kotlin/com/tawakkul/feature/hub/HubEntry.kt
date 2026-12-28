@@ -10,6 +10,8 @@ import com.tawakkul.core.designsystem.component.rememberLocationRequest
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.designsystem.component.rememberPhoneSettings
 import com.tawakkul.core.designsystem.component.setting
+import com.tawakkul.core.model.AlertProblem
+import com.tawakkul.core.navigation.AlertHealthRoute
 import com.tawakkul.core.navigation.CalendarRoute
 import com.tawakkul.core.navigation.CityRoute
 import com.tawakkul.core.navigation.HubRoute
@@ -42,7 +44,11 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
                 },
                 onFixProblem = { problem ->
                     val setting = problem.setting
-                    if (setting == null) navigator.navigate(CityRoute) else openPhoneSettings(setting)
+                    when {
+                        problem == AlertProblem.Missed -> navigator.navigate(AlertHealthRoute)
+                        setting == null -> navigator.navigate(CityRoute)
+                        else -> openPhoneSettings(setting)
+                    }
                 },
                 onHideProblem = viewModel::onHideProblem,
                 onOpenAlerts = { navigator.navigate(PrayerRoute(it)) },

@@ -14,13 +14,16 @@ class BackupRulesTest {
     }
 
     @Test
-    fun theCityNeverGoesToTheCloudAndPutAsideWarningsStayOnThisPhone() {
+    fun theCityNeverGoesToTheCloudAndWhatThisPhoneDidStaysOnIt() {
         val place = "file/datastore/prayer_place.preferences_pb"
-        val hidden = "file/datastore/hidden_problems.preferences_pb"
+        val thisPhone = setOf(
+            "file/datastore/hidden_problems.preferences_pb",
+            "file/datastore/alert_arrivals.preferences_pb",
+        )
 
-        assertEquals(setOf(place, hidden), paths("backup_rules", "full-backup-content", "exclude"))
-        assertEquals(setOf(place, hidden), paths("data_extraction_rules", "cloud-backup", "exclude"))
-        assertEquals(setOf(hidden), paths("data_extraction_rules", "device-transfer", "exclude"))
+        assertEquals(thisPhone + place, paths("backup_rules", "full-backup-content", "exclude"))
+        assertEquals(thisPhone + place, paths("data_extraction_rules", "cloud-backup", "exclude"))
+        assertEquals(thisPhone, paths("data_extraction_rules", "device-transfer", "exclude"))
     }
 
     private companion object {

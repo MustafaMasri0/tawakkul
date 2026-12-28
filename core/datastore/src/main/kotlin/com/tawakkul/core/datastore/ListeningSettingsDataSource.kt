@@ -9,16 +9,15 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.tawakkul.core.model.PlaybackSpeed
 import com.tawakkul.core.model.VersePause
-import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+@Singleton
 class ListeningSettingsDataSource @Inject constructor(private val dataStore: DataStore<Preferences>) {
-    private val preferences: Flow<Preferences> = dataStore.data.catch { error ->
-        if (error is IOException) emit(emptyPreferences()) else throw error
-    }
+    private val preferences: Flow<Preferences> =
+        SteadyPreferences(dataStore, "listening settings", fallback = emptyPreferences()).data
 
     val mobileDataAllowed: Flow<Boolean> = preferences.map { it[MOBILE_DATA_ALLOWED] ?: false }
 

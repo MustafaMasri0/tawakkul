@@ -246,6 +246,7 @@ private val AlertsHealth.label: Int
     get() = when (this) {
         AlertsHealth.NothingOn -> R.string.settings_health_nothing_on
         AlertsHealth.Fine -> R.string.settings_health_fine
+        AlertsHealth.Quiet -> R.string.settings_health_quiet
         AlertsHealth.Blocked -> R.string.settings_health_blocked
     }
 

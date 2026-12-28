@@ -11,16 +11,18 @@ import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
-import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+@Singleton
 class ReadingSettingsDataSource @Inject constructor(private val dataStore: DataStore<Preferences>) {
-    val settings: Flow<ReadingSettings> = dataStore.data.catch { error ->
-        if (error is IOException) emit(emptyPreferences()) else throw error
-    }.map { preferences ->
+    val settings: Flow<ReadingSettings> = SteadyPreferences(
+        dataStore,
+        "reading settings",
+        fallback = emptyPreferences(),
+    ).data.map { preferences ->
         val defaults = ReadingSettings()
         ReadingSettings(
             view = preferences[VIEW].toEntry(defaults.view),

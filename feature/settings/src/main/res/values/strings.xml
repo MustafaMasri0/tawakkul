@@ -41,5 +41,6 @@
     <string name="settings_health">Notification health check</string>
     <string name="settings_health_nothing_on">No alerts are on</string>
     <string name="settings_health_fine">All alerts can ring on time</string>
+    <string name="settings_health_quiet">Your phone is on silent, so the adhan is too</string>
     <string name="settings_health_blocked">Some alerts may not arrive</string>
 </resources>
