@@ -108,6 +108,8 @@
     <string name="adhkar_cancel">إلغاء</string>
     <string name="adhkar_delete_question">حذف هذا الذكر؟</string>
     <string name="adhkar_delete_detail">سيُحذف عدده معه.</string>
+    <string name="adhkar_in_full">%1$s كاملة: %2$s</string>
+    <string name="adhkar_not_saved">تعذّر الحفظ. النص ما زال هنا.</string>
     <plurals name="adhkar_saved">
         <item quantity="zero">%1$s محفوظة</item>
         <item quantity="one">%1$s محفوظة</item>

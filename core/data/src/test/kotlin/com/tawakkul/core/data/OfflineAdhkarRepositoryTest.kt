@@ -11,6 +11,7 @@ import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.VerseRange
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class OfflineAdhkarRepositoryTest {
     @Before
     fun open() {
         database = adhkarDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
-        repository = OfflineAdhkarRepository(database.adhkarDao())
+        repository = OfflineAdhkarRepository(database.adhkarDao(), Dispatchers.IO)
     }
 
     @After

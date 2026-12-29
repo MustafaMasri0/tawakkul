@@ -96,6 +96,8 @@
     <string name="adhkar_cancel">Cancel</string>
     <string name="adhkar_delete_question">Delete this dhikr?</string>
     <string name="adhkar_delete_detail">Its count goes with it.</string>
+    <string name="adhkar_in_full">%1$s in full: %2$s</string>
+    <string name="adhkar_not_saved">Couldn’t save. Your text is still here.</string>
     <plurals name="adhkar_saved">
         <item quantity="one">%1$s saved</item>
         <item quantity="other">%1$s saved</item>

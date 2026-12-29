@@ -5,7 +5,13 @@ import com.tawakkul.core.model.BookText
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.VerseKey
 
-internal fun dhikrQuote(dhikr: DhikrUi, isArabic: Boolean, book: String, reference: (Passage) -> String): String {
+internal fun dhikrQuote(
+    dhikr: DhikrUi,
+    isArabic: Boolean,
+    book: String,
+    reference: (Passage) -> String,
+    meaning: (Passage) -> String? = Passage::translation,
+): String {
     val said = dhikr.dhikr.parts.mapNotNull { part ->
         when (part) {
             is DhikrPart.Words -> part.arabic
@@ -21,7 +27,7 @@ internal fun dhikrQuote(dhikr: DhikrUi, isArabic: Boolean, book: String, referen
         emptyList()
     } else {
         dhikr.dhikr.parts.mapNotNull { (it as? DhikrPart.Words)?.translation } +
-            dhikr.passages.mapNotNull(Passage::translation)
+            dhikr.passages.mapNotNull(meaning)
     }
     val credit = listOf(dhikr.dhikr.source.inLanguage(isArabic), book).joinToString("\n")
     return (said + meanings + credit).joinToString("\n\n")

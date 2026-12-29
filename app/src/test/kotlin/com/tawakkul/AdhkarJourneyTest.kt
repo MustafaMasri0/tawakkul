@@ -1,5 +1,6 @@
 package com.tawakkul
 
+import android.database.sqlite.SQLiteDatabase
 import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -121,6 +122,55 @@ class AdhkarJourneyTest {
         awaitNode(hasContentDescription("Favorite") and isOff())
         goBack()
         awaitNode(hasText("Nothing saved yet"))
+    }
+
+    @Test
+    fun aQuotedPartOfAVerseSaysItsMeaningIsTheWholeVerse() {
+        openAdhkar()
+        tap(hasContentDescription("Search adhkar"))
+        awaitNode(hasSetTextAction())
+        compose.onNode(hasSetTextAction()).performTextInput("prostrated to the One Who created")
+        tap(row("My face has prostrated to the One Who created it and brought"))
+        awaitNode(counter)
+        tap(hasContentDescription("Favorite"))
+        awaitNode(hasContentDescription("Favorite") and isOn())
+        awaitNode(hasText("23:14 in full: ", substring = true))
+        capture("part_of_a_verse")
+        goBack()
+        goBack()
+
+        openRow("Favorites", "1 saved")
+        awaitNode(row("My face has prostrated"))
+    }
+
+    @Test
+    fun theThreeQulsAreNamedInFavorites() {
+        openAdhkar()
+        tap(row("Before sleep"))
+        awaitNode(counter)
+        tap(hasContentDescription("Favorite"))
+        awaitNode(hasContentDescription("Favorite") and isOn())
+        goBack()
+        openRow("Favorites", "1 saved")
+
+        awaitNode(row("Al-Ikhlas"))
+    }
+
+    @Test
+    fun aDhikrThatCannotBeSavedKeepsItsText() {
+        openAdhkar()
+        openRow("My dhikr")
+        awaitNode(hasText("No dhikr of your own yet"))
+        SQLiteDatabase.openDatabase(compose.activity.getDatabasePath("user.db").path, null, 0).use {
+            it.execSQL("CREATE TRIGGER full BEFORE INSERT ON own_dhikr BEGIN SELECT RAISE(FAIL, 'full'); END")
+        }
+        tap(hasContentDescription("Add dhikr"))
+        awaitNode(hasSetTextAction() and hasText("Dhikr"))
+        compose.onNode(hasSetTextAction() and hasText("Dhikr")).performTextInput("A long dhikr")
+        tap(hasText("Save"))
+
+        awaitNode(hasText("Couldn’t save. Your text is still here."))
+        assertTrue(isShown(hasSetTextAction() and hasText("A long dhikr")))
     }
 
     @Test

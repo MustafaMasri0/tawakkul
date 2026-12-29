@@ -2,7 +2,6 @@ package com.tawakkul.feature.adhkar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -17,12 +16,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,24 +51,30 @@ internal fun OwnDhikrFormScreen(
 ) {
     val ready = state as? OwnDhikrFormUiState.Ready
     val title = if (ready != null && ready.dhikr != null) R.string.adhkar_edit_own else R.string.adhkar_add
+    val snackbars = remember { SnackbarHostState() }
+    val saving = ready?.saving ?: Saving()
+    val close by rememberUpdatedState(onBack)
+    val notSaved = stringResource(R.string.adhkar_not_saved)
+    LaunchedEffect(saving.isDone) { if (saving.isDone) close() }
+    LaunchedEffect(saving.failures) { if (saving.failures > 0) snackbars.showSnackbar(notSaved) }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.imePadding(),
+        snackbarHost = { SnackbarHost(snackbars) },
         topBar = { ScreenTopBar(title = stringResource(title), onBack = onBack) },
     ) { padding ->
         if (ready != null) {
-            Form(ready.dhikr, onSave, Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
+            Form(ready.dhikr, saving.canSave, onSave, Modifier.padding(padding))
         }
     }
 }
 
 @Composable
-private fun Form(dhikr: OwnDhikr?, onSave: (String, Int?) -> Unit, modifier: Modifier = Modifier) {
+private fun Form(dhikr: OwnDhikr?, canSave: Boolean, onSave: (String, Int?) -> Unit, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val text = rememberTextFieldState(dhikr?.text.orEmpty())
     val target = rememberTextFieldState(dhikr?.target?.let { localizedNumber(it) }.orEmpty())
     val number = ArabicSearchText.westernDigits(target.text.toString()).toIntOrNull()
     val isZero = number == 0
-    var isSaved by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     var hasAsked by rememberSaveable { mutableStateOf(dhikr != null) }
     LaunchedEffect(focus) {
@@ -100,11 +108,8 @@ private fun Form(dhikr: OwnDhikr?, onSave: (String, Int?) -> Unit, modifier: Mod
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
-            onClick = {
-                if (!isSaved) onSave(text.text.toString().trim(), number)
-                isSaved = true
-            },
-            enabled = text.text.isNotBlank() && !isZero,
+            onClick = { onSave(text.text.toString().trim(), number) },
+            enabled = canSave && text.text.isNotBlank() && !isZero,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.adhkar_save)) }
     }

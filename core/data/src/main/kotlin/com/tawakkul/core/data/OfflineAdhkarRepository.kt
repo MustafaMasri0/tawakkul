@@ -1,6 +1,7 @@
 package com.tawakkul.core.data
 
 import com.tawakkul.core.database.dao.AdhkarDao
+import com.tawakkul.core.database.di.IoDispatcher
 import com.tawakkul.core.database.model.ChapterRow
 import com.tawakkul.core.database.model.DhikrEntity
 import com.tawakkul.core.database.model.DhikrPartEntity
@@ -16,8 +17,13 @@ import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.VerseRange
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
-class OfflineAdhkarRepository @Inject constructor(private val dao: AdhkarDao) : AdhkarRepository {
+class OfflineAdhkarRepository @Inject constructor(
+    private val dao: AdhkarDao,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
+) : AdhkarRepository {
     override suspend fun chapters(): List<AdhkarChapter> = dao.chapters().map(ChapterRow::toChapter)
 
     override suspend fun chapter(number: Int): List<Dhikr> = dao.chapterDhikr(number).withParts()
@@ -35,10 +41,10 @@ class OfflineAdhkarRepository @Inject constructor(private val dao: AdhkarDao) : 
         return ids.mapNotNull(found::get)
     }
 
-    override suspend fun search(query: String): AdhkarMatches {
+    override suspend fun search(query: String): AdhkarMatches = withContext(dispatcher) {
         val search = SearchQuery(TranslationSearchText.words(query))
-        if (search.isEmpty) return AdhkarMatches()
-        return search.matchesAmong(chapters(), dao.matchingDhikr(search.matchExpression).withParts())
+        if (search.isEmpty) return@withContext AdhkarMatches()
+        search.matchesAmong(chapters(), dao.matchingDhikr(search.matchExpression).withParts())
     }
 
     private suspend fun List<DhikrEntity>.withParts(): List<Dhikr> {

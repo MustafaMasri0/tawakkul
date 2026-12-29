@@ -28,7 +28,7 @@ class DhikrQuoteTest {
             Narrated by Muslim, 1/414, no. 591.
             Hisn al-Muslim
             """.trimIndent(),
-            dhikrQuote(dhikr, isArabic = false, book = "Hisn al-Muslim") { "" },
+            dhikrQuote(dhikr, isArabic = false, book = "Hisn al-Muslim", reference = { "" }),
         )
         assertEquals(
             """
@@ -39,7 +39,7 @@ class DhikrQuoteTest {
             مسلم، ١/ ٤١٤، برقم ٥٩١.
             حصن المسلم
             """.trimIndent(),
-            dhikrQuote(dhikr, isArabic = true, book = "حصن المسلم") { "" },
+            dhikrQuote(dhikr, isArabic = true, book = "حصن المسلم", reference = { "" }),
         )
     }
 
@@ -76,7 +76,7 @@ class DhikrQuoteTest {
             Muslim
             Book
             """.trimIndent(),
-            dhikrQuote(dhikr, isArabic = false, book = "Book") { it.surah.nameEnglish },
+            dhikrQuote(dhikr, isArabic = false, book = "Book", reference = { it.surah.nameEnglish }),
         )
     }
 }

@@ -12,9 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
-import com.tawakkul.core.designsystem.component.formatNumber
 import com.tawakkul.core.designsystem.component.isArabic
-import com.tawakkul.core.quran.surahName
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -33,6 +31,8 @@ internal class DhikrSharing(
     private val snackbars: SnackbarHostState,
     private val scope: CoroutineScope,
 ) {
+    private val wording = PassageWording(context.resources, locale)
+
     fun copy(dhikr: DhikrUi) {
         val clipboard = context.getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.adhkar_clip_label), quote(dhikr)))
@@ -49,25 +49,13 @@ internal class DhikrSharing(
         )
     }
 
-    private fun quote(dhikr: DhikrUi) =
-        dhikrQuote(dhikr, locale.isArabic, context.getString(R.string.adhkar_book), ::reference)
-
-    private fun reference(passage: Passage): String {
-        val (surah, first, last) = passage.range
-        val ayahs = if (first == last) {
-            number(first)
-        } else {
-            context.getString(R.string.adhkar_ayah_range, number(first), number(last))
-        }
-        return context.getString(
-            R.string.adhkar_verse_reference,
-            surahName(passage.surah, locale),
-            number(surah),
-            ayahs,
-        )
-    }
-
-    private fun number(value: Int) = formatNumber(value, locale)
+    private fun quote(dhikr: DhikrUi) = dhikrQuote(
+        dhikr = dhikr,
+        isArabic = locale.isArabic,
+        book = context.getString(R.string.adhkar_book),
+        reference = wording::reference,
+        meaning = wording::meaning,
+    )
 
     private companion object {
         const val PLAIN_TEXT = "text/plain"

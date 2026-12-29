@@ -116,10 +116,7 @@ private fun EntryProviderScope<NavKey>.ownDhikrEntries(navigator: Navigator, onB
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         OwnDhikrFormScreen(
             state = state,
-            onSave = { text, target ->
-                viewModel.onSave(text, target)
-                onBack()
-            },
+            onSave = viewModel::onSave,
             onBack = onBack,
         )
     }

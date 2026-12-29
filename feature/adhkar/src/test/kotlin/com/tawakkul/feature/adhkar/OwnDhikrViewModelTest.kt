@@ -95,6 +95,21 @@ class OwnDhikrViewModelTest {
     }
 
     @Test
+    fun aFailedSaveKeepsTheFormOpenAndCanBeTriedAgain() = runTest {
+        val form = OwnDhikrFormViewModel(null, own).also { collect(it.uiState) }
+        own.canSave = false
+        form.onSave("Allahu akbar", 34)
+        assertEquals(OwnDhikrFormUiState.Ready(null, Saving(failures = 1)), form.uiState.value)
+
+        own.canSave = true
+        form.onSave("Allahu akbar", 34)
+        form.onSave("Allahu akbar", 34)
+
+        assertTrue((form.uiState.value as OwnDhikrFormUiState.Ready).saving.isDone)
+        assertEquals(3, own.dhikr.value.size)
+    }
+
+    @Test
     fun deletingRemovesIt() = runTest {
         open(1).onDelete()
 

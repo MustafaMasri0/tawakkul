@@ -24,7 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -164,7 +166,8 @@ private fun Meanings(dhikr: DhikrUi, settings: AdhkarSettings) {
         }
     }
     if (settings.translation) {
-        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(Passage::translation)).forEach {
+        val wording = PassageWording(LocalResources.current, LocalConfiguration.current.locales[0])
+        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(wording::meaning)).forEach {
             Text(
                 text = it,
                 style = ReadingTypography.translation.at(settings.textSize),

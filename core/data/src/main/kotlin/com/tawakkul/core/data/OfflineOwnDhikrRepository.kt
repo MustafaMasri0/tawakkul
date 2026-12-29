@@ -14,18 +14,25 @@ internal class OfflineOwnDhikrRepository @Inject constructor(private val dao: Ow
         entities.map { OwnDhikr(it.id, it.text, it.target, it.times) }
     }
 
-    override suspend fun add(text: String, target: Int?) =
-        save { dao.insert(OwnDhikrEntity(text = text, target = target, times = 0)) }
+    override suspend fun add(text: String, target: Int?): Boolean =
+        saved { dao.insert(OwnDhikrEntity(text = text, target = target, times = 0)) }
 
-    override suspend fun edit(id: Int, text: String, target: Int?) = save { dao.edit(id, text, target) }
+    override suspend fun edit(id: Int, text: String, target: Int?): Boolean = saved { dao.edit(id, text, target) }
 
-    override suspend fun say(id: Int) = save { dao.say(id) }
+    override suspend fun say(id: Int) {
+        saved { dao.say(id) }
+    }
 
-    override suspend fun setTimes(id: Int, times: Int) = save { dao.setTimes(id, times) }
+    override suspend fun setTimes(id: Int, times: Int) {
+        saved { dao.setTimes(id, times) }
+    }
 
-    override suspend fun delete(id: Int) = save { dao.delete(id) }
+    override suspend fun delete(id: Int) {
+        saved { dao.delete(id) }
+    }
 
-    private suspend fun save(change: suspend () -> Unit) = withContext(NonCancellable) { saveIfPossible(TAG, change) }
+    private suspend fun saved(change: suspend () -> Unit): Boolean =
+        withContext(NonCancellable) { savedIfPossible(TAG, change) }
 
     private companion object {
         const val TAG = "OwnDhikr"

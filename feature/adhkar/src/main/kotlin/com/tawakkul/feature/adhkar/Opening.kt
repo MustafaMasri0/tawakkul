@@ -9,13 +9,14 @@ import com.tawakkul.core.quran.surahName
 
 @Composable
 internal fun opening(dhikr: Dhikr, surahs: List<Surah>): String {
-    val verses = dhikr.parts.indexOfFirst { it is DhikrPart.Verses }
-    val surah = (dhikr.parts.getOrNull(verses) as? DhikrPart.Verses)?.let { part ->
-        surahs.find { it.number == part.range.surah }
+    val verses = dhikr.parts.filterIsInstance<DhikrPart.Verses>()
+    val words = dhikr.parts.filterIsInstance<DhikrPart.Words>().let { words ->
+        if (verses.isEmpty()) words.firstOrNull() else words.maxByOrNull { it.arabic.length }
     }
-    val words = dhikr.parts.drop(verses + 1).firstNotNullOfOrNull { it as? DhikrPart.Words }
+    val surah = verses.firstNotNullOfOrNull { part -> surahs.find { it.number == part.range.surah } }
     val note = dhikr.parts.firstNotNullOfOrNull { it as? DhikrPart.Note }
     return when {
+        surah != null && verses.any { !it.isPartial } -> surahName(surah)
         words != null -> words.translation?.takeUnless { isArabicUi() } ?: words.arabic
         surah != null -> surahName(surah)
         else -> note?.text?.inUiLanguage().orEmpty()

@@ -105,6 +105,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - After-prayer, morning and evening are separate, complete sets as in Hisn al-Muslim, even where verses repeat. Finishing the after-prayer set offers "Continue to morning adhkar" or evening.
 - A set keeps its exact place until its time comes round again: morning at Fajr, evening at Asr, sleep at Maghrib, after-prayer at each adhan.
 - The app shows the book's own source and grading and adds no judgement. A dhikr without a grading or virtue shows neither.
+- Where the book quotes part of a verse, only those words show, and the translation says it is the whole verse, such as "Al-Mu'minun 23:14 in full".
 - Long counts use the book's full number. "Ten times, or once" aims for ten and accepts one.
 - "All occasions" lists the book's 132 chapters by number. Search lives there and finds occasions first, then dhikr, with the matching words tinted. The search button on the Adhkar page opens it ready to type.
 - A chapter opens with the counter, but its counts are not kept. Chapters without a counter are plain pages. So are the daily chapters, because their counting belongs to the sets; a single dhikr opened from Search or Favorites still gets its counter.
