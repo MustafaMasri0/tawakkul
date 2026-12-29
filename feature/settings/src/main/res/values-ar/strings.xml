@@ -8,6 +8,8 @@
     <string name="settings_credit_data_detail">تخطيط الصفحات ورموز الكلمات والنص العثماني وبيانات القرآن من المكتبة القرآنية الشاملة (QUL) من ترتيل.</string>
     <string name="settings_credit_translations_title">الترجمة والتفسير</string>
     <string name="settings_credit_translations_detail">ترجمة صحيح إنترناشونال، والتفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف.</string>
+    <string name="settings_credit_adhkar_title">الأذكار</string>
+    <string name="settings_credit_adhkar_detail">حصن المسلم من أذكار الكتاب والسنة للدكتور سعيد بن علي بن وهف القحطاني، دون تعديل، من طبعتَي موقع دار الإسلام (IslamHouse.com): العربية رقم ٢٥٢٢ (٥ فبراير ٢٠١٩) والإنجليزية ٥٫٠ (٤ أكتوبر ٢٠٢٦). وقف لله تعالى.</string>
     <string name="settings_credit_recitations_title">التلاوات</string>
     <string name="settings_credit_recitations_detail">بأصوات القرّاء: %1$s. الملفات الصوتية من موقع quranicaudio.com التابع لمؤسسة القرآن (Quran Foundation).</string>
     <string name="settings_reading_title">القراءة</string>

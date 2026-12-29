@@ -2,9 +2,11 @@ package com.tawakkul.core.database.di
 
 import android.content.Context
 import androidx.room.Room
+import com.tawakkul.core.database.AdhkarDatabase
 import com.tawakkul.core.database.DeviceDatabase
 import com.tawakkul.core.database.QuranDatabase
 import com.tawakkul.core.database.UserDatabase
+import com.tawakkul.core.database.dao.AdhkarDao
 import com.tawakkul.core.database.dao.BookmarkDao
 import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.dao.QuranSearchDao
@@ -30,6 +32,13 @@ internal object DatabaseModule {
 
     @Provides
     fun quranSearchDao(database: QuranDatabase): QuranSearchDao = database.quranSearchDao()
+
+    @Provides
+    @Singleton
+    fun adhkarDatabase(@ApplicationContext context: Context): AdhkarDatabase = adhkarDatabaseBuilder(context).build()
+
+    @Provides
+    fun adhkarDao(database: AdhkarDatabase): AdhkarDao = database.adhkarDao()
 
     @Provides
     @Singleton
@@ -60,4 +69,9 @@ fun userDatabaseBuilder(context: Context) = Room
 fun quranDatabaseBuilder(context: Context) = Room
     .databaseBuilder(context, QuranDatabase::class.java, QuranDatabase.FILE_NAME)
     .createFromAsset(QuranDatabase.ASSET_PATH)
+    .fallbackToDestructiveMigration(dropAllTables = true)
+
+fun adhkarDatabaseBuilder(context: Context) = Room
+    .databaseBuilder(context, AdhkarDatabase::class.java, AdhkarDatabase.FILE_NAME)
+    .createFromAsset(AdhkarDatabase.ASSET_PATH)
     .fallbackToDestructiveMigration(dropAllTables = true)

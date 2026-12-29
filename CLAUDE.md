@@ -10,6 +10,7 @@ Quran-first companion app for Android. Kotlin, Jetpack Compose, Material 3 Expre
 - The release build and the emulator script run weekly and on a feature's last PR: add the `feature-check` label (remove and re-add to repeat).
 - Benchmarks run weekly, not on every PR. To run them on a PR, add the `benchmark` label (remove and re-add to repeat).
 - Theme colors and type scales are generated from `design/tokens/color-type-tokens.json` by `python3 tools/generate_theme.py`. Edit the tokens, not the generated files.
+- The adhkar database is built from `tools/adhkar_db/book.json` by `python3 tools/adhkar_db/build_adhkar_db.py`, which CI also runs to compare every text with the book. Never edit a text; see `tools/adhkar_db/README.md`.
 
 ## Structure
 

@@ -78,3 +78,20 @@ jobs:
           name: test-reports
           path: '**/build/reports/'
           retention-days: 7
+
+  adhkar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/adhkar_db/requirements.txt
+
+      - name: Compare the adhkar with the book
+        run: |
+          pip install -r tools/adhkar_db/requirements.txt
+          python3 tools/adhkar_db/build_adhkar_db.py --check

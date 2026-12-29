@@ -8,6 +8,8 @@
     <string name="settings_credit_data_detail">Page layout, word glyphs, Uthmani text and Quran metadata from the Quranic Universal Library (QUL) by Tarteel.</string>
     <string name="settings_credit_translations_title">Translation and tafsir</string>
     <string name="settings_credit_translations_detail">Saheeh International translation. Al-Tafsir Al-Muyassar by the King Fahd Glorious Qur\'an Printing Complex.</string>
+    <string name="settings_credit_adhkar_title">Adhkar</string>
+    <string name="settings_credit_adhkar_detail">Hisn al-Muslim (Fortress of the Muslim) by Dr. Saʿid ibn Ali ibn Wahf al-Qahtani, unchanged from the IslamHouse.com editions: Arabic no. 2522 (5 February 2019) and English 5.0 (4 October 2026). وقف لله تعالى, an endowment for Allah Almighty.</string>
     <string name="settings_credit_recitations_title">Recitations</string>
     <string name="settings_credit_recitations_detail">Recited by %1$s. Audio from quranicaudio.com by Quran Foundation.</string>
     <string name="settings_reading_title">Reading</string>

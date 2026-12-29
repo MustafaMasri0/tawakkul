@@ -1,6 +1,6 @@
 # The texts
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 1, stories 1–3; ADR 0014)
 Blocked by: nothing
 

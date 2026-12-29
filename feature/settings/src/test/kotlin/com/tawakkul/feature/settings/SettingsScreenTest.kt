@@ -56,6 +56,17 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun creditsHisnAlMuslimAndItsEditions() {
+        show(savedSurahs = 0)
+
+        compose.onNode(hasScrollAction()).performScrollToNode(
+            listOf("al-Qahtani", "IslamHouse.com", "2522", "5.0", "وقف لله تعالى")
+                .map { hasText(it, substring = true) }
+                .reduce { all, one -> all and one },
+        )
+    }
+
+    @Test
     fun saysWhereTheIqamaComesFrom() {
         var prayer by mutableStateOf<PrayerSummary?>(null)
         compose.setContent { Settings(savedSurahs = 0, prayer = prayer) }
