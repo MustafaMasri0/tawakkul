@@ -3,6 +3,7 @@ package com.tawakkul.feature.adhkar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -159,6 +161,32 @@ class AdhkarSetScreenTest {
         compose.onNodeWithText("أَسْتَغْفِرُ اللَّهَ").assertIsNotDisplayed()
     }
 
+    @Test
+    fun anExtraTapOnTheWordsNeverHoldsBackTheNextDhikr() {
+        show()
+        val held = (1..12).filter { frames ->
+            compose.mainClock.autoAdvance = true
+            compose.runOnUiThread {
+                progress =
+                    AdhkarFixtures.progress().copy(round = Instant.ofEpochSecond(frames.toLong()))
+            }
+            compose.waitForIdle()
+            repeat(3) { compose.onNode(counter).performClick() }
+            compose.mainClock.autoAdvance = false
+            compose.mainClock.advanceTimeBy(SLIDE_STARTS)
+            repeat(frames) { compose.mainClock.advanceTimeByFrame() }
+            compose.onRoot().performTouchInput { down(Offset(width / 2f, height * WORDS)) }
+            compose.mainClock.advanceTimeBy(HELD)
+            compose.onRoot().performTouchInput { up() }
+            compose.mainClock.autoAdvance = true
+            compose.mainClock.advanceTimeBy(STAR_MILLIS)
+            compose.waitForIdle()
+            compose.onAllNodes(hasText("1 of 3")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        assertEquals(emptyList<Int>(), held)
+    }
+
     private fun say(times: Int) {
         repeat(times) { compose.onNode(counter).performClick() }
         compose.mainClock.advanceTimeBy(STAR_MILLIS)
@@ -187,5 +215,8 @@ class AdhkarSetScreenTest {
 
     private companion object {
         const val STAR_MILLIS = 800L
+        const val SLIDE_STARTS = 640L
+        const val HELD = 80L
+        const val WORDS = 0.3f
     }
 }

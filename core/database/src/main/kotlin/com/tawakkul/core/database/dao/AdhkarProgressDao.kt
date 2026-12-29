@@ -20,7 +20,7 @@ interface AdhkarProgressDao {
     suspend fun say(set: String, dhikr: Int, now: Long, round: LongRange) {
         forgetSaid(set, round.first, round.last)
         forgetPlace(set, round.first, round.last)
-        put(AdhkarSaidEntity(set, dhikr, (times(set, dhikr) ?: 0) + 1, now))
+        addOne(set, dhikr, now)
         touchSaid(set, now)
         place(set)?.let { put(it.copy(touchedAt = now)) }
     }
@@ -40,13 +40,20 @@ interface AdhkarProgressDao {
     }
 
     @Upsert
-    suspend fun put(said: AdhkarSaidEntity)
-
-    @Upsert
     suspend fun put(place: AdhkarPlaceEntity)
 
-    @Query("SELECT times FROM adhkar_said WHERE adhkar_set = :set AND dhikr = :dhikr")
-    suspend fun times(set: String, dhikr: Int): Int?
+    @Query(
+        "INSERT OR REPLACE INTO adhkar_said (adhkar_set, dhikr, times, touched_at) VALUES (:set, :dhikr, " +
+            "COALESCE((SELECT times FROM adhkar_said WHERE adhkar_set = :set AND dhikr = :dhikr), 0) + 1, :now)",
+    )
+    suspend fun addOne(set: String, dhikr: Int, now: Long)
+
+    @Query(
+        "INSERT OR REPLACE INTO adhkar_said (adhkar_set, dhikr, times, touched_at) " +
+            "SELECT :to, dhikr, times, :now FROM adhkar_said " +
+            "WHERE adhkar_set = :from AND dhikr IN (:dhikr) AND touched_at BETWEEN :first AND :last",
+    )
+    suspend fun copy(from: String, to: String, dhikr: List<Int>, now: Long, first: Long, last: Long)
 
     @Query("SELECT * FROM adhkar_place WHERE adhkar_set = :set")
     suspend fun place(set: String): AdhkarPlaceEntity?

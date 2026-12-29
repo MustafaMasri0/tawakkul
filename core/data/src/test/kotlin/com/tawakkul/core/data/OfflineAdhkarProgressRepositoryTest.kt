@@ -124,7 +124,60 @@ class OfflineAdhkarProgressRepositoryTest {
         assertEquals(2, progress(AdhkarSet.Morning).said[hundredADay.id])
 
         clock.now = adhan(Prayer.Fajr, monday.plusDays(1))
+        assertNull(progress(AdhkarSet.Morning).said[hundredADay.id])
+        clock.now = adhan(Prayer.Asr, monday.plusDays(1))
         assertNull(progress(AdhkarSet.Evening).said[hundredADay.id])
+    }
+
+    @Test
+    fun aFinishedEveningKeepsItsStarUntilAsr() = runTest {
+        clock.now = adhan(Prayer.Fajr)
+        repeat(2) { repository.say(AdhkarSet.Morning, hundredADay) }
+        clock.now = adhan(Prayer.Asr)
+        repository.say(AdhkarSet.Evening, once)
+        assertTrue(progress(AdhkarSet.Evening).isFinished)
+
+        clock.now = adhan(Prayer.Fajr, monday.plusDays(1))
+        repository.say(AdhkarSet.Morning, hundredADay)
+        assertTrue(progress(AdhkarSet.Evening).isFinished)
+        assertEquals(1, progress(AdhkarSet.Morning).said[hundredADay.id])
+
+        clock.now = adhan(Prayer.Asr, monday.plusDays(1))
+        assertFalse(progress(AdhkarSet.Evening).isStarted)
+        assertEquals(1, progress(AdhkarSet.Evening).said[hundredADay.id])
+    }
+
+    @Test
+    fun anEveningFinishedFromTheMorningSetKeepsItsStarAfterFajr() = runTest {
+        clock.now = adhan(Prayer.Asr)
+        repository.say(AdhkarSet.Evening, once)
+        repeat(2) { repository.say(AdhkarSet.Morning, hundredADay) }
+
+        clock.now = adhan(Prayer.Fajr, monday.plusDays(1))
+        assertTrue(progress(AdhkarSet.Evening).isFinished)
+    }
+
+    @Test
+    fun yesterdaysEveningCanBeFinishedAfterFajr() = runTest {
+        clock.now = adhan(Prayer.Asr)
+        repository.say(AdhkarSet.Evening, once)
+        repository.say(AdhkarSet.Evening, hundredADay)
+
+        clock.now = adhan(Prayer.Fajr, monday.plusDays(1))
+        repository.say(AdhkarSet.Evening, hundredADay)
+
+        assertTrue(progress(AdhkarSet.Evening).isFinished)
+        assertNull(progress(AdhkarSet.Morning).said[hundredADay.id])
+    }
+
+    @Test
+    fun sayingTheSharedDhikrInTheMorningDoesNotStartTheEvening() = runTest {
+        clock.now = adhan(Prayer.Fajr)
+        repeat(2) { repository.say(AdhkarSet.Morning, hundredADay) }
+        clock.now = adhan(Prayer.Asr)
+
+        assertFalse(progress(AdhkarSet.Evening).isStarted)
+        assertEquals(2, progress(AdhkarSet.Evening).said[hundredADay.id])
     }
 
     @Test

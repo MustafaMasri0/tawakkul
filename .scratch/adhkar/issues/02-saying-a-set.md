@@ -1,6 +1,6 @@
 # Saying a set
 
-Status: in-progress
+Status: done
 Spec: ../spec.md (slice 2, stories 4–17)
 Blocked by: 01
 

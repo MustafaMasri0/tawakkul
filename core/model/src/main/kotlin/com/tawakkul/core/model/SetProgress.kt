@@ -17,7 +17,8 @@ data class SetProgress(
 
     val isFinished: Boolean get() = isMarkedDone || (dhikr.isNotEmpty() && missed.isEmpty())
 
-    val isStarted: Boolean get() = isFinished || dhikr.any { timesSaid(it) > 0 }
+    val isStarted: Boolean get() = isFinished ||
+        dhikr.any { timesSaid(it) > 0 && it.dhikr.count?.isSharedForTheDay != true }
 
     fun timesSaid(dhikr: SetDhikr): Int = said[dhikr.dhikr.id] ?: 0
 

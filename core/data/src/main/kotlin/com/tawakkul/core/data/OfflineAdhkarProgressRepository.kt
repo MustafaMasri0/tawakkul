@@ -47,25 +47,34 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
         }.collect(::emit)
     }.distinctUntilChanged().flowOn(dispatcher)
 
-    override suspend fun say(set: AdhkarSet, dhikr: Dhikr) {
-        val kept = dhikr.keptIn(set)
-        save(kept) { now, round -> dao.say(kept.name, dhikr.id, now, round) }
+    override suspend fun say(set: AdhkarSet, dhikr: Dhikr) = save(set) { now, rounds ->
+        val kept = dhikr.keptIn(set, rounds)
+        dao.say(kept.name, dhikr.id, now, rounds.getValue(kept).millis())
     }
 
-    override suspend fun moveTo(set: AdhkarSet, dhikr: Dhikr) =
-        save(set) { now, round -> dao.changePlace(set.name, now, round) { it.copy(dhikr = dhikr.id) } }
+    override suspend fun moveTo(set: AdhkarSet, dhikr: Dhikr) = save(set) { now, rounds ->
+        dao.changePlace(set.name, now, rounds.getValue(set).millis()) { it.copy(dhikr = dhikr.id) }
+    }
 
-    override suspend fun markDone(set: AdhkarSet, isDone: Boolean) =
-        save(set) { now, round -> dao.changePlace(set.name, now, round) { it.copy(isDone = isDone) } }
+    override suspend fun markDone(set: AdhkarSet, isDone: Boolean) = save(set) { now, rounds ->
+        dao.changePlace(set.name, now, rounds.getValue(set).millis()) { it.copy(isDone = isDone) }
+    }
 
-    private suspend fun save(set: AdhkarSet, change: suspend (Long, LongRange) -> Unit) =
+    private suspend fun save(set: AdhkarSet, change: suspend (Long, Map<AdhkarSet, AdhkarRound>) -> Unit) =
         withContext(NonCancellable + dispatcher) {
             val now = clock.instant()
-            val round = AdhkarRounds(timetables.timetable.first(), clock.zone).round(set, now)
+            val rounds = AdhkarRounds(timetables.timetable.first(), clock.zone).at(now)
             saveIfPossible(TAG) {
-                change(now.toEpochMilli(), round.start.toEpochMilli() until round.end.toEpochMilli())
+                change(now.toEpochMilli(), rounds)
+                if (set in SHARING && rounds.shareTheDay()) keepTheDaysCounts(now, rounds)
             }
         }
+
+    private suspend fun keepTheDaysCounts(now: Instant, rounds: Map<AdhkarSet, AdhkarRound>) {
+        val shared = adhkar.set(AdhkarSet.Evening).map(SetDhikr::dhikr).filter { it.isShared }.map(Dhikr::id)
+        val day = rounds.getValue(AdhkarSet.Morning).millis()
+        dao.copy(AdhkarSet.Morning.name, AdhkarSet.Evening.name, shared, now.toEpochMilli(), day.first, day.last)
+    }
 
     private fun daily(
         sets: Map<AdhkarSet, List<SetDhikr>>,
@@ -74,7 +83,7 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
         rounds: AdhkarRounds,
         now: Instant,
     ): DailyAdhkar {
-        val current = AdhkarSet.entries.associateWith { rounds.round(it, now) }
+        val current = rounds.at(now)
         val times = said.filter { current.isCurrent(it.set, it.touchedAt) }
             .associate { (it.set to it.dhikr) to it.times }
         val progress = sets.map { (set, dhikr) ->
@@ -85,7 +94,7 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
                 set = set,
                 dhikr = listed,
                 said = listed.mapNotNull { (dhikr) ->
-                    times[dhikr.keptIn(set).name to dhikr.id]?.let { dhikr.id to it }
+                    times[dhikr.keptIn(set, current).name to dhikr.id]?.let { dhikr.id to it }
                 }.toMap(),
                 place = place?.dhikr,
                 isMarkedDone = place?.isDone == true,
@@ -101,10 +110,21 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
     private fun Map<AdhkarSet, AdhkarRound>.isCurrent(set: String, touchedAt: Long) =
         entries.any { (key, round) -> key.name == set && Instant.ofEpochMilli(touchedAt) in round }
 
-    private fun Dhikr.keptIn(set: AdhkarSet) = if (count?.isSharedForTheDay == true) AdhkarSet.Morning else set
+    private fun Dhikr.keptIn(set: AdhkarSet, rounds: Map<AdhkarSet, AdhkarRound>) =
+        if (set == AdhkarSet.Evening && isShared && rounds.shareTheDay()) AdhkarSet.Morning else set
+
+    private val Dhikr.isShared: Boolean get() = count?.isSharedForTheDay == true
+
+    private fun Map<AdhkarSet, AdhkarRound>.shareTheDay() =
+        getValue(AdhkarSet.Morning).start <= getValue(AdhkarSet.Evening).start
+
+    private fun AdhkarRounds.at(now: Instant) = AdhkarSet.entries.associateWith { round(it, now) }
+
+    private fun AdhkarRound.millis() = start.toEpochMilli() until end.toEpochMilli()
 
     private companion object {
         const val TAG = "AdhkarProgress"
         const val TICK_MILLIS = 30_000L
+        val SHARING = setOf(AdhkarSet.Morning, AdhkarSet.Evening)
     }
 }

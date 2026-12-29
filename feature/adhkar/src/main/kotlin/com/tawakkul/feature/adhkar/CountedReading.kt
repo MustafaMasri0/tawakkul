@@ -29,12 +29,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -72,10 +74,11 @@ internal fun CountedReading(
     val end = state.dhikr.size
     val pager = rememberPagerState(if (state.progress.isFinished) end else state.place) { state.dhikr.size + 1 }
     val scope = rememberCoroutineScope()
-    val turnTo = { page: Int -> scope.launch { pager.animateScrollToPage(page) } }
+    val turning = remember(pager) { Turning(pager) }
+    val turnTo = { page: Int -> scope.launch { turning.to(page) } }
     ReportPages(pager, actions.onMoveTo, onPageChange)
-    AnswerTaps(state, pager)
-    ShowTheStarWhenMarked(state, pager)
+    AnswerTaps(state, pager, onTurnTo = { turnTo(it) })
+    ShowTheStarWhenMarked(state, onTurnTo = { turnTo(it) })
     val current by rememberUpdatedState(state)
     val count by rememberUpdatedState(actions.onCount)
     BoxWithConstraints(
@@ -83,11 +86,8 @@ internal fun CountedReading(
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures {
-                    if (pager.currentPage <
-                        current.dhikr.size
-                    ) {
-                        count(pager.currentPage)
-                    }
+                    val page = pager.currentPage
+                    if (page < current.dhikr.size) count(page)
                 }
             },
     ) {
@@ -97,7 +97,7 @@ internal fun CountedReading(
         val counter = @Composable { Counter(state, pager, counterSize, actions, onTurnTo = { turnTo(it) }) }
         if (isWide) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pages(state, pager, actions, Modifier.weight(1f).fillMaxHeight())
+                Pages(state, turning, actions, Modifier.weight(1f).fillMaxHeight())
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
@@ -109,11 +109,27 @@ internal fun CountedReading(
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Pages(state, pager, actions, Modifier.weight(1f))
+                Pages(state, turning, actions, Modifier.weight(1f))
                 Spacer(Modifier.height(dimensionResource(R.dimen.adhkar_gap)))
                 counter()
                 Bottom(state, pager, actions, onTurnTo = { turnTo(it) })
             }
+        }
+    }
+}
+
+private class Turning(val pager: PagerState) {
+    private var turns by mutableIntStateOf(0)
+
+    val isTurning: Boolean get() = turns > 0
+
+    suspend fun to(page: Int) {
+        turns++
+        try {
+            withFrameNanos {}
+            pager.animateScrollToPage(page)
+        } finally {
+            turns--
         }
     }
 }
@@ -127,12 +143,12 @@ private fun ReportPages(pager: PagerState, onMoveTo: (Int) -> Unit, onPageChange
 }
 
 @Composable
-private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState) {
+private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState, onTurnTo: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val page = pager.currentPage
     val dhikr = state.dhikr.getOrNull(page)
     val current by rememberUpdatedState(state)
-    val turning = rememberCoroutineScope()
+    val turnTo by rememberUpdatedState(onTurnTo)
     var shown by remember { mutableStateOf(dhikr) }
     LaunchedEffect(dhikr?.dhikr?.id, dhikr?.times) {
         val before = shown
@@ -143,30 +159,31 @@ private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState) {
         } else {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             delay(STAR_MILLIS)
-            turning.launch { pager.animateScrollToPage(current.after(page)) }
+            turnTo(current.after(page))
         }
     }
 }
 
 @Composable
-private fun ShowTheStarWhenMarked(state: AdhkarSetUiState.Ready, pager: PagerState) {
+private fun ShowTheStarWhenMarked(state: AdhkarSetUiState.Ready, onTurnTo: (Int) -> Unit) {
     val isMarked = state.progress.isMarkedDone
+    val turnTo by rememberUpdatedState(onTurnTo)
     var wasMarked by remember { mutableStateOf(isMarked) }
     LaunchedEffect(isMarked) {
         val justMarked = isMarked && !wasMarked
         wasMarked = isMarked
-        if (justMarked) pager.animateScrollToPage(state.dhikr.size)
+        if (justMarked) turnTo(state.dhikr.size)
     }
 }
 
 @Composable
 private fun Pages(
     state: AdhkarSetUiState.Ready,
-    pager: PagerState,
+    turning: Turning,
     actions: AdhkarSetActions,
     modifier: Modifier = Modifier,
 ) {
-    HorizontalPager(state = pager, modifier = modifier) { page ->
+    HorizontalPager(state = turning.pager, userScrollEnabled = !turning.isTurning, modifier = modifier) { page ->
         val dhikr = state.dhikr.getOrNull(page)
         Column(
             verticalArrangement = Arrangement.Center,
