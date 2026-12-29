@@ -58,4 +58,7 @@
     <string name="hub_see_why">كيف أصلحه؟</string>
     <string name="hub_some_notifications_off">بعض تنبيهات الصلاة متوقف</string>
     <string name="hub_some_notifications_off_body">نوع من إشعارات توكّل مغلق في إعدادات الهاتف، فلا تظهر بعض التنبيهات.</string>
+    <string name="hub_explore">استكشاف</string>
+    <string name="hub_adhkar">الأذكار</string>
+    <string name="hub_adhkar_detail">الصباح والمساء وبعد الصلاة وقبل النوم</string>
 </resources>

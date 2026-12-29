@@ -1,0 +1,75 @@
+package com.tawakkul.feature.adhkar
+
+import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.AdhkarSettings
+import com.tawakkul.core.model.BookText
+import com.tawakkul.core.model.Dhikr
+import com.tawakkul.core.model.DhikrCount
+import com.tawakkul.core.model.DhikrPart
+import com.tawakkul.core.model.Prayer
+import com.tawakkul.core.model.SetDhikr
+import com.tawakkul.core.model.SetProgress
+
+internal object AdhkarFixtures {
+    val forgiveness = dhikr(
+        id = 661,
+        count = DhikrCount(3),
+        arabic = "أَسْتَغْفِرُ اللَّهَ",
+        transliteration = "Astaghfirullāh",
+        translation = "I seek the forgiveness of Allah.",
+        note = BookText("(ثَلاَثَاً)", "(Three times)."),
+    )
+
+    val peace = dhikr(
+        id = 662,
+        count = DhikrCount(1),
+        arabic = "اللَّهُمَّ أَنْتَ السَّلاَمُ، وَمِنْكَ السَّلاَمُ، تَبَارَكْتَ يَا ذَا الْجَلاَلِ وَالْإِكْرَامِ",
+        transliteration = "Allāhumma antas-salām, wa minkas-salām, tabārakta yā dhal-jalāli wal-ikrām.",
+        translation = "O Allah, You are As-Salām and from You is all peace, " +
+            "blessed are You, O Owner of majesty and honor.",
+        virtue = BookText("فضل هذا الذكر كما جاء في الكتاب.", "The virtue of this dhikr as the book gives it."),
+    )
+
+    val tenOrOnce = dhikr(
+        id = 920,
+        count = DhikrCount(full = 10, enough = 1),
+        arabic = "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، " +
+            "لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+        transliteration = "La ilāha illallāh wahdahu la sharīka lah.",
+        translation = "There is no god but Allah alone, with no partner.",
+    )
+
+    val dhikr = listOf(forgiveness, peace, tenOrOnce)
+
+    val sets = AdhkarSet.entries.associateWith { dhikr.map { SetDhikr(it) } }
+
+    fun progress(
+        set: AdhkarSet = AdhkarSet.Morning,
+        said: Map<Int, Int> = emptyMap(),
+        isMarkedDone: Boolean = false,
+        prayer: Prayer? = null,
+    ) = SetProgress(set, sets.getValue(set), said, isMarkedDone = isMarkedDone, prayer = prayer)
+
+    fun ready(progress: SetProgress = progress(), settings: AdhkarSettings = AdhkarSettings()) = AdhkarSetUiState.Ready(
+        progress = progress,
+        dhikr = progress.dhikr.map { DhikrUi(it.dhikr, progress.timesSaid(it), progress.isSaid(it)) },
+        settings = settings,
+    )
+
+    private fun dhikr(
+        id: Int,
+        count: DhikrCount,
+        arabic: String,
+        transliteration: String,
+        translation: String,
+        note: BookText? = null,
+        virtue: BookText? = null,
+    ) = Dhikr(
+        id = id,
+        chapter = 27,
+        parts = listOfNotNull(DhikrPart.Words(arabic, transliteration, translation), note?.let(DhikrPart::Note)),
+        count = count,
+        source = BookText("مسلم، ١/ ٤١٤، برقم ٥٩١.", "Narrated by Muslim, 1/414, no. 591."),
+        virtue = virtue,
+    )
+}

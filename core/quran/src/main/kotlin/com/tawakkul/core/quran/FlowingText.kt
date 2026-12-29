@@ -54,6 +54,20 @@ fun VerseText(
 }
 
 @Composable
+fun PassageText(
+    content: MushafPageContent,
+    verses: List<VerseKey>,
+    style: QuranTextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val blocks = remember(content.page, verses) { listOf(content.page.verseBlock(*verses.toTypedArray())) }
+    FlowBox(blocks, content.number, style, justified = false, modifier, centered = true) { layout ->
+        FlowGlyphs(layout, emptySet(), null, { null })
+        VerseSemantics(content, verses, layout, emptyList())
+    }
+}
+
+@Composable
 fun SurahHeading(
     surah: Int,
     page: Int,
@@ -81,6 +95,7 @@ private fun FlowBox(
     style: QuranTextStyle,
     justified: Boolean,
     modifier: Modifier = Modifier,
+    centered: Boolean = false,
     content: @Composable (PageLayout) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -88,9 +103,9 @@ private fun FlowBox(
     val fonts = rememberPageFonts(page)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = constraints.maxWidth.toFloat()
-        val layout = remember(blocks, width, style, fonts, density) {
+        val layout = remember(blocks, width, style, fonts, density, centered) {
             val geometry = PageGeometry.flowing(width, with(density) { style.size.toPx() }, style.lineSpacing)
-            layoutFlow(blocks, geometry, justified, fonts, measurer, density)
+            layoutFlow(blocks, geometry, justified, fonts, measurer, density, centered)
         }
         Box(Modifier.fillMaxWidth().height(with(density) { layout.geometry.height.toDp() })) { content(layout) }
     }

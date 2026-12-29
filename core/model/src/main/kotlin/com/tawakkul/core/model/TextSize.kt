@@ -8,5 +8,11 @@ object TextSize {
     const val STEP = 4
     const val DEFAULT = 32
 
-    fun nearest(size: Float): Int = (MIN + ((size - MIN) / STEP).roundToInt() * STEP).coerceIn(MIN, MAX)
+    val sizes = TextSizes(MIN, MAX, STEP)
+
+    fun nearest(size: Float): Int = sizes.nearest(size)
+}
+
+data class TextSizes(val min: Int, val max: Int, val step: Int) {
+    fun nearest(size: Float): Int = (min + ((size - min) / step).roundToInt() * step).coerceIn(min, max)
 }

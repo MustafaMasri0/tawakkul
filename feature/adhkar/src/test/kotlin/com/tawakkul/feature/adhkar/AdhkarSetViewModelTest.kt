@@ -1,0 +1,186 @@
+package com.tawakkul.feature.adhkar
+
+import com.tawakkul.core.data.AdhkarProgressRepository
+import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.BookText
+import com.tawakkul.core.model.Dhikr
+import com.tawakkul.core.model.DhikrCount
+import com.tawakkul.core.model.DhikrPart
+import com.tawakkul.core.model.MushafEdition
+import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.QuranPage
+import com.tawakkul.core.model.Revelation
+import com.tawakkul.core.model.SetDhikr
+import com.tawakkul.core.model.Surah
+import com.tawakkul.core.model.Verse
+import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.model.VerseRange
+import com.tawakkul.core.model.Word
+import com.tawakkul.core.testing.FakeAdhkarProgressRepository
+import com.tawakkul.core.testing.FakeAdhkarRepository
+import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
+import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeTranslationRepository
+import com.tawakkul.core.testing.MainDispatcherRule
+import java.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AdhkarSetViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val progress = FakeAdhkarProgressRepository(AdhkarFixtures.sets)
+    private val settings = FakeAdhkarSettingsRepository()
+
+    @Test
+    fun aDhikrIsCountedUpToItsTargetAndNoFurther() = runTest {
+        val viewModel = open()
+
+        repeat(5) { viewModel.onCount(0) }
+
+        assertEquals(3, viewModel.ready.dhikr[0].times)
+        assertEquals(3, saved().said[AdhkarFixtures.forgiveness.id])
+        assertTrue(viewModel.ready.dhikr[0].isSaid)
+    }
+
+    @Test
+    fun theCountMovesBeforeItIsSaved() = runTest {
+        val slow = object : AdhkarProgressRepository by progress {
+            override suspend fun say(set: AdhkarSet, dhikr: Dhikr) = Unit
+        }
+        val viewModel = open(slow)
+
+        repeat(2) { viewModel.onCount(0) }
+
+        assertEquals(2, viewModel.ready.dhikr[0].times)
+    }
+
+    @Test
+    fun reachingTheCountMovesThePlaceToTheNextDhikrStillToSay() = runTest {
+        val viewModel = open()
+        viewModel.onCount(1)
+
+        repeat(3) { viewModel.onCount(0) }
+
+        assertEquals(AdhkarFixtures.tenOrOnce.id, saved().place)
+        assertEquals(2, viewModel.ready.place)
+    }
+
+    @Test
+    fun aSkippedDhikrIsOfferedAtTheEnd() = runTest {
+        val viewModel = open()
+        repeat(3) { viewModel.onCount(0) }
+        viewModel.onCount(2)
+
+        assertEquals(listOf(1), viewModel.ready.missed)
+        assertFalse(viewModel.ready.progress.isFinished)
+
+        viewModel.onCount(1)
+        assertTrue(viewModel.ready.progress.isFinished)
+    }
+
+    @Test
+    fun aNewRoundStartsFreshWhileTheSetIsOpen() = runTest {
+        val viewModel = open()
+        repeat(2) { viewModel.onCount(0) }
+
+        progress.startNewRound(AdhkarSet.Morning, Instant.parse("2026-12-29T03:00:00Z"))
+
+        assertEquals(0, viewModel.ready.dhikr[0].times)
+        assertEquals(0, viewModel.ready.place)
+    }
+
+    @Test
+    fun aCountNotYetSavedDoesNotReachTheNextRound() = runTest {
+        val slow = object : AdhkarProgressRepository by progress {
+            override suspend fun say(set: AdhkarSet, dhikr: Dhikr) = Unit
+        }
+        val viewModel = open(slow)
+        viewModel.onCount(0)
+
+        progress.startNewRound(AdhkarSet.Morning, Instant.parse("2026-12-29T03:00:00Z"))
+
+        assertEquals(0, viewModel.ready.dhikr[0].times)
+    }
+
+    @Test
+    fun markingAsDoneFinishesTheSetWithoutCounting() = runTest {
+        val viewModel = open()
+
+        viewModel.onMarkDone(true)
+        assertTrue(viewModel.ready.progress.isFinished)
+        assertEquals(0, viewModel.ready.progress.saidCount)
+
+        viewModel.onMarkDone(false)
+        assertFalse(viewModel.ready.progress.isFinished)
+    }
+
+    @Test
+    fun choicesAreRemembered() = runTest {
+        val viewModel = open()
+
+        viewModel.onSettingsChange { it.copy(textSize = 32, plainReading = true) }
+
+        assertEquals(32, settings.settings.value.textSize)
+        assertTrue(viewModel.ready.settings.plainReading)
+    }
+
+    @Test
+    fun versesComeFromTheirPageWithThePersonsTranslation() = runTest {
+        val sets = mapOf(AdhkarSet.Morning to listOf(SetDhikr(ikhlas)))
+        val viewModel = open(FakeAdhkarProgressRepository(sets), FakeAdhkarRepository(sets = sets))
+
+        val passage = viewModel.ready.dhikr.single().passages.single()
+        assertEquals(listOf(VerseKey(112, 1), VerseKey(112, 2)), passage.pages.single().verses)
+        assertEquals(604, passage.pages.single().content.number)
+        assertEquals("en 112:1 en 112:2", passage.translation)
+        assertEquals("Al-Ikhlas", passage.surah.nameEnglish)
+    }
+
+    private val AdhkarSetViewModel.ready get() = uiState.value as AdhkarSetUiState.Ready
+
+    private suspend fun saved() = progress.daily.first().sets.first { it.set == AdhkarSet.Morning }
+
+    private fun TestScope.open(
+        progress: AdhkarProgressRepository = this@AdhkarSetViewModelTest.progress,
+        adhkar: FakeAdhkarRepository = FakeAdhkarRepository(sets = AdhkarFixtures.sets),
+    ): AdhkarSetViewModel {
+        val keys = listOf(VerseKey(112, 1), VerseKey(112, 2))
+        val line = PageLine.Verses(1, 112, true, keys.map { Word(it.ayah, it, 1, "", isVerseEnd = true) })
+        val quran = FakeQuranRepository(
+            surahs = listOf(Surah(112, "الإخلاص", "Al-Ikhlas", "", 4, Revelation.Meccan, 604)),
+            verses = keys.map { Verse(it, 604, 30, 240, "") },
+            pages = listOf(QuranPage(MushafEdition.MadaniV1, 604, listOf(line))),
+        )
+        val viewModel = AdhkarSetViewModel(
+            AdhkarSet.Morning,
+            "en",
+            adhkar,
+            progress,
+            settings,
+            quran,
+            FakeTranslationRepository(),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    private val ikhlas = Dhikr(
+        id = 761,
+        chapter = 27,
+        parts = listOf(DhikrPart.Verses(VerseRange(112, 1, 2))),
+        count = DhikrCount(3),
+        source = BookText("", ""),
+    )
+}

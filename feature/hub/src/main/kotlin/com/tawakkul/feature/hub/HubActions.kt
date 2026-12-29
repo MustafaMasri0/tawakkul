@@ -15,6 +15,7 @@ internal data class HubActions(
     val onOpenAlerts: (Prayer) -> Unit = {},
     val onOpenQibla: () -> Unit = {},
     val onOpenMonth: () -> Unit = {},
+    val onOpenAdhkar: () -> Unit = {},
     val onContinueReading: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
 )

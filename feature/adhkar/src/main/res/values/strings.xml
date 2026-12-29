@@ -1,4 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="adhkar_adhkar_title">Adhkar</string>
+    <string name="adhkar_title">Adhkar</string>
+    <string name="adhkar_daily">Daily</string>
+    <string name="adhkar_morning">Morning</string>
+    <string name="adhkar_evening">Evening</string>
+    <string name="adhkar_after_prayer">After prayer</string>
+    <string name="adhkar_sleep">Before sleep</string>
+    <string name="adhkar_morning_title">Morning adhkar</string>
+    <string name="adhkar_evening_title">Evening adhkar</string>
+    <string name="adhkar_after_prayer_title">Adhkar after prayer</string>
+    <string name="adhkar_sleep_title">Adhkar before sleep</string>
+    <string name="adhkar_morning_time">After Fajr</string>
+    <string name="adhkar_evening_time">After Asr</string>
+    <string name="adhkar_after_prayer_time">After each obligatory prayer</string>
+    <string name="adhkar_sleep_time">When going to bed</string>
+    <string name="adhkar_after">After %1$s</string>
+    <string name="adhkar_moment_detail">%1$s · %2$s</string>
+    <plurals name="adhkar_about_minutes">
+        <item quantity="one">about %1$s minute</item>
+        <item quantity="other">about %1$s minutes</item>
+    </plurals>
+    <string name="adhkar_start">Start</string>
+    <string name="adhkar_continue">Continue</string>
+    <string name="adhkar_open">Open</string>
+    <string name="adhkar_finished">Done</string>
+    <string name="adhkar_more">More options</string>
+    <string name="adhkar_on_one_page">Read on one page</string>
+    <string name="adhkar_one_by_one">Count one by one</string>
+    <string name="adhkar_mark_done">Mark as done</string>
+    <string name="adhkar_mark_not_done">Mark as not done</string>
+    <string name="adhkar_translation">Translation</string>
+    <string name="adhkar_transliteration">Transliteration</string>
+    <string name="adhkar_virtue">Virtue</string>
+    <string name="adhkar_explanation">Explanation</string>
+    <string name="adhkar_unfolded">Expanded</string>
+    <string name="adhkar_folded">Collapsed</string>
+    <string name="adhkar_next">Next dhikr</string>
+    <string name="adhkar_previous">Previous dhikr</string>
+    <string name="adhkar_next_of">Next · %1$s</string>
+    <string name="adhkar_end">End of the set</string>
+    <string name="adhkar_end_finished">You have finished this set</string>
+    <plurals name="adhkar_end_missed">
+        <item quantity="one">%1$s dhikr left to say</item>
+        <item quantity="other">%1$s dhikr left to say</item>
+    </plurals>
+    <string name="adhkar_say_missed">Go back</string>
+    <string name="adhkar_done">Done</string>
+    <string name="adhkar_close">Close</string>
+    <plurals name="adhkar_times">
+        <item quantity="one">Once</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
+    <string name="adhkar_times_or">%1$s or %2$s</string>
 </resources>

@@ -29,8 +29,12 @@ val Amiri =
         Font(R.font.amiri_bold, FontWeight.Bold),
     )
 
-internal fun rubik(size: Int, lineHeight: Int, weight: Int) = TextStyle(
-    fontFamily = Rubik,
+internal fun rubik(size: Int, lineHeight: Int, weight: Int) = textStyle(Rubik, size, lineHeight, weight)
+
+internal fun amiri(size: Int, lineHeight: Int, weight: Int) = textStyle(Amiri, size, lineHeight, weight)
+
+private fun textStyle(font: FontFamily, size: Int, lineHeight: Int, weight: Int) = TextStyle(
+    fontFamily = font,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
     fontWeight = FontWeight(weight),

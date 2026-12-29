@@ -1,5 +1,6 @@
 package com.tawakkul.feature.hub
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,6 +79,13 @@ internal fun HubScreen(state: HubUiState, actions: HubActions, modifier: Modifie
                     SectionTitle(R.string.hub_quran)
                     ContinueReading(it, actions.onContinueReading)
                 }
+                SectionTitle(R.string.hub_explore)
+                LinkRow(
+                    icon = R.drawable.hub_ic_front_hand,
+                    title = R.string.hub_adhkar,
+                    detail = stringResource(R.string.hub_adhkar_detail),
+                    onClick = actions.onOpenAdhkar,
+                )
             }
         }
     }
@@ -101,25 +109,31 @@ private fun SectionTitle(@StringRes title: Int) {
 
 @Composable
 private fun ContinueReading(place: ReadingPlace, onClick: () -> Unit) {
+    LinkRow(
+        icon = R.drawable.hub_ic_auto_stories,
+        title = R.string.hub_continue_reading,
+        detail = stringResource(
+            R.string.hub_reading_place,
+            surahName(place.surah),
+            localizedNumber(place.ayah),
+            localizedNumber(place.page),
+        ),
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun LinkRow(@DrawableRes icon: Int, @StringRes title: Int, detail: String, onClick: () -> Unit) {
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        leadingContent = { Icon(painterResource(R.drawable.hub_ic_auto_stories), contentDescription = null) },
+        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
         trailingContent = {
             Icon(painterResource(DesignR.drawable.designsystem_ic_chevron_right), contentDescription = null)
         },
-        supportingContent = {
-            Text(
-                stringResource(
-                    R.string.hub_reading_place,
-                    surahName(place.surah),
-                    localizedNumber(place.ayah),
-                    localizedNumber(place.page),
-                ),
-            )
-        },
+        supportingContent = { Text(detail) },
     ) {
-        Text(stringResource(R.string.hub_continue_reading))
+        Text(stringResource(title))
     }
 }

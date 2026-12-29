@@ -36,4 +36,10 @@
     <string name="designsystem_method_russia">الإدارة الدينية لمسلمي روسيا</string>
     <string name="designsystem_asr_standard">العصر شافعي</string>
     <string name="designsystem_asr_hanafi">العصر حنفي</string>
+    <string name="designsystem_of">%1$s من %2$s</string>
+    <string name="designsystem_count">عدّ</string>
+    <string name="designsystem_count_complete">اكتمل العدد</string>
+    <string name="designsystem_text_size">حجم الخط</string>
+    <string name="designsystem_smaller_text">تصغير الخط</string>
+    <string name="designsystem_larger_text">تكبير الخط</string>
 </resources>
