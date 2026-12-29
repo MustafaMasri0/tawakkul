@@ -1,0 +1,274 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "fe8a167acb76a5e4028f82fae58c04be",
+    "entities": [
+      {
+        "tableName": "chapter",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`number` INTEGER NOT NULL, `title_ar` TEXT NOT NULL, `title_en` TEXT NOT NULL, PRIMARY KEY(`number`))",
+        "fields": [
+          {
+            "fieldPath": "number",
+            "columnName": "number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleAr",
+            "columnName": "title_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleEn",
+            "columnName": "title_en",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "number"
+          ]
+        }
+      },
+      {
+        "tableName": "dhikr",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `chapter` INTEGER NOT NULL, `position` INTEGER NOT NULL, `count` INTEGER, `enough` INTEGER, `is_shared_for_the_day` INTEGER NOT NULL, `source_ar` TEXT NOT NULL, `source_en` TEXT NOT NULL, `virtue_ar` TEXT, `virtue_en` TEXT, `explanation_ar` TEXT, `explanation_en` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapter",
+            "columnName": "chapter",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "count",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "enough",
+            "columnName": "enough",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isSharedForTheDay",
+            "columnName": "is_shared_for_the_day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceAr",
+            "columnName": "source_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceEn",
+            "columnName": "source_en",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "virtueAr",
+            "columnName": "virtue_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "virtueEn",
+            "columnName": "virtue_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "explanationAr",
+            "columnName": "explanation_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "explanationEn",
+            "columnName": "explanation_en",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_dhikr_chapter_position",
+            "unique": true,
+            "columnNames": [
+              "chapter",
+              "position"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_dhikr_chapter_position` ON `${TABLE_NAME}` (`chapter`, `position`)"
+          }
+        ]
+      },
+      {
+        "tableName": "dhikr_part",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`dhikr` INTEGER NOT NULL, `position` INTEGER NOT NULL, `words` TEXT, `transliteration` TEXT, `translation` TEXT, `note_ar` TEXT, `note_en` TEXT, `surah` INTEGER, `first_ayah` INTEGER, `last_ayah` INTEGER, `first_word` INTEGER, `last_word` INTEGER, PRIMARY KEY(`dhikr`, `position`))",
+        "fields": [
+          {
+            "fieldPath": "dhikr",
+            "columnName": "dhikr",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "words",
+            "columnName": "words",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "transliteration",
+            "columnName": "transliteration",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "translation",
+            "columnName": "translation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "noteAr",
+            "columnName": "note_ar",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "noteEn",
+            "columnName": "note_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "surah",
+            "columnName": "surah",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "firstAyah",
+            "columnName": "first_ayah",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastAyah",
+            "columnName": "last_ayah",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "firstWord",
+            "columnName": "first_word",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastWord",
+            "columnName": "last_word",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "dhikr",
+            "position"
+          ]
+        }
+      },
+      {
+        "tableName": "adhkar_set_dhikr",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`adhkar_set` TEXT NOT NULL, `position` INTEGER NOT NULL, `dhikr` INTEGER NOT NULL, `prayers` TEXT, PRIMARY KEY(`adhkar_set`, `position`))",
+        "fields": [
+          {
+            "fieldPath": "adhkarSet",
+            "columnName": "adhkar_set",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dhikr",
+            "columnName": "dhikr",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prayers",
+            "columnName": "prayers",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "adhkar_set",
+            "position"
+          ]
+        }
+      },
+      {
+        "tableName": "dhikr_search",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`text` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "rowid"
+          ]
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": []
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fe8a167acb76a5e4028f82fae58c04be')"
+    ]
+  }
+}

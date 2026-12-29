@@ -9,3 +9,4 @@ build/
 .externalNativeBuild
 .cxx
 /project-library/
+__pycache__/

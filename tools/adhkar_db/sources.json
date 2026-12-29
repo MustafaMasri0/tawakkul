@@ -1,0 +1,17 @@
+{
+  "ar": {
+    "file": "hisn-al-muslim-arabic-islamhouse-2522.json",
+    "sha256": "b47c15b9f6019362c6ed0648e402082f9cd4cc573ffd3394bf84044549bd1d37",
+    "title": "حصن المسلم من أذكار الكتاب والسنة",
+    "version": "2522, 2019-02-05",
+    "url": "https://islamhouse.com/ar/books/2522/"
+  },
+  "en": {
+    "file": "hisn-al-muslim-english-v5.0.pdf",
+    "sha256": "95faa5fb5df9f90b4c73cddc0637b915c50d2ff7581b111c5b6f5f01ae85ef8c",
+    "title": "Hisn Al-Muslim (Fortress of the Muslim): Supplications from the Qur’an and Sunnah",
+    "version": "5.0, 04/10/2026",
+    "url": "https://islamhouse.com/en/books/2846907/",
+    "evening_arabic_sha256": "3bc2cc1a9c23573ff1148cab383bb8a92406a4d31e3c94201bd180b5df1a4ec1"
+  }
+}
