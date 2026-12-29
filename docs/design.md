@@ -95,6 +95,23 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - "Use my mosque's time" starts at the country's iqama, or 10 minutes where none is published, and goes up to 60.
 - The month shows both dates and each day's times. Occasions come with the Hijri calendar feature.
 
+### Adhkar
+
+- Quran verses stay inside the set, in their page font with the same counter, a Play button and "Open in the Mushaf". This replaces the board's "Opens in the Mushaf and plays".
+- A tap anywhere except on buttons counts. Long text scrolls while the counter stays at the bottom. Each tap vibrates lightly and the last one more strongly.
+- At the count, the counter becomes the star for a moment and the next dhikr slides in. Swiping works at any time; a skipped dhikr stays uncounted, and the end of the set offers to go back to it.
+- Plain reading shows the whole set on one page with "3 times" beside each dhikr and Done at the end. The choice is remembered.
+- "Mark as done" is in the set's menu, for a set said from memory.
+- After-prayer, morning and evening are separate, complete sets as in Hisn al-Muslim, even where verses repeat. Finishing the after-prayer set offers "Continue to morning adhkar" or evening.
+- A set keeps its exact place until its time comes round again: morning at Fajr, evening at Asr, sleep at Maghrib, after-prayer at each adhan.
+- The app shows the book's own source and grading and adds no judgement. A dhikr without a grading or virtue shows neither.
+- Long counts use the book's full number. "Ten times, or once" aims for ten and accepts one.
+- An own dhikr has a text and an optional target; without one it is a free counter.
+- What was done today shows only as a star beside each finished set. No history, totals or streaks.
+- People who allowed notifications get the morning and evening reminders without a question. Others are asked once, after finishing their first morning or evening set. A finished set sends no reminder.
+- The sleep reminder is offered once, when the sleep adhkar are first opened, at 22:30 unless changed.
+- The du'as of the Prophet ﷺ come from Hisn al-Muslim; the Quran's du'as open their verse.
+
 ### Tablets and foldables
 
 - The window decides, not the device: landscape from 840dp wide gets the two-page spread and side panel, other windows from 600dp wide and 480dp tall get one large page and a bottom sheet, and the rest get the phone layout.

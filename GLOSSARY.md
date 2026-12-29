@@ -87,3 +87,15 @@ _Avoid_: Zikr, phrase
 **Adhkar set**:
 An ordered group of **dhikr** said together, such as the morning adhkar or the adhkar after prayer.
 _Avoid_: Adhkar list, routine
+
+**Virtue**:
+What a hadith promises for saying a **dhikr**, shown only where Hisn al-Muslim gives it.
+_Avoid_: Reward, benefit, fadl
+
+**Own dhikr**:
+A **dhikr** the person wrote, with an optional target. Without a target it is a free counter.
+_Avoid_: Custom dhikr, tasbih
+
+**Follow-up**:
+The one quiet notification that may come after a prayer to offer an **adhkar set**.
+_Avoid_: Adhkar alert, second notification
