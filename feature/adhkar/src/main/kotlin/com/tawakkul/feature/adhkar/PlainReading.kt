@@ -28,8 +28,9 @@ import com.tawakkul.core.model.DhikrCount
 
 @Composable
 internal fun PlainReading(
-    state: AdhkarSetUiState.Ready,
+    state: ReadingUi,
     actions: AdhkarSetActions,
+    sharing: DhikrSharing,
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,16 +61,19 @@ internal fun PlainReading(
                     )
                 }
                 DhikrText(dhikr, state.settings)
+                DhikrTools(dhikr, sharing, onFavorite = { actions.onFavorite(dhikr.dhikr.id, it) })
             }
         }
-        item {
-            Button(
-                onClick = {
-                    actions.onMarkDone(true)
-                    actions.onBack()
-                },
-                modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
-            ) { Text(stringResource(R.string.adhkar_done)) }
+        if (state.hasEnd) {
+            item {
+                Button(
+                    onClick = {
+                        actions.onMarkDone(true)
+                        actions.onBack()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
+                ) { Text(stringResource(R.string.adhkar_done)) }
+            }
         }
     }
 }

@@ -21,5 +21,7 @@ sealed interface DhikrPart {
 
     data class Note(val text: BookText) : DhikrPart
 
-    data class Verses(val range: VerseRange, val firstWord: Int? = null, val lastWord: Int? = null) : DhikrPart
+    data class Verses(val range: VerseRange, val firstWord: Int? = null, val lastWord: Int? = null) : DhikrPart {
+        val isPartial: Boolean get() = firstWord != null || lastWord != null
+    }
 }

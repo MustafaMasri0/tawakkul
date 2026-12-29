@@ -19,6 +19,7 @@ import com.tawakkul.core.model.Word
 import com.tawakkul.core.testing.FakeAdhkarProgressRepository
 import com.tawakkul.core.testing.FakeAdhkarRepository
 import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
+import com.tawakkul.core.testing.FakeFavoriteDhikrRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
@@ -42,6 +43,7 @@ class AdhkarSetViewModelTest {
 
     private val progress = FakeAdhkarProgressRepository(AdhkarFixtures.sets)
     private val settings = FakeAdhkarSettingsRepository()
+    private val favorites = FakeFavoriteDhikrRepository()
 
     @Test
     fun aDhikrIsCountedUpToItsTargetAndNoFurther() = runTest {
@@ -137,6 +139,17 @@ class AdhkarSetViewModelTest {
     }
 
     @Test
+    fun theHeartKeepsADhikrAndLetsItGo() = runTest {
+        val viewModel = open()
+
+        viewModel.onFavorite(AdhkarFixtures.peace.id, true)
+        assertEquals(listOf(false, true, false), viewModel.ready.dhikr.map { it.isFavorite })
+
+        viewModel.onFavorite(AdhkarFixtures.peace.id, false)
+        assertEquals(emptyList<Int>(), favorites.favorites.value)
+    }
+
+    @Test
     fun versesComeFromTheirPageWithThePersonsTranslation() = runTest {
         val sets = mapOf(AdhkarSet.Morning to listOf(SetDhikr(ikhlas)))
         val viewModel = open(FakeAdhkarProgressRepository(sets), FakeAdhkarRepository(sets = sets))
@@ -169,8 +182,8 @@ class AdhkarSetViewModelTest {
             adhkar,
             progress,
             settings,
-            quran,
-            FakeTranslationRepository(),
+            favorites,
+            PassageLoader(quran, FakeTranslationRepository()),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel

@@ -2,6 +2,7 @@ package com.tawakkul.feature.adhkar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.designsystem.component.StarMark
@@ -34,17 +36,28 @@ import com.tawakkul.core.designsystem.component.countOf
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.SetProgress
+import com.tawakkul.core.navigation.AdhkarSetRoute
+import com.tawakkul.core.navigation.FavoriteDhikrRoute
+import com.tawakkul.core.navigation.OccasionsRoute
+import com.tawakkul.core.navigation.OwnDhikrListRoute
 
 @Composable
 internal fun AdhkarScreen(
     state: AdhkarUiState,
-    onOpenSet: (AdhkarSet) -> Unit,
+    onOpen: (NavKey) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onOpenSet = { set: AdhkarSet -> onOpen(AdhkarSetRoute(set)) }
     Scaffold(
         modifier = modifier,
-        topBar = { ScreenTopBar(title = stringResource(R.string.adhkar_title), onBack = onBack) },
+        topBar = {
+            ScreenTopBar(
+                title = stringResource(R.string.adhkar_title),
+                onBack = onBack,
+                actions = { SearchButton { onOpen(OccasionsRoute(searching = true)) } },
+            )
+        },
     ) { padding ->
         if (state is AdhkarUiState.Ready) {
             Column(
@@ -60,24 +73,53 @@ internal fun AdhkarScreen(
                     ),
             ) {
                 MomentCard(state.moment, state.minutesLeft, onOpen = { onOpenSet(state.moment.set) })
-                Text(
-                    text = stringResource(R.string.adhkar_daily),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(
-                            start = dimensionResource(R.dimen.adhkar_margin),
-                            top = dimensionResource(R.dimen.adhkar_page_bottom),
-                            bottom = dimensionResource(R.dimen.adhkar_section_bottom),
-                        )
-                        .semantics { heading() },
-                )
+                SectionTitle(stringResource(R.string.adhkar_daily))
                 state.sets.forEachIndexed { index, progress ->
                     SetRow(progress, index, state.sets.size, onOpen = { onOpenSet(progress.set) })
                 }
+                BookSection(onOpen)
+                YoursSection(state.favorites, onOpen)
             }
         }
     }
+}
+
+@Composable
+private fun ColumnScope.BookSection(onOpen: (NavKey) -> Unit) {
+    SectionTitle(stringResource(R.string.adhkar_book_and_dua))
+    LinkRow(
+        title = stringResource(R.string.adhkar_occasions),
+        detail = stringResource(R.string.adhkar_occasions_detail),
+        icon = R.drawable.adhkar_ic_menu_book,
+        index = 0,
+        count = 1,
+        onClick = { onOpen(OccasionsRoute()) },
+    )
+}
+
+@Composable
+private fun ColumnScope.YoursSection(favorites: Int, onOpen: (NavKey) -> Unit) {
+    SectionTitle(stringResource(R.string.adhkar_yours))
+    LinkRow(
+        title = stringResource(R.string.adhkar_favorites),
+        detail = if (favorites == 0) {
+            stringResource(R.string.adhkar_favorites_detail)
+        } else {
+            pluralStringResource(R.plurals.adhkar_saved, favorites, localizedNumber(favorites))
+        },
+        icon = R.drawable.adhkar_ic_favorite,
+        index = 0,
+        count = 2,
+        onClick = { onOpen(FavoriteDhikrRoute) },
+    )
+    LinkRow(
+        title = stringResource(R.string.adhkar_own),
+        detail = stringResource(R.string.adhkar_own_detail),
+        icon = R.drawable.adhkar_ic_add_circle,
+        index = 1,
+        count = 2,
+        onClick = { onOpen(OwnDhikrListRoute) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -151,7 +193,7 @@ private fun SetRow(progress: SetProgress, index: Int, count: Int, onOpen: () -> 
     SegmentedListItem(
         onClick = onOpen,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = rowColors(),
         leadingContent = { Icon(painterResource(progress.set.icon), contentDescription = null) },
         trailingContent = {
             when {

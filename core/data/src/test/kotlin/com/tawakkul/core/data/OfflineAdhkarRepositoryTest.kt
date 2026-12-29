@@ -4,12 +4,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.AdhkarDatabase
 import com.tawakkul.core.database.di.adhkarDatabaseBuilder
 import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.DhikrCount
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.TranslationSearchText
 import com.tawakkul.core.model.VerseRange
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,7 +31,7 @@ class OfflineAdhkarRepositoryTest {
     @Before
     fun open() {
         database = adhkarDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
-        repository = OfflineAdhkarRepository(database.adhkarDao())
+        repository = OfflineAdhkarRepository(database.adhkarDao(), Dispatchers.IO)
     }
 
     @After
@@ -38,6 +40,8 @@ class OfflineAdhkarRepositoryTest {
     private suspend fun ids(set: AdhkarSet) = repository.set(set).map { it.dhikr.id }
 
     private suspend fun dhikr(id: Int) = repository.dhikr(listOf(id)).single()
+
+    private suspend fun found(query: String) = repository.search(query).dhikr.map { it.dhikr.id }
 
     private suspend fun arabicOf(id: Int) = dhikr(id).parts.filterIsInstance<DhikrPart.Words>().first().arabic
 
@@ -118,30 +122,49 @@ class OfflineAdhkarRepositoryTest {
     @Test
     fun findsADhikrInArabicEnglishOrTransliteration() = runTest {
         listOf("اللهم بك أصبحنا", "with your power morning", "Allahumma bika asbahna", "allāhumma BIKA asbah").forEach {
-            assertTrue(it, 780 in repository.search(it).map { dhikr -> dhikr.id })
+            assertTrue(it, 780 in found(it))
         }
-        assertTrue(1000 in repository.search("الحي القيوم سنة").map { it.id })
-        assertTrue(repository.search("دعاء السفر").any { it.id == 2070 })
-        assertFalse(repository.search("السفر").any { it.id == 10 })
-        assertEquals(emptyList<Any>(), repository.search("  "))
-        assertEquals(emptyList<Any>(), repository.search("\"*"))
+        assertTrue(1000 in found("الحي القيوم سنة"))
+        assertTrue(repository.search("دعاء السفر").chapters.any { it.number == 96 })
+        assertFalse(10 in found("السفر"))
+        assertTrue(repository.search("  ").isEmpty)
+        assertTrue(repository.search("\"*").isEmpty)
     }
 
     @Test
     fun findsVersesByTheirNameTransliterationAndTranslation() = runTest {
         listOf("آية الكرسي", "ayat al-kursi").forEach { query ->
-            assertTrue(query, repository.search(query).map { it.id }.containsAll(listOf(710, 750, 1000)))
+            assertTrue(query, found(query).containsAll(listOf(710, 750, 1000)))
         }
-        assertEquals(listOf(2350), repository.search("rabbana atina").map { it.id })
-        assertEquals(listOf(2060, 2070), repository.search("sakhkhara").map { it.id })
-        assertTrue(repository.search("Our Lord give us good in this world").any { it.id == 2350 })
-        assertTrue(repository.search("الإخلاص").map { it.id }.containsAll(listOf(701, 761, 990)))
+        assertEquals(listOf(2350), found("rabbana atina"))
+        assertEquals(listOf(2060, 2070), found("sakhkhara"))
+        assertTrue(2350 in found("Our Lord give us good in this world"))
+        assertTrue(found("الإخلاص").containsAll(listOf(701, 761, 990)))
+    }
+
+    @Test
+    fun findsAnOccasionByItsNameAndNotEveryDhikrInIt() = runTest {
+        val travel = repository.search("travel")
+
+        assertTrue(travel.chapters.map { it.number }.containsAll(listOf(96, 101, 102, 103)))
+        assertEquals(travel.dhikr.map { it.dhikr.id }.distinct(), travel.dhikr.map { it.dhikr.id })
+        assertTrue(travel.dhikr.all { match -> match.text?.matches.orEmpty().isNotEmpty() })
+    }
+
+    @Test
+    fun showsTheWordsThatMatched() = runTest {
+        val arabic = repository.search("بك اصبحنا").dhikr.first { it.dhikr.id == 780 }
+
+        val transliterated = checkNotNull(repository.search("bika asbah").dhikr.first { it.dhikr.id == 780 }.text)
+        assertEquals(listOf("bika", "asbahna"), transliterated.matches.take(2).map(transliterated.text::substring))
+        assertTrue(ArabicSearchText.containsArabic(checkNotNull(arabic.text).text))
+        assertEquals("The morning and evening Adhkār", arabic.chapter.title.english)
     }
 
     @Test
     fun allahummaIsNotFoundAsAnotherWord() = runTest {
-        assertEquals(listOf(1820), repository.search("بارك لهم").map { it.id })
-        assertTrue(repository.search("اللهم").size > 100)
+        assertEquals(listOf(1820), found("بارك لهم"))
+        assertTrue(found("اللهم").size > 100)
     }
 
     @Test

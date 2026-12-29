@@ -105,8 +105,13 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - After-prayer, morning and evening are separate, complete sets as in Hisn al-Muslim, even where verses repeat. Finishing the after-prayer set offers "Continue to morning adhkar" or evening.
 - A set keeps its exact place until its time comes round again: morning at Fajr, evening at Asr, sleep at Maghrib, after-prayer at each adhan.
 - The app shows the book's own source and grading and adds no judgement. A dhikr without a grading or virtue shows neither.
+- Where the book quotes part of a verse, only those words show, and the translation says it is the whole verse, such as "Al-Mu'minun 23:14 in full".
 - Long counts use the book's full number. "Ten times, or once" aims for ten and accepts one.
+- "All occasions" lists the book's 132 chapters by number. Search lives there and finds occasions first, then dhikr, with the matching words tinted. The search button on the Adhkar page opens it ready to type.
+- A chapter opens with the counter, but its counts are not kept. Chapters without a counter are plain pages. So are the daily chapters, because their counting belongs to the sets; a single dhikr opened from Search or Favorites still gets its counter.
+- The heart sits in the top bar while counting, with Copy and Share in the menu. Plain reading has all three under each dhikr. Shared text ends with the book's source and its name.
 - An own dhikr has a text and an optional target; without one it is a free counter.
+- An own dhikr at its target shows the star, and the next tap starts a new round. Reset asks nothing and offers Undo; deleting asks first.
 - What was done today shows only as a star beside each finished set. No history, totals or streaks.
 - People who allowed notifications get the morning and evening reminders without a question. Others are asked once, after finishing their first morning or evening set. A finished set sends no reminder.
 - The sleep reminder is offered once, when the sleep adhkar are first opened, at 22:30 unless changed.

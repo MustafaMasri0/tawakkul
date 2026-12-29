@@ -8,4 +8,5 @@ internal class AdhkarSetActions(
     val onMoveTo: (Int) -> Unit = {},
     val onMarkDone: (Boolean) -> Unit = {},
     val onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit = {},
+    val onFavorite: (dhikr: Int, isFavorite: Boolean) -> Unit = { _, _ -> },
 )

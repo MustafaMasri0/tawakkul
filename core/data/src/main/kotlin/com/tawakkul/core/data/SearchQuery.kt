@@ -12,4 +12,11 @@ internal class SearchQuery(words: List<String>) {
 
     fun matches(word: String): Boolean =
         ArabicSearchText.searchForms(word).any { form -> forms.any { word -> word.any(form::startsWith) } }
+
+    fun wordsFoundIn(words: List<String>): Int {
+        val found = words.flatMap(ArabicSearchText::searchForms)
+        return forms.count { word -> found.any { form -> word.any(form::startsWith) } }
+    }
+
+    fun isAllIn(words: List<String>): Boolean = wordsFoundIn(words) == forms.size
 }
