@@ -1,6 +1,6 @@
 # Finding and keeping dhikr
 
-Status: in-review
+Status: done
 Spec: ../spec.md (slice 4, stories 23–28)
 Blocked by: 02
 
