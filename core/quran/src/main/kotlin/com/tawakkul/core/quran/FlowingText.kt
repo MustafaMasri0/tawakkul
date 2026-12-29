@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.WordRange
 
@@ -59,11 +60,15 @@ fun PassageText(
     verses: List<VerseKey>,
     style: QuranTextStyle,
     modifier: Modifier = Modifier,
+    quote: DhikrPart.Verses? = null,
+    highlight: VerseKey? = null,
+    recitedWords: () -> WordRange? = { null },
 ) {
-    val blocks = remember(content.page, verses) { listOf(content.page.verseBlock(*verses.toTypedArray())) }
+    val blocks = remember(content.page, verses, quote) { listOf(content.page.passageBlock(verses, quote)) }
+    val spoken = remember(content, quote) { content.quoting(quote) }
     FlowBox(blocks, content.number, style, justified = false, modifier, centered = true) { layout ->
-        FlowGlyphs(layout, emptySet(), null, { null })
-        VerseSemantics(content, verses, layout, emptyList())
+        FlowGlyphs(layout, setOfNotNull(highlight), null, recitedWords)
+        VerseSemantics(spoken, verses, layout, emptyList())
     }
 }
 

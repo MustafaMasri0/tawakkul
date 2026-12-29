@@ -11,10 +11,6 @@ import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.Dhikr
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.SetProgress
-import com.tawakkul.core.model.Surah
-import com.tawakkul.core.model.VerseKey
-import com.tawakkul.core.model.VerseRange
-import com.tawakkul.core.quran.MushafPageContent
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -159,7 +155,3 @@ data class DhikrUi(
 ) {
     val target: Int get() = dhikr.count?.full ?: 0
 }
-
-data class Passage(val range: VerseRange, val surah: Surah, val pages: List<PassagePage>, val translation: String?)
-
-data class PassagePage(val content: MushafPageContent, val verses: List<VerseKey>)

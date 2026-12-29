@@ -57,7 +57,7 @@ internal fun AdhkarSetScreen(state: AdhkarSetUiState, actions: AdhkarSetActions,
                 subtitle = ready?.let { countOf((page + 1).coerceAtMost(it.dhikr.size), it.dhikr.size) },
                 actions = {
                     if (ready != null) {
-                        shown?.let { FavoriteButton(it.isFavorite) { kept -> actions.onFavorite(it.dhikr.id, kept) } }
+                        shown?.let { FavoriteButton(it.isFavorite, onFavorite = { kept -> actions.onFavorite(it.dhikr.id, kept) }) }
                         OverflowMenu(
                             readingChoices(ready, shown, actions, sharing, onTextSize = { showsTextSize = true }) +
                                 listOfNotNull(doneChoice(ready, actions)),

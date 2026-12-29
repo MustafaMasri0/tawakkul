@@ -62,7 +62,7 @@ internal fun DhikrText(
                 is DhikrPart.Words -> ArabicText(part.arabic, settings.textSize)
 
                 is DhikrPart.Verses -> PassagePages(
-                    dhikr.passages.firstOrNull { it.range == part.range },
+                    dhikr.passages.firstOrNull { it.part == part },
                     settings.textSize,
                 )
 
@@ -131,7 +131,7 @@ private fun ArabicText(text: String, size: Int) {
 private fun PassagePages(passage: Passage?, size: Int) {
     val verseSize = with(LocalDensity.current) { size.sp.toDp() }
     passage?.pages?.forEach { (content, verses) ->
-        PassageText(content, verses, QuranTextStyle(verseSize, VERSE_LINES))
+        PassageText(content, verses, QuranTextStyle(verseSize, VERSE_LINES), quote = passage.part)
     }
 }
 

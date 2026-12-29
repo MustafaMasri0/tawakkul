@@ -39,7 +39,7 @@ internal fun ChapterScreen(state: ChapterUiState, actions: AdhkarSetActions, mod
                 field = { TwoLineTitle(title) },
                 actions = {
                     if (ready != null) {
-                        shown?.let { FavoriteButton(it.isFavorite) { kept -> actions.onFavorite(it.dhikr.id, kept) } }
+                        shown?.let { FavoriteButton(it.isFavorite, onFavorite = { kept -> actions.onFavorite(it.dhikr.id, kept) }) }
                         OverflowMenu(
                             readingChoices(ready, shown, actions, sharing, ready.canCount) { showsTextSize = true },
                         )
