@@ -1,9 +1,15 @@
 package com.tawakkul.feature.reader
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -13,20 +19,32 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.adhkarSetIcon
+import com.tawakkul.core.designsystem.component.adhkarSetNameResource
 import com.tawakkul.core.designsystem.component.clockTime
+import com.tawakkul.core.designsystem.component.countOf
 import com.tawakkul.core.designsystem.component.countdownTo
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.prayerName
@@ -79,26 +97,94 @@ internal fun RecitationPill(recitation: ReaderRecitation, surah: Surah, hubOpen:
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarActions) {
+    var asksToDismiss by remember(liveState.destination) { mutableStateOf(false) }
     PillLayout(hubOpen, actions.onOpenHub) {
-        SplitButtonDefaults.TonalLeadingButton(
-            onClick = { actions.onOpen(liveState.destination) },
-            modifier = Modifier.widthIn(max = pillWidth()),
-        ) {
-            Icon(
-                painter = painterResource(DesignR.drawable.designsystem_ic_schedule),
-                contentDescription = null,
-                modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
-            )
-            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            PillLabel(liveState.label)
+        Box {
+            SplitButtonDefaults.TonalLeadingButton(
+                onClick = { actions.onOpen(liveState.destination) },
+                modifier = Modifier
+                    .widthIn(max = pillWidth())
+                    .then(if (liveState.canBeDismissed) dismissible { asksToDismiss = true } else Modifier),
+            ) {
+                Icon(
+                    painter = painterResource(liveState.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
+                )
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                PillLabel(liveState.label, Modifier.weight(1f, fill = false))
+                if (liveState is LiveState.Adhkar && liveState.said != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.reader_adhkar_count,
+                            countOf(liveState.said ?: 0, liveState.size),
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+            DropdownMenu(
+                expanded = asksToDismiss,
+                onDismissRequest = { asksToDismiss = false },
+                shape = MaterialTheme.shapes.large,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 0.dp,
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reader_not_now)) },
+                    onClick = {
+                        asksToDismiss = false
+                        actions.onDismissLiveState(liveState)
+                    },
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun dismissible(onAsk: () -> Unit): Modifier {
+    val label = stringResource(R.string.reader_not_now)
+    val haptics = LocalHapticFeedback.current
+    val ask by rememberUpdatedState(onAsk)
+    return Modifier
+        .semantics {
+            onLongClick(label) {
+                ask()
+                true
+            }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    waitForUpOrCancellation(PointerEventPass.Initial)
+                    true
+                }
+                if (released == null) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    ask()
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+        }
+}
+
+private val LiveState.icon: Int
+    get() = when (this) {
+        is LiveState.Adhkar -> adhkarSetIcon(set)
+        LiveState.SetPrayerTimes, is LiveState.NextPrayer -> DesignR.drawable.designsystem_ic_schedule
+    }
 
 private val LiveState.label: String
     @Composable
     get() = when (this) {
         LiveState.SetPrayerTimes -> stringResource(R.string.reader_set_prayer_times)
+
+        is LiveState.Adhkar -> stringResource(adhkarSetNameResource(set))
 
         is LiveState.NextPrayer -> {
             val name = prayerName(prayer, isJumuah)

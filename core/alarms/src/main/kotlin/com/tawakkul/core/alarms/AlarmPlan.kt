@@ -1,5 +1,6 @@
 package com.tawakkul.core.alarms
 
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerSound
@@ -12,11 +13,17 @@ import java.time.temporal.ChronoUnit
 
 internal data class AlarmPlan(val next: List<PrayerAlarm> = emptyList(), val due: List<PrayerAlarm> = emptyList())
 
-internal fun planAlarms(settings: AlertSettings, timetable: Timetable, zone: ZoneId, now: Instant): AlarmPlan {
-    if (!settings.isOn) return AlarmPlan()
-    val today = now.atZone(zone).toLocalDate()
-    val (coming, past) = (-1..DAYS_AHEAD)
-        .flatMap { alarmsOn(today.plusDays(it.toLong()), settings, timetable) }
+internal fun planAlarms(
+    alerts: AlertSettings,
+    adhkar: AdhkarSettings,
+    timetable: Timetable?,
+    phoneZone: ZoneId,
+    now: Instant,
+): AlarmPlan {
+    val today = now.atZone(timetable?.place?.zone ?: phoneZone).toLocalDate()
+    val dates = (-1L..DAYS_AHEAD).map(today::plusDays)
+    val prayers = timetable?.takeIf { alerts.isOn }?.let { times -> dates.flatMap { alarmsOn(it, alerts, times) } }
+    val (coming, past) = (prayers.orEmpty() + adhkarAlarms(adhkar, timetable, phoneZone, dates))
         .partition { it.at > now }
     return AlarmPlan(
         next = coming.distinctBy { it.kind to it.prayer },
@@ -44,4 +51,4 @@ private fun alarmsOn(date: LocalDate, settings: AlertSettings, timetable: Timeta
 
 internal val LatestNotification: Duration = Duration.ofMinutes(30)
 
-private const val DAYS_AHEAD = 3
+private const val DAYS_AHEAD = 3L

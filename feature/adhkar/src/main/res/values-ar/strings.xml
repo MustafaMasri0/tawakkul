@@ -6,10 +6,6 @@
     <string name="adhkar_evening">المساء</string>
     <string name="adhkar_after_prayer">بعد الصلاة</string>
     <string name="adhkar_sleep">قبل النوم</string>
-    <string name="adhkar_morning_title">أذكار الصباح</string>
-    <string name="adhkar_evening_title">أذكار المساء</string>
-    <string name="adhkar_after_prayer_title">أذكار بعد الصلاة</string>
-    <string name="adhkar_sleep_title">أذكار النوم</string>
     <string name="adhkar_morning_time">بعد الفجر</string>
     <string name="adhkar_evening_time">بعد العصر</string>
     <string name="adhkar_after_prayer_time">بعد كل صلاة مفروضة</string>
@@ -64,4 +60,26 @@
         <item quantity="other">%1$s مرة</item>
     </plurals>
     <string name="adhkar_times_or">%1$s أو %2$s</string>
+    <string name="adhkar_continue_morning">المتابعة إلى أذكار الصباح</string>
+    <string name="adhkar_continue_evening">المتابعة إلى أذكار المساء</string>
+    <string name="adhkar_question">هل تريد تذكيرًا بعد الفجر وبعد العصر؟</string>
+    <string name="adhkar_question_body">إشعار هادئ لأذكار الصباح وآخر لأذكار المساء، ولا يصل شيء إذا اكتملت.</string>
+    <string name="adhkar_no_thanks">لا، شكرًا</string>
+    <string name="adhkar_remind_me">نعم، ذكّرني</string>
+    <string name="adhkar_sleep_offer">هل تريد تذكيرًا عند %1$s؟</string>
+    <string name="adhkar_sleep_offer_body">إشعار هادئ واحد كل ليلة لأذكار النوم. يمكن تغيير وقته من الإعدادات.</string>
+    <string name="adhkar_reminders">التذكيرات</string>
+    <string name="adhkar_unfinished_time">إن لم تكتمل، قبل المغرب بـ٣٠ دقيقة</string>
+    <string name="adhkar_every_night">كل ليلة</string>
+    <string name="adhkar_sleep_reminder_time">وقت تذكير النوم</string>
+    <string name="adhkar_save">حفظ</string>
+    <string name="adhkar_cancel">إلغاء</string>
+    <string name="adhkar_while_saying">أثناء الذكر</string>
+    <string name="adhkar_vibration">الاهتزاز</string>
+    <string name="adhkar_vibration_detail">خفيف مع كل لمسة، وأقوى عند الاكتمال</string>
+    <string name="adhkar_notifications_off">لا يمكن إظهار التذكيرات</string>
+    <string name="adhkar_notifications_off_body">الإشعارات مغلقة لتوكّل في إعدادات الهاتف.</string>
+    <string name="adhkar_needs_city">التذكيرات تحتاج إلى مدينتك</string>
+    <string name="adhkar_needs_city_body">من دونها لا يصل إلا تذكير النوم.</string>
+    <string name="adhkar_choose_city">اختيار المدينة</string>
 </resources>

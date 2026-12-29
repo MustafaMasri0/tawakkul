@@ -74,6 +74,9 @@ data object AdhkarRoute : PanelRoute
 data class AdhkarSetRoute(val set: AdhkarSet) : PanelRoute
 
 @Serializable
+data object AdhkarSettingsRoute : PanelRoute
+
+@Serializable
 data object NamesRoute : PanelRoute
 
 @Serializable

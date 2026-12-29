@@ -11,6 +11,7 @@ import com.tawakkul.core.audio.download.RecitationDownloads
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
 import com.tawakkul.core.data.TimetableRepository
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.model.ReadingSettings
@@ -74,8 +75,9 @@ class SettingsViewModel @Inject constructor(
         maySilence = maySilence,
         showsCountdown = settings.countdown.isOn,
         health = when {
-            !report.isOn -> AlertsHealth.NothingOn
-            report.problems.isNotEmpty() -> AlertsHealth.Blocked
+            !report.expectsAnything -> AlertsHealth.NothingOn
+            (report.problems - AlertProblem.NoneOn).isNotEmpty() -> AlertsHealth.Blocked
+            !report.isOn -> AlertsHealth.OnlyAdhkar
             report.isQuietNow -> AlertsHealth.Quiet
             else -> AlertsHealth.Fine
         },
@@ -123,6 +125,6 @@ data class AlertSummary(
     val health: AlertsHealth = AlertsHealth.NothingOn,
 )
 
-enum class AlertsHealth { NothingOn, Fine, Quiet, Blocked }
+enum class AlertsHealth { NothingOn, OnlyAdhkar, Fine, Quiet, Blocked }
 
 enum class IqamaOrigin { Mosque, Country, None }

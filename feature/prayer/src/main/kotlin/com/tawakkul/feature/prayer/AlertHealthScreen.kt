@@ -23,12 +23,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.tawakkul.core.alarms.AlarmKind
 import com.tawakkul.core.alarms.health.HealthReport
 import com.tawakkul.core.alarms.health.PhoneMaker
 import com.tawakkul.core.designsystem.R as DesignR
+import com.tawakkul.core.designsystem.component.adhkarSetNameResource
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.prayerName
+import com.tawakkul.core.model.AdhkarReminder
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AlertProblem
+import com.tawakkul.core.model.ExpectedAlert
 import java.time.ZoneId
 
 @Composable
@@ -78,7 +83,7 @@ private fun CheckItem(
         supportingContent = {
             Column {
                 Text(detail)
-                if (buttonBelow) FixButton(title, check.fix) { onFix(check.problem) }
+                if (buttonBelow) FixButton(title, check.fix) { check.problem?.let(onFix) }
             }
         },
         trailingContent = when {
@@ -89,7 +94,7 @@ private fun CheckItem(
             buttonBelow -> null
 
             else -> {
-                { FixButton(title, check.fix) { onFix(check.problem) } }
+                { FixButton(title, check.fix) { check.problem?.let(onFix) } }
             }
         },
     ) {
@@ -140,19 +145,33 @@ private fun NoteItem(note: Note, index: Int, count: Int) {
 @Composable
 private fun HealthReport.detail(check: Check, isFine: Boolean): String {
     val lost = missed.takeIf { check.problem == AlertProblem.Missed }
+    val language = LocalConfiguration.current.locales[0]
     return when {
         lost != null -> {
             val time = clockTime(lost.at.atZone(ZoneId.systemDefault()).toLocalTime())
-            stringResource(check.whenWrong, prayerName(lost.prayer), time)
+            stringResource(check.whenWrong, lost.name(), time)
         }
 
         check.problem == AlertProblem.NoneOn && isFine -> {
             val names = on.sorted().map { prayerName(it) }
-            ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
+            ListFormatter.getInstance(language).format(names)
+        }
+
+        check.problem == null -> {
+            val names = adhkar.sorted().map { it.set }.distinct().map { stringResource(adhkarSetNameResource(it)) }
+            ListFormatter.getInstance(language).format(names)
         }
 
         else -> stringResource(if (isFine) check.text.detail else check.whenWrong)
     }
+}
+
+@Composable
+private fun ExpectedAlert.name(): String = when (AlarmKind.entries.find { it.name == kind }) {
+    AlarmKind.Adhkar -> stringResource(adhkarSetNameResource(AdhkarReminder.after(prayer).set))
+    AlarmKind.EveningUnfinished -> stringResource(adhkarSetNameResource(AdhkarSet.Evening))
+    AlarmKind.Sleep -> stringResource(adhkarSetNameResource(AdhkarSet.Sleep))
+    AlarmKind.Reminder, AlarmKind.Adhan, AlarmKind.Iqama, null -> prayerName(prayer)
 }
 
 private const val LARGE_TEXT = 1.3f
@@ -162,7 +181,7 @@ private class Line(@StringRes val title: Int, @StringRes val detail: Int)
 private class Note(@DrawableRes val icon: Int, val text: Line)
 
 private class Check(
-    val problem: AlertProblem,
+    val problem: AlertProblem?,
     @DrawableRes val icon: Int,
     val text: Line,
     @StringRes val whenWrong: Int = text.detail,
@@ -190,6 +209,11 @@ private fun HealthReport.checks() = listOfNotNull(
         text = Line(R.string.prayer_health_prayers, R.string.prayer_health_prayers_off),
         fix = R.string.prayer_health_choose,
     ),
+    Check(
+        problem = null,
+        icon = DesignR.drawable.designsystem_ic_wb_twilight,
+        text = Line(R.string.prayer_health_adhkar, R.string.prayer_health_adhkar),
+    ).takeIf { adhkar.isNotEmpty() },
     Check(
         problem = AlertProblem.City,
         icon = DesignR.drawable.designsystem_ic_location_on,

@@ -10,10 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.tawakkul.core.alarms.health.AlertHealth
+import com.tawakkul.core.alarms.notify.EXTRA_OFFERED_ADHKAR
 import com.tawakkul.core.alarms.notify.EXTRA_OPEN_PRAYER_TIMES
 import com.tawakkul.core.alarms.notify.EXTRA_OPEN_READER
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationService
+import com.tawakkul.core.data.AdhkarSettingsRepository
 import com.tawakkul.core.data.IqamaUpdates
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
@@ -38,6 +40,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var iqamaUpdates: IqamaUpdates
+
+    @Inject
+    lateinit var adhkarSettings: AdhkarSettingsRepository
 
     @Inject
     lateinit var alertHealth: AlertHealth
@@ -79,10 +84,17 @@ class MainActivity : AppCompatActivity() {
     private fun open(intent: Intent) {
         val opensRecitation = intent.getBooleanExtra(RecitationService.EXTRA_OPEN_RECITATION, false)
         if (opensRecitation) follow.start()
+        intent.getStringArrayExtra(EXTRA_OFFERED_ADHKAR)?.let(::offerAgain)
         if (opensRecitation || intent.getBooleanExtra(EXTRA_OPEN_READER, false)) {
             notificationTaps.trySend(Opening.Reader)
         } else if (intent.getBooleanExtra(EXTRA_OPEN_PRAYER_TIMES, false)) {
             notificationTaps.trySend(Opening.PrayerTimes)
+        }
+    }
+
+    private fun offerAgain(sets: Array<String>) {
+        lifecycleScope.launch {
+            adhkarSettings.update { it.copy(closed = it.closed.filterKeys { set -> set.name !in sets }) }
         }
     }
 }

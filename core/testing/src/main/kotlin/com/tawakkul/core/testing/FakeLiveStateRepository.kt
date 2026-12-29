@@ -9,4 +9,8 @@ class FakeLiveStateRepository(state: LiveState? = null) : LiveStateRepository {
     val current = MutableStateFlow(state)
 
     override val liveState: Flow<LiveState?> = current
+
+    override suspend fun dismiss(state: LiveState) {
+        current.compareAndSet(state, null)
+    }
 }

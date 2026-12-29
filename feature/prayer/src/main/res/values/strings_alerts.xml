@@ -36,4 +36,6 @@
     <string name="prayer_voice_failed">It couldn\'t be downloaded. We\'ll try again later. Until then, you\'ll hear the phone\'s own notification sound.</string>
     <string name="prayer_voice_volume">Adhan volume</string>
     <string name="prayer_voice_volume_state">%1$s%%</string>
+    <string name="prayer_alerts_after">After this prayer</string>
+    <string name="prayer_alerts_after_detail">A quiet reminder, unless you have already said them</string>
 </resources>

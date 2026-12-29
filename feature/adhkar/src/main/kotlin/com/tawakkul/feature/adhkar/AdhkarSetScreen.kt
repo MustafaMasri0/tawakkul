@@ -70,6 +70,7 @@ internal fun AdhkarSetScreen(state: AdhkarSetUiState, actions: AdhkarSetActions,
                 }
             }
         }
+        if (ready?.asks?.offersSleep == true) SleepOffer(ready.asks, actions)
         if (ready != null && showsTextSize) {
             TextSizeSheet(
                 size = ready.settings.textSize,

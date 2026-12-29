@@ -16,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -42,6 +45,12 @@ internal fun PlainReading(
             moveTo(it)
         }
     }
+    val showsMore = state.progress.isFinished && state.endsWithMore
+    var wasShowingMore by remember { mutableStateOf(showsMore) }
+    LaunchedEffect(showsMore) {
+        if (showsMore && !wasShowingMore) list.animateScrollToItem(state.dhikr.size)
+        wasShowingMore = showsMore
+    }
     LazyColumn(
         state = list,
         contentPadding = PaddingValues(dimensionResource(R.dimen.adhkar_card_padding)),
@@ -63,13 +72,20 @@ internal fun PlainReading(
             }
         }
         item {
-            Button(
-                onClick = {
-                    actions.onMarkDone(true)
-                    actions.onBack()
-                },
-                modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
-            ) { Text(stringResource(R.string.adhkar_done)) }
+            if (showsMore) {
+                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.adhkar_card_padding))) {
+                    EndText(state, actions)
+                    EndButtons(state, actions, Modifier.fillMaxWidth())
+                }
+            } else {
+                Button(
+                    onClick = {
+                        actions.onMarkDone(true)
+                        if (!state.endsWithMore) actions.onBack()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
+                ) { Text(stringResource(R.string.adhkar_done)) }
+            }
         }
     }
 }

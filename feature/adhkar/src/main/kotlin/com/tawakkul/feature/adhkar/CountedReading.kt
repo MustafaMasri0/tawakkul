@@ -145,6 +145,7 @@ private fun ReportPages(pager: PagerState, onMoveTo: (Int) -> Unit, onPageChange
 @Composable
 private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState, onTurnTo: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
+    val vibrates by rememberUpdatedState(state.settings.vibration)
     val page = pager.currentPage
     val dhikr = state.dhikr.getOrNull(page)
     val current by rememberUpdatedState(state)
@@ -155,9 +156,9 @@ private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState, onTurnT
         shown = dhikr
         if (dhikr == null || before?.dhikr?.id != dhikr.dhikr.id || dhikr.times <= before.times) return@LaunchedEffect
         if (dhikr.times < dhikr.target) {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (vibrates) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         } else {
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (vibrates) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             delay(STAR_MILLIS)
             turnTo(current.after(page))
         }
@@ -193,7 +194,7 @@ private fun Pages(
                 .padding(dimensionResource(R.dimen.adhkar_card_padding)),
         ) {
             if (dhikr == null) {
-                EndText(state)
+                EndText(state, actions)
             } else {
                 DhikrText(
                     dhikr = dhikr,
@@ -207,21 +208,6 @@ private fun Pages(
             }
         }
     }
-}
-
-@Composable
-private fun EndText(state: AdhkarSetUiState.Ready) {
-    val missed = state.missed.size
-    Text(
-        text = if (state.progress.isFinished) {
-            stringResource(R.string.adhkar_end_finished)
-        } else {
-            pluralStringResource(R.plurals.adhkar_end_missed, missed, localizedNumber(missed))
-        },
-        style = MaterialTheme.typography.headlineSmall,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -292,9 +278,7 @@ private fun Bottom(
             .heightIn(min = dimensionResource(R.dimen.adhkar_next_height)),
     ) {
         if (page >= state.dhikr.size) {
-            Button(onClick = actions.onBack) {
-                Text(stringResource(if (state.progress.isFinished) R.string.adhkar_done else R.string.adhkar_close))
-            }
+            EndButtons(state, actions)
         } else {
             NextRow(state, page + 1, onClick = { onTurnTo(page + 1) })
         }

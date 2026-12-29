@@ -1,5 +1,6 @@
 package com.tawakkul.feature.prayer
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -7,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
+import com.tawakkul.core.designsystem.component.rememberNotificationsAllowed
 import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.navigation.AdhanVoiceRoute
 import com.tawakkul.core.navigation.CalculationRoute
@@ -22,6 +24,8 @@ fun EntryProviderScope<NavKey>.prayerEntry(navigator: Navigator, onBack: () -> U
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val askForNotifications = rememberNotificationRequest()
+        val notificationsAllowed = rememberNotificationsAllowed()
+        LaunchedEffect(notificationsAllowed) { viewModel.onNotificationsAllowed(notificationsAllowed) }
         LifecycleStartEffect(viewModel) {
             onStopOrDispose { viewModel.onHidden() }
         }
@@ -44,6 +48,10 @@ fun EntryProviderScope<NavKey>.prayerEntry(navigator: Navigator, onBack: () -> U
                 onIqamaReminderChange = {
                     if (it) askForNotifications()
                     viewModel.onIqamaReminderChange(it)
+                },
+                onAdhkarReminderChange = {
+                    if (it) askForNotifications()
+                    viewModel.onAdhkarReminderChange(it)
                 },
                 onOpenIqama = { navigator.navigate(IqamaRoute) },
                 onOpenCalculation = { navigator.navigate(CalculationRoute) },

@@ -18,6 +18,7 @@ import com.tawakkul.core.prayertimes.PrayerSettings
 import com.tawakkul.core.prayertimes.Timetable
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhkarRepository
+import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakeTimetableRepository
 import com.tawakkul.core.testing.SettableClock
@@ -38,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class OfflineAdhkarProgressRepositoryTest {
+    private val settings = FakeAdhkarSettingsRepository()
     private val database = Room
         .inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), UserDatabase::class.java)
         .allowMainThreadQueries()
@@ -245,6 +247,7 @@ class OfflineAdhkarProgressRepositoryTest {
         ),
         dao = dao,
         timetables = FakeTimetableRepository(places),
+        settings = settings,
         clock = clock,
         dispatcher = Dispatchers.Unconfined,
     )

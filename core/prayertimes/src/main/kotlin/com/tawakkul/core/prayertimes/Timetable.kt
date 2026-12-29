@@ -2,6 +2,7 @@ package com.tawakkul.core.prayertimes
 
 import com.tawakkul.core.model.Prayer
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -33,4 +34,17 @@ class Timetable(val place: Place, val settings: PrayerSettings, private val publ
 
     fun khutbah(date: LocalDate): LocalTime? =
         if (date.dayOfWeek == DayOfWeek.FRIDAY) settings.mosqueKhutbah ?: publishedKhutbah(date) else null
+
+    fun standsAt(day: DayTimes, prayer: Prayer): Instant {
+        val adhan = day.adhan.getValue(prayer)
+        val khutbah = if (prayer == Prayer.Dhuhr) khutbah(day.date)?.atDate(day.date)?.atZone(place.zone) else null
+        return khutbah?.toInstant()?.plus(Khutbah)?.coerceAtLeast(adhan)
+            ?: iqama(day)?.get(prayer)
+            ?: (adhan + UsualIqama)
+    }
+
+    private companion object {
+        val Khutbah: Duration = Duration.ofMinutes(30)
+        val UsualIqama: Duration = Duration.ofMinutes(20)
+    }
 }

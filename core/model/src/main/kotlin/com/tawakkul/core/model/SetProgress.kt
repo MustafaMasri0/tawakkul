@@ -10,6 +10,7 @@ data class SetProgress(
     val isMarkedDone: Boolean = false,
     val prayer: Prayer? = null,
     val round: Instant? = null,
+    val touchedAt: Instant? = null,
 ) {
     val missed: List<SetDhikr> get() = dhikr.filterNot { isSaid(it) || isOptional(it) }
 
@@ -27,4 +28,26 @@ data class SetProgress(
     private fun isOptional(dhikr: SetDhikr) = prayer == null && dhikr.prayers.size < Prayer.entries.size
 }
 
-data class DailyAdhkar(val sets: List<SetProgress>, val moment: AdhkarSet)
+data class DailyAdhkar(
+    val sets: List<SetProgress>,
+    val moment: AdhkarSet,
+    val offers: List<AdhkarSet> = emptyList(),
+    val timeBegan: Instant? = null,
+) {
+    fun progress(set: AdhkarSet): SetProgress = sets.first { it.set == set }
+
+    fun unfinished(closed: Map<AdhkarSet, Instant>): SetProgress? = sets
+        .filter { it.isStarted && !it.isFinished && it.isStillOpen(closed[it.set]) }
+        .maxByOrNull { it.touchedAt ?: Instant.MIN }
+
+    fun offer(closed: Map<AdhkarSet, Instant>): SetProgress? = offers.map(::progress).firstOrNull { offered ->
+        val round = offered.round
+        val closedAt = closed[offered.set]
+        !offered.isFinished && (closedAt == null || round == null || closedAt < round)
+    }
+
+    private fun SetProgress.isStillOpen(closedAt: Instant?): Boolean {
+        val touched = touchedAt ?: return false
+        return (timeBegan == null || touched >= timeBegan) && (closedAt == null || closedAt < touched)
+    }
+}

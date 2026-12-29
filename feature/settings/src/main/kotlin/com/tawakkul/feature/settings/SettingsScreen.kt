@@ -37,6 +37,7 @@ import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.methodName
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
+import com.tawakkul.core.navigation.AdhkarSettingsRoute
 import com.tawakkul.core.navigation.AlertHealthRoute
 import com.tawakkul.core.navigation.CalculationRoute
 import com.tawakkul.core.navigation.DownloadsRoute
@@ -63,6 +64,7 @@ fun EntryProviderScope<NavKey>.settingsEntry(navigator: Navigator, onBack: () ->
             onOpenDownloads = { navigator.navigate(DownloadsRoute) },
             onOpenCalculation = { navigator.navigate(CalculationRoute) },
             onOpenIqama = { navigator.navigate(IqamaRoute) },
+            onOpenAdhkar = { navigator.navigate(AdhkarSettingsRoute) },
             alerts = AlertActions(
                 onOpenSilentMode = { navigator.navigate(SilentModeRoute) },
                 onCountdownChange = {
@@ -102,6 +104,7 @@ internal fun SettingsScreen(
     onOpenDownloads: () -> Unit,
     onOpenCalculation: () -> Unit,
     onOpenIqama: () -> Unit,
+    onOpenAdhkar: () -> Unit,
     alerts: AlertActions,
     modifier: Modifier = Modifier,
 ) {
@@ -134,6 +137,10 @@ internal fun SettingsScreen(
                 item { LinkItem(R.string.settings_calculation, calculationDetail(state.prayer), onOpenCalculation) }
                 item { LinkItem(R.string.settings_iqama, iqamaDetail(state.prayer), onOpenIqama) }
                 alertItems(state.alerts, alerts)
+                item { SectionHeader(R.string.settings_adhkar_title) }
+                item {
+                    LinkItem(R.string.settings_adhkar, stringResource(R.string.settings_adhkar_detail), onOpenAdhkar)
+                }
             }
             item { SectionHeader(R.string.settings_about_title) }
             items(Credits) { credit ->
@@ -246,6 +253,7 @@ private fun silentModeDetail(alerts: AlertSummary): String = when {
 private val AlertsHealth.label: Int
     get() = when (this) {
         AlertsHealth.NothingOn -> R.string.settings_health_nothing_on
+        AlertsHealth.OnlyAdhkar -> R.string.settings_health_only_adhkar
         AlertsHealth.Fine -> R.string.settings_health_fine
         AlertsHealth.Quiet -> R.string.settings_health_quiet
         AlertsHealth.Blocked -> R.string.settings_health_blocked

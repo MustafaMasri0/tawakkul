@@ -54,6 +54,7 @@ import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.navigation.ContentsRoute
 import com.tawakkul.core.navigation.HubRoute
+import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.PlayerRoute
 import com.tawakkul.core.navigation.SearchRoute
@@ -117,6 +118,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 onOpenSearch = { openOverActions(SearchRoute()) },
                 onOpenHub = { if (compact) navigator.navigate(HubRoute) else panel.toggleHub() },
                 onOpen = navigator::navigate,
+                onDismissLiveState = viewModel::onDismissLiveState,
             ),
         )
     }
@@ -149,6 +151,7 @@ internal data class ReaderActions(
     val onOpenSearch: () -> Unit = {},
     val onOpenHub: () -> Unit = {},
     val onOpen: (NavKey) -> Unit = {},
+    val onDismissLiveState: (LiveState) -> Unit = {},
 )
 
 @Composable

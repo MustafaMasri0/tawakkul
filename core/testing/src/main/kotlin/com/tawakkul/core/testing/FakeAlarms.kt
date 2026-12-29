@@ -1,6 +1,7 @@
 package com.tawakkul.core.testing
 
 import com.tawakkul.core.alarms.AdhanRequest
+import com.tawakkul.core.alarms.AdhkarNotice
 import com.tawakkul.core.alarms.AlarmSink
 import com.tawakkul.core.alarms.Announcer
 import com.tawakkul.core.alarms.PrayerAlarm
@@ -33,6 +34,7 @@ class FakeRinger(override var state: RingerState = RingerState.Normal) : Ringer 
 class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
     val played = mutableListOf<AdhanRequest>()
     val notified = mutableListOf<Pair<PrayerAlarm, Boolean>>()
+    val reminded = mutableListOf<Pair<AdhkarNotice, Boolean>>()
     var question: City? = null
         private set
 
@@ -43,6 +45,10 @@ class FakeAnnouncer(var canPlay: Boolean = true) : Announcer {
 
     override fun notify(alarm: PrayerAlarm, withSound: Boolean) {
         notified += alarm to withSound
+    }
+
+    override fun remind(notice: AdhkarNotice, withSound: Boolean) {
+        reminded += notice to withSound
     }
 
     override fun askToUpdateTimes(city: City) {
