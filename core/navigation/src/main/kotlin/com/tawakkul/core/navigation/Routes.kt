@@ -1,6 +1,7 @@
 package com.tawakkul.core.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.VerseKey
 import kotlinx.serialization.Serializable
@@ -68,6 +69,9 @@ data object QiblaRoute : PanelRoute
 
 @Serializable
 data object AdhkarRoute : PanelRoute
+
+@Serializable
+data class AdhkarSetRoute(val set: AdhkarSet) : PanelRoute
 
 @Serializable
 data object NamesRoute : PanelRoute

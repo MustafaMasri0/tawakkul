@@ -56,9 +56,6 @@
     <string name="reader_view_flowing">متّصل</string>
     <string name="reader_view_verse_by_verse">آية آية</string>
     <string name="reader_mushaf_hint">صفحة المصحف بتخطيط ثابت من ١٥ سطرًا. اختر «متّصل» لتغيير حجم الخط.</string>
-    <string name="reader_text_size">حجم الخط</string>
-    <string name="reader_smaller_text">تصغير الخط</string>
-    <string name="reader_larger_text">تكبير الخط</string>
     <string name="reader_pinch_hint">يمكنك أيضًا تكبير النص أو تصغيره بإصبعين.</string>
     <string name="reader_line_spacing">تباعد الأسطر</string>
     <string name="reader_spacing_compact">متقارب</string>

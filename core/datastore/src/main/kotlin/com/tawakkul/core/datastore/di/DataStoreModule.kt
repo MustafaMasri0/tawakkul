@@ -35,6 +35,10 @@ annotation class HiddenProblemsStore
 @Retention(AnnotationRetention.BINARY)
 annotation class AlertArrivalsStore
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AdhkarSettingsStore
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataStoreModule {
@@ -84,4 +88,12 @@ internal object DataStoreModule {
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("alert_arrivals") }
+
+    @Provides
+    @Singleton
+    @AdhkarSettingsStore
+    fun adhkarSettingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        ) { context.preferencesDataStoreFile("adhkar_settings") }
 }

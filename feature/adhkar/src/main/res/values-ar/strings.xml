@@ -1,4 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="adhkar_adhkar_title">الأذكار</string>
+    <string name="adhkar_title">الأذكار</string>
+    <string name="adhkar_daily">اليومية</string>
+    <string name="adhkar_morning">الصباح</string>
+    <string name="adhkar_evening">المساء</string>
+    <string name="adhkar_after_prayer">بعد الصلاة</string>
+    <string name="adhkar_sleep">قبل النوم</string>
+    <string name="adhkar_morning_title">أذكار الصباح</string>
+    <string name="adhkar_evening_title">أذكار المساء</string>
+    <string name="adhkar_after_prayer_title">أذكار بعد الصلاة</string>
+    <string name="adhkar_sleep_title">أذكار النوم</string>
+    <string name="adhkar_morning_time">بعد الفجر</string>
+    <string name="adhkar_evening_time">بعد العصر</string>
+    <string name="adhkar_after_prayer_time">بعد كل صلاة مفروضة</string>
+    <string name="adhkar_sleep_time">عند النوم</string>
+    <string name="adhkar_after">بعد %1$s</string>
+    <string name="adhkar_moment_detail">%1$s · %2$s</string>
+    <plurals name="adhkar_about_minutes">
+        <item quantity="zero">نحو %1$s دقيقة</item>
+        <item quantity="one">نحو دقيقة</item>
+        <item quantity="two">نحو دقيقتين</item>
+        <item quantity="few">نحو %1$s دقائق</item>
+        <item quantity="many">نحو %1$s دقيقة</item>
+        <item quantity="other">نحو %1$s دقيقة</item>
+    </plurals>
+    <string name="adhkar_start">ابدأ</string>
+    <string name="adhkar_continue">متابعة</string>
+    <string name="adhkar_open">فتح</string>
+    <string name="adhkar_finished">تمت</string>
+    <string name="adhkar_more">خيارات أخرى</string>
+    <string name="adhkar_on_one_page">القراءة في صفحة واحدة</string>
+    <string name="adhkar_one_by_one">العدّ ذكرًا ذكرًا</string>
+    <string name="adhkar_mark_done">تحديد كمكتملة</string>
+    <string name="adhkar_mark_not_done">إلغاء الاكتمال</string>
+    <string name="adhkar_translation">المعنى</string>
+    <string name="adhkar_transliteration">النطق</string>
+    <string name="adhkar_virtue">الفضل</string>
+    <string name="adhkar_explanation">الشرح</string>
+    <string name="adhkar_unfolded">موسّع</string>
+    <string name="adhkar_folded">مطويّ</string>
+    <string name="adhkar_next">الذكر التالي</string>
+    <string name="adhkar_previous">الذكر السابق</string>
+    <string name="adhkar_next_of">التالي · %1$s</string>
+    <string name="adhkar_end">ختام الأذكار</string>
+    <string name="adhkar_end_finished">اكتملت هذه الأذكار</string>
+    <plurals name="adhkar_end_missed">
+        <item quantity="zero">بقي %1$s ذكر</item>
+        <item quantity="one">بقي ذكر واحد</item>
+        <item quantity="two">بقي ذكران</item>
+        <item quantity="few">بقيت %1$s أذكار</item>
+        <item quantity="many">بقي %1$s ذكرًا</item>
+        <item quantity="other">بقي %1$s ذكر</item>
+    </plurals>
+    <string name="adhkar_say_missed">العودة إليها</string>
+    <string name="adhkar_done">تم</string>
+    <string name="adhkar_close">إغلاق</string>
+    <plurals name="adhkar_times">
+        <item quantity="zero">%1$s مرة</item>
+        <item quantity="one">مرة واحدة</item>
+        <item quantity="two">مرتان</item>
+        <item quantity="few">%1$s مرات</item>
+        <item quantity="many">%1$s مرة</item>
+        <item quantity="other">%1$s مرة</item>
+    </plurals>
+    <string name="adhkar_times_or">%1$s أو %2$s</string>
 </resources>

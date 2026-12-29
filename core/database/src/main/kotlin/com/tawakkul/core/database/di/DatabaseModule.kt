@@ -6,7 +6,6 @@ import com.tawakkul.core.database.AdhkarDatabase
 import com.tawakkul.core.database.DeviceDatabase
 import com.tawakkul.core.database.QuranDatabase
 import com.tawakkul.core.database.UserDatabase
-import com.tawakkul.core.database.dao.AdhkarDao
 import com.tawakkul.core.database.dao.BookmarkDao
 import com.tawakkul.core.database.dao.QuranDao
 import com.tawakkul.core.database.dao.QuranSearchDao
@@ -32,13 +31,6 @@ internal object DatabaseModule {
 
     @Provides
     fun quranSearchDao(database: QuranDatabase): QuranSearchDao = database.quranSearchDao()
-
-    @Provides
-    @Singleton
-    fun adhkarDatabase(@ApplicationContext context: Context): AdhkarDatabase = adhkarDatabaseBuilder(context).build()
-
-    @Provides
-    fun adhkarDao(database: AdhkarDatabase): AdhkarDao = database.adhkarDao()
 
     @Provides
     @Singleton

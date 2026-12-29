@@ -36,4 +36,10 @@
     <string name="designsystem_method_russia">Spiritual Administration of Muslims, Russia</string>
     <string name="designsystem_asr_standard">Shafi\'i Asr</string>
     <string name="designsystem_asr_hanafi">Hanafi Asr</string>
+    <string name="designsystem_of">%1$s of %2$s</string>
+    <string name="designsystem_count">Count</string>
+    <string name="designsystem_count_complete">Complete</string>
+    <string name="designsystem_text_size">Text size</string>
+    <string name="designsystem_smaller_text">Smaller text</string>
+    <string name="designsystem_larger_text">Larger text</string>
 </resources>

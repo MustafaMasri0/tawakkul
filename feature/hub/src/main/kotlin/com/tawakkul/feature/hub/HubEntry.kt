@@ -11,6 +11,7 @@ import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.designsystem.component.rememberPhoneSettings
 import com.tawakkul.core.designsystem.component.setting
 import com.tawakkul.core.model.AlertProblem
+import com.tawakkul.core.navigation.AdhkarRoute
 import com.tawakkul.core.navigation.AlertHealthRoute
 import com.tawakkul.core.navigation.CalendarRoute
 import com.tawakkul.core.navigation.CityRoute
@@ -54,6 +55,7 @@ fun EntryProviderScope<NavKey>.hubEntry(navigator: Navigator, onBack: () -> Unit
                 onOpenAlerts = { navigator.navigate(PrayerRoute(it)) },
                 onOpenQibla = { navigator.navigate(QiblaRoute) },
                 onOpenMonth = { navigator.navigate(CalendarRoute) },
+                onOpenAdhkar = { navigator.navigate(AdhkarRoute) },
                 onContinueReading = onContinueReading,
                 onOpenSettings = { navigator.navigate(SettingsRoute) },
             ),

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="adhkar_flat">0dp</dimen>
+    <dimen name="adhkar_margin">16dp</dimen>
+    <dimen name="adhkar_gap">8dp</dimen>
+    <dimen name="adhkar_segment_gap">2dp</dimen>
+    <dimen name="adhkar_section_bottom">12dp</dimen>
+    <dimen name="adhkar_page_bottom">32dp</dimen>
+    <dimen name="adhkar_card_padding">24dp</dimen>
+    <dimen name="adhkar_small_icon">18dp</dimen>
+    <dimen name="adhkar_text_gap">16dp</dimen>
+    <dimen name="adhkar_counter">200dp</dimen>
+    <dimen name="adhkar_counter_smallest">112dp</dimen>
+    <dimen name="adhkar_end_star">96dp</dimen>
+    <dimen name="adhkar_next_height">56dp</dimen>
+</resources>

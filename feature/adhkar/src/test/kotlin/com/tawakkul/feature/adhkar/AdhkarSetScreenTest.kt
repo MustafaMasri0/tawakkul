@@ -1,0 +1,191 @@
+package com.tawakkul.feature.adhkar
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.AdhkarSettings
+import com.tawakkul.core.model.SetProgress
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xhdpi", sdk = [35])
+class AdhkarSetScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var progress by mutableStateOf(AdhkarFixtures.progress())
+    private var settings by mutableStateOf(AdhkarSettings())
+    private var closed = 0
+
+    private val counter = hasClickAction() and SemanticsMatcher("is the counter") {
+        it.config.getOrNull(SemanticsProperties.StateDescription)?.contains(Regex(" of |Complete")) == true
+    }
+
+    @Test
+    fun aTapOnTheWordsCounts() {
+        show()
+
+        repeat(2) { compose.onNodeWithText("أَسْتَغْفِرُ اللَّهَ").performClick() }
+
+        compose.onNode(hasStateDescription("2 of 3")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aTapOnAButtonDoesNotCount() {
+        show()
+
+        compose.onNodeWithText("Transliteration").performClick()
+
+        compose.onNodeWithText("Astaghfirullāh").assertIsDisplayed()
+        compose.onNode(hasStateDescription("0 of 3")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theNextDhikrComesByItself() {
+        show()
+
+        say(times = 3)
+
+        compose.onNodeWithText("2 of 3").assertIsDisplayed()
+        compose.onNode(hasStateDescription("0 of 1")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aSkippedDhikrIsOfferedAtTheEndAndLeadsToTheStar() {
+        show()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        say(times = 1)
+        say(times = 10)
+
+        compose.onNodeWithText("1 dhikr left to say").assertIsDisplayed()
+        compose.onNodeWithText("Go back").performClick()
+        say(times = 3)
+
+        compose.onNodeWithText("You have finished this set").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun itOpensAtTheKeptPlace() {
+        progress = AdhkarFixtures.progress(said = mapOf(661 to 3)).copy(place = 920)
+        show()
+
+        compose.onNodeWithText("3 of 3").assertIsDisplayed()
+        compose.onNode(hasStateDescription("0 of 10")).assertIsDisplayed()
+    }
+
+    @Test
+    fun aNewRoundReturnsToTheBeginning() {
+        progress = AdhkarFixtures.progress(said = mapOf(661 to 3)).copy(place = 920)
+        show()
+
+        progress = AdhkarFixtures.progress().copy(round = Instant.EPOCH)
+
+        compose.onNodeWithText("1 of 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenReaderCanMoveWithoutSwiping() {
+        show()
+        val actions = compose.onNode(counter).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+
+        compose.runOnUiThread { actions.first { it.label == "Next dhikr" }.action() }
+
+        compose.onNodeWithText("2 of 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun markingAsDoneShowsTheEnd() {
+        show()
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Mark as done").performClick()
+
+        compose.onNodeWithText("You have finished this set").assertIsDisplayed()
+    }
+
+    @Test
+    fun atTheLargestTextLongWordsScrollAndTheCounterStays() {
+        RuntimeEnvironment.setFontScale(2f)
+        settings = AdhkarSettings(textSize = 36, transliteration = true)
+        progress = AdhkarFixtures.progress().copy(place = 662)
+        show()
+
+        compose.onNode(counter).assertIsDisplayed().performClick()
+
+        assertTrue(progress.said.containsKey(662))
+    }
+
+    @Test
+    fun tappingOnWhileTheNextDhikrSlidesInDoesNotStopIt() {
+        show()
+        repeat(3) { compose.onNode(counter).performClick() }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(STAR_MILLIS)
+        while (compose.onAllNodes(hasStateDescription("0 of 1")).fetchSemanticsNodes().isEmpty()) {
+            compose.mainClock.advanceTimeByFrame()
+        }
+
+        compose.onNode(counter).performClick()
+        compose.mainClock.autoAdvance = true
+
+        compose.onNodeWithText("أَسْتَغْفِرُ اللَّهَ").assertIsNotDisplayed()
+    }
+
+    private fun say(times: Int) {
+        repeat(times) { compose.onNode(counter).performClick() }
+        compose.mainClock.advanceTimeBy(STAR_MILLIS)
+        compose.waitForIdle()
+    }
+
+    private fun show() = compose.setContent {
+        TawakkulTheme {
+            AdhkarSetScreen(
+                state = AdhkarFixtures.ready(progress, settings),
+                actions = AdhkarSetActions(
+                    onBack = { closed++ },
+                    onCount = { index -> progress = progress.plusOne(index) },
+                    onMarkDone = { progress = progress.copy(isMarkedDone = it) },
+                    onSettingsChange = { settings = it(settings) },
+                ),
+            )
+        }
+    }
+
+    private fun SetProgress.plusOne(index: Int): SetProgress {
+        val item = dhikr[index]
+        val times = (timesSaid(item) + 1).coerceAtMost(checkNotNull(item.dhikr.count).full)
+        return copy(said = said + (item.dhikr.id to times))
+    }
+
+    private companion object {
+        const val STAR_MILLIS = 800L
+    }
+}

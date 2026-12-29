@@ -88,6 +88,15 @@ def typography_block(name, scale):
     return "\n".join(lines)
 
 
+def reading_block(styles):
+    lines = ["object ReadingTypography {"]
+    for name, v in styles.items():
+        style = name.split(" ")[0]
+        lines.append(f"    val {style} = {v['font'].lower()}({v['size']}, {v['line']}, {v['weight']})")
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def widget_colors(scheme):
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>"]
     for name, role in WIDGET_ROLES.items():
@@ -119,6 +128,8 @@ def main():
         + typography_block("LatinTypography", tokens["typeScale"]["latin"])
         + "\n\n"
         + typography_block("ArabicTypography", tokens["typeScale"]["arabic"])
+        + "\n\n"
+        + reading_block(tokens["typeScale"]["reading"])
         + "\n"
     )
     (OUT / "TypographyTokens.kt").write_text(typography)

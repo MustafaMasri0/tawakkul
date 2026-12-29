@@ -94,16 +94,17 @@ class HubScreenTest {
                 onUseLocation = { opened += "location" },
                 onChooseCity = { opened += "city" },
                 onContinueReading = { opened += "reader" },
+                onOpenAdhkar = { opened += "adhkar" },
                 onOpenSettings = { opened += "settings" },
             ),
         )
 
-        listOf("Use my location", "Choose city", "Continue reading").forEach {
+        listOf("Use my location", "Choose city", "Continue reading", "Adhkar").forEach {
             compose.onNodeWithText(it).performClick()
         }
         compose.onNodeWithContentDescription("Settings").performClick()
 
-        assertEquals(listOf("location", "city", "reader", "settings"), opened)
+        assertEquals(listOf("location", "city", "reader", "adhkar", "settings"), opened)
     }
 
     @Test

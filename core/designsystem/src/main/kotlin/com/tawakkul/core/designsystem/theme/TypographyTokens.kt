@@ -37,3 +37,10 @@ internal val ArabicTypography = Typography(
     labelMedium = rubik(13, 20, 500),
     labelSmall = rubik(12, 18, 500),
 )
+
+object ReadingTypography {
+    val adhkarArabic = amiri(24, 48, 400)
+    val longArabic = amiri(19, 36, 400)
+    val translation = rubik(17, 28, 400)
+    val transliteration = rubik(15, 24, 400)
+}

@@ -29,9 +29,9 @@ internal fun QuranPage.flowBlocks(): List<FlowBlock> = buildList {
     if (run.isNotEmpty()) add(run.toWords())
 }
 
-internal fun QuranPage.verseBlock(verse: VerseKey): FlowBlock.Words {
+internal fun QuranPage.verseBlock(vararg verses: VerseKey): FlowBlock.Words {
     val all = lines.filterIsInstance<PageLine.Verses>().toWords()
-    return all.copy(words = all.words.filter { it.verse == verse })
+    return all.copy(words = all.words.filter { it.verse in verses })
 }
 
 private fun List<PageLine.Verses>.toWords() = FlowBlock.Words(
@@ -46,6 +46,7 @@ internal fun layoutFlow(
     fonts: PageFonts,
     measurer: TextMeasurer,
     density: Density,
+    centered: Boolean = false,
 ): PageLayout {
     val glyphs = mutableListOf<PlacedGlyph>()
     var row = 0
@@ -71,8 +72,10 @@ internal fun layoutFlow(
                 val rows = flow.wrap(geometry.textWidth)
                 rows.forEachIndexed { index, words ->
                     val fill = justified && index < rows.lastIndex
-                    flow.place(words, geometry.textWidth, fill).forEach { (word, start, scale) ->
-                        glyphs += placeWord(block.words[word], layouts[word], start, scale, row, geometry)
+                    val placed = flow.place(words, geometry.textWidth, fill)
+                    val shift = if (centered) placed.last().left / 2 else 0f
+                    placed.forEach { (word, start, scale) ->
+                        glyphs += placeWord(block.words[word], layouts[word], start - shift, scale, row, geometry)
                     }
                     row++
                 }

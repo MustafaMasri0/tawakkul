@@ -58,4 +58,7 @@
     <string name="hub_see_why">See how to fix it</string>
     <string name="hub_some_notifications_off">Some prayer alerts are off</string>
     <string name="hub_some_notifications_off_body">A kind of Tawakkul notification is off in your phone\'s settings, so some alerts can\'t show.</string>
+    <string name="hub_explore">Explore</string>
+    <string name="hub_adhkar">Adhkar</string>
+    <string name="hub_adhkar_detail">Morning, evening, after prayer, before sleep</string>
 </resources>

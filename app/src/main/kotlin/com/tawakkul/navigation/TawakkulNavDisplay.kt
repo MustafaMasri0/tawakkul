@@ -73,7 +73,7 @@ fun TawakkulNavDisplay(openings: Flow<Opening>, modifier: Modifier = Modifier) {
                 cityEntry(onBack)
                 calculationEntries(navigator, onBack)
                 reliabilityEntries(navigator, onBack)
-                adhkarEntry(onBack)
+                adhkarEntry(navigator, onBack)
                 namesEntry(onBack)
                 calendarEntry(onBack)
                 settingsEntry(navigator, onBack)

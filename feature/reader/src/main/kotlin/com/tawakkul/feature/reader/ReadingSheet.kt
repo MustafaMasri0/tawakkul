@@ -1,6 +1,5 @@
 package com.tawakkul.feature.reader
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,25 +10,18 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,12 +32,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ConnectedGroup
 import com.tawakkul.core.designsystem.component.QuickCloseSheet
-import com.tawakkul.core.designsystem.component.localizedNumber
+import com.tawakkul.core.designsystem.component.TextSizeControl
 import com.tawakkul.core.model.LineSpacing
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
@@ -74,8 +65,13 @@ internal fun ReadingSheet(
             SheetTitle(onDismiss)
             ViewGroup(settings.view, actions.onViewChange)
             if (settings.view == ReadingView.Mushaf) MushafHint()
-            SheetLabel(R.string.reader_text_size)
-            TextSizeControl(settings.textSize, settings.view != ReadingView.Mushaf, actions.onTextSizeChange)
+            SheetLabel(DesignR.string.designsystem_text_size)
+            TextSizeControl(
+                size = settings.textSize,
+                sizes = TextSize.sizes,
+                onSizeChange = actions.onTextSizeChange,
+                enabled = settings.view != ReadingView.Mushaf,
+            )
             if (settings.view != ReadingView.Mushaf) PinchHint()
             SheetLabel(R.string.reader_line_spacing)
             LineSpacingGroup(
@@ -174,62 +170,6 @@ private fun LineSpacingGroup(selected: LineSpacing, enabled: Boolean, onSelect: 
         ),
         enabled = enabled,
     ) { Text(stringResource(it.label), textAlign = TextAlign.Center) }
-}
-
-@Composable
-private fun TextSizeControl(size: Int, enabled: Boolean, onSizeChange: (Int) -> Unit) {
-    val sliderLabel = stringResource(R.string.reader_text_size)
-    var requested by remember { mutableIntStateOf(size) }
-    val sizeText = localizedNumber(requested)
-    val sliderState = rememberSliderState(
-        value = size.toFloat(),
-        steps = (TextSize.MAX - TextSize.MIN) / TextSize.STEP - 1,
-        trackRange = TextSize.MIN.toFloat()..TextSize.MAX.toFloat(),
-    )
-    val request = { next: Int ->
-        requested = next
-        sliderState.value = next.toFloat()
-        onSizeChange(next)
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.reader_sheet_label_gap)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilledTonalIconButton(
-            onClick = { request(requested - TextSize.STEP) },
-            enabled = enabled && requested > TextSize.MIN,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.reader_ic_text_decrease),
-                contentDescription = stringResource(R.string.reader_smaller_text),
-            )
-        }
-        Slider(
-            state = sliderState,
-            onValueChange = { value ->
-                sliderState.value = value
-                val next = TextSize.nearest(value)
-                if (next != requested) {
-                    requested = next
-                    onSizeChange(next)
-                }
-            },
-            enabled = enabled,
-            modifier = Modifier.weight(1f).semantics {
-                contentDescription = sliderLabel
-                stateDescription = sizeText
-            },
-        )
-        FilledTonalIconButton(
-            onClick = { request(requested + TextSize.STEP) },
-            enabled = enabled && requested < TextSize.MAX,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.reader_ic_text_increase),
-                contentDescription = stringResource(R.string.reader_larger_text),
-            )
-        }
-    }
 }
 
 @Composable

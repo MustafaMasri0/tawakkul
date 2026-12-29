@@ -4,15 +4,24 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.tawakkul.core.database.dao.AdhkarProgressDao
 import com.tawakkul.core.database.dao.BookmarkDao
 import com.tawakkul.core.database.dao.ReadingPositionDao
 import com.tawakkul.core.database.dao.RecentPlaceDao
+import com.tawakkul.core.database.model.AdhkarPlaceEntity
+import com.tawakkul.core.database.model.AdhkarSaidEntity
 import com.tawakkul.core.database.model.BookmarkEntity
 import com.tawakkul.core.database.model.ReadingPositionEntity
 import com.tawakkul.core.database.model.RecentPlaceEntity
 
 @Database(
-    entities = [ReadingPositionEntity::class, BookmarkEntity::class, RecentPlaceEntity::class],
+    entities = [
+        ReadingPositionEntity::class,
+        BookmarkEntity::class,
+        RecentPlaceEntity::class,
+        AdhkarSaidEntity::class,
+        AdhkarPlaceEntity::class,
+    ],
     version = UserDatabase.VERSION,
 )
 abstract class UserDatabase : RoomDatabase() {
@@ -22,11 +31,13 @@ abstract class UserDatabase : RoomDatabase() {
 
     abstract fun recentPlaceDao(): RecentPlaceDao
 
+    abstract fun adhkarProgressDao(): AdhkarProgressDao
+
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val FILE_NAME = "user.db"
 
-        val MIGRATIONS = arrayOf<Migration>(AddBookmarks, AddRecentPlaces)
+        val MIGRATIONS = arrayOf<Migration>(AddBookmarks, AddRecentPlaces, AddAdhkarProgress)
     }
 }
 
@@ -49,6 +60,19 @@ internal object AddRecentPlaces : Migration(startVersion = 2, endVersion = 3) {
         db.execSQL(
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_recent_place_edition_surah_ayah` " +
                 "ON `recent_place` (`edition`, `surah`, `ayah`)",
+        )
+    }
+}
+
+internal object AddAdhkarProgress : Migration(startVersion = 3, endVersion = 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `adhkar_said` (`adhkar_set` TEXT NOT NULL, `dhikr` INTEGER NOT NULL, " +
+                "`times` INTEGER NOT NULL, `touched_at` INTEGER NOT NULL, PRIMARY KEY(`adhkar_set`, `dhikr`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `adhkar_place` (`adhkar_set` TEXT NOT NULL, `dhikr` INTEGER, " +
+                "`is_done` INTEGER NOT NULL, `touched_at` INTEGER NOT NULL, PRIMARY KEY(`adhkar_set`))",
         )
     }
 }
