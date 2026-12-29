@@ -122,7 +122,7 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TextSizeSheet(size: Int, onSizeChange: (Int) -> Unit, onDismiss: () -> Unit) {
+internal fun TextSizeSheet(size: Int, onSizeChange: (Int) -> Unit, onDismiss: () -> Unit) {
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),

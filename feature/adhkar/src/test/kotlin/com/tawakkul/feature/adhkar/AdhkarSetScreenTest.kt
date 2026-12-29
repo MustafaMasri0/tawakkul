@@ -21,8 +21,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.SetProgress
+import com.tawakkul.core.model.VerseRange
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +46,8 @@ class AdhkarSetScreenTest {
     private var progress by mutableStateOf(AdhkarFixtures.progress())
     private var settings by mutableStateOf(AdhkarSettings())
     private var closed = 0
+    private var recited by mutableStateOf<RecitedVerses?>(null)
+    private val opened = mutableListOf<VerseRange>()
 
     private val counter = hasClickAction() and SemanticsMatcher("is the counter") {
         it.config.getOrNull(SemanticsProperties.StateDescription)?.contains(Regex(" of |Complete")) == true
@@ -134,6 +138,27 @@ class AdhkarSetScreenTest {
     }
 
     @Test
+    fun theSleepSetEndsWithAlMulk() {
+        progress = AdhkarFixtures.progress(AdhkarSet.Sleep, isMarkedDone = true)
+        show()
+
+        compose.onNodeWithContentDescription("Play, Surah Al-Mulk").performClick()
+        compose.onNodeWithContentDescription("Pause, Surah Al-Mulk").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open in the Mushaf, Surah Al-Mulk").performClick()
+
+        assertEquals(listOf(AlMulk), opened)
+        assertTrue(progress.said.isEmpty())
+    }
+
+    @Test
+    fun otherSetsEndWithoutAlMulk() {
+        progress = AdhkarFixtures.progress(isMarkedDone = true)
+        show()
+
+        compose.onNodeWithText("Surah Al-Mulk").assertDoesNotExist()
+    }
+
+    @Test
     fun atTheLargestTextLongWordsScrollAndTheCounterStays() {
         RuntimeEnvironment.setFontScale(2f)
         settings = AdhkarSettings(textSize = 36, transliteration = true)
@@ -196,11 +221,15 @@ class AdhkarSetScreenTest {
     private fun show() = compose.setContent {
         TawakkulTheme {
             AdhkarSetScreen(
-                state = AdhkarFixtures.ready(progress, settings),
+                state = AdhkarFixtures.ready(progress, settings).copy(recited = recited),
                 actions = AdhkarSetActions(
                     onBack = { closed++ },
                     onCount = { index -> progress = progress.plusOne(index) },
                     onMarkDone = { progress = progress.copy(isMarkedDone = it) },
+                    passages = PassageActions(
+                        onPlay = { recited = RecitedVerses(it, verse = null, isPlaying = true) },
+                        onOpen = { opened += it },
+                    ),
                     onSettingsChange = { settings = it(settings) },
                 ),
             )

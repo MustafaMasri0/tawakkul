@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,7 +32,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.isArabicUi
 import com.tawakkul.core.designsystem.theme.ReadingTypography
@@ -41,14 +39,14 @@ import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AdhkarTextSize
 import com.tawakkul.core.model.BookText
 import com.tawakkul.core.model.DhikrPart
-import com.tawakkul.core.quran.PassageText
-import com.tawakkul.core.quran.QuranTextStyle
 
 @Composable
 internal fun DhikrText(
     dhikr: DhikrUi,
     settings: AdhkarSettings,
     modifier: Modifier = Modifier,
+    recited: RecitedVerses? = null,
+    passageActions: PassageActions? = null,
     chips: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -61,10 +59,9 @@ internal fun DhikrText(
             when (part) {
                 is DhikrPart.Words -> ArabicText(part.arabic, settings.textSize)
 
-                is DhikrPart.Verses -> PassagePages(
-                    dhikr.passages.firstOrNull { it.part == part },
-                    settings.textSize,
-                )
+                is DhikrPart.Verses -> dhikr.passages.firstOrNull { it.part == part }?.let {
+                    PassageView(it, settings.textSize, recited, passageActions)
+                }
 
                 is DhikrPart.Note -> NoteText(part.text, isInstruction, settings.textSize)
             }
@@ -80,6 +77,7 @@ internal fun MeaningChips(
     settings: AdhkarSettings,
     onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit,
     modifier: Modifier = Modifier,
+    hasTransliteration: Boolean = true,
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(
@@ -91,8 +89,10 @@ internal fun MeaningChips(
         MeaningChip(R.string.adhkar_translation, settings.translation) { shown ->
             onSettingsChange { it.copy(translation = shown) }
         }
-        MeaningChip(R.string.adhkar_transliteration, settings.transliteration) { shown ->
-            onSettingsChange { it.copy(transliteration = shown) }
+        if (hasTransliteration) {
+            MeaningChip(R.string.adhkar_transliteration, settings.transliteration) { shown ->
+                onSettingsChange { it.copy(transliteration = shown) }
+            }
         }
     }
 }
@@ -128,14 +128,6 @@ private fun ArabicText(text: String, size: Int) {
 }
 
 @Composable
-private fun PassagePages(passage: Passage?, size: Int) {
-    val verseSize = with(LocalDensity.current) { size.sp.toDp() }
-    passage?.pages?.forEach { (content, verses) ->
-        PassageText(content, verses, QuranTextStyle(verseSize, VERSE_LINES), quote = passage.part)
-    }
-}
-
-@Composable
 private fun NoteText(text: BookText, isInstruction: Boolean, size: Int) {
     if (isInstruction && isArabicUi()) {
         ArabicText(text.arabic, size)
@@ -165,13 +157,18 @@ private fun Meanings(dhikr: DhikrUi, settings: AdhkarSettings) {
     }
     if (settings.translation) {
         (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(Passage::translation)).forEach {
-            Text(
-                text = it,
-                style = ReadingTypography.translation.at(settings.textSize),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            TranslationText(it, settings.textSize)
         }
     }
+}
+
+@Composable
+internal fun TranslationText(text: String, size: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = ReadingTypography.translation.at(size),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -213,7 +210,7 @@ private fun Unfolding(label: Int, text: BookText) {
 }
 
 @Composable
-private fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
+internal fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
 
 private fun TextStyle.at(size: Int): TextStyle {
     val scale = size.toFloat() / AdhkarTextSize.DEFAULT
@@ -221,5 +218,4 @@ private fun TextStyle.at(size: Int): TextStyle {
 }
 
 private const val ARABIC = "ar"
-private const val VERSE_LINES = 2.1f
 private const val HALF_TURN = 180f

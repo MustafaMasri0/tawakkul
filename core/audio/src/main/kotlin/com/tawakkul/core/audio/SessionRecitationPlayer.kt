@@ -133,8 +133,8 @@ internal class SessionRecitationPlayer @Inject constructor(
     override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
         passages.passage(from, to, reciter.filterNotNull().first())
 
-    override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
-        request { start(from, to, again) }
+    override fun play(from: VerseKey, to: VerseKey?, again: Boolean, sleep: SleepChoice?) {
+        request { start(from, to, again, sleep = sleep) }
     }
 
     private fun request(start: suspend () -> Boolean) {
@@ -142,14 +142,18 @@ internal class SessionRecitationPlayer @Inject constructor(
         starting = scope.launch { if (!start()) abandonedRequests.tryEmit(Unit) }
     }
 
-    private suspend fun start(from: VerseKey, to: VerseKey?, again: Boolean, target: RecitedWord? = null): Boolean {
+    private suspend fun start(
+        from: VerseKey,
+        to: VerseKey?,
+        again: Boolean,
+        target: RecitedWord? = null,
+        sleep: SleepChoice? = null,
+    ): Boolean {
         val passage = passages.passage(from, to, reciter.filterNotNull().first())
         if (!mayPlay(passage)) return false
         val items = passages.mediaItems(passage)
-        if (!again) {
-            controls.forgetRepeats()
-            sleepTimer.clear()
-        }
+        if (!again) controls.forgetRepeats()
+        if (!again || sleep != null) sleepTimer.choose(sleep)
         sleepTimer.clearIfOverdue()
         conductor.adopt(controls.options.first())
         val step = RecitedStep(target?.let { passage.indexOf(it.verse) } ?: 0)
@@ -163,7 +167,7 @@ internal class SessionRecitationPlayer @Inject constructor(
             true
         } else {
             finish()
-            start(from, to, again = true, target)
+            start(from, to, again = true, target, sleep)
         }
     }
 
@@ -189,6 +193,12 @@ internal class SessionRecitationPlayer @Inject constructor(
         starting?.cancel()
         returning?.cancel()
         player?.pause() ?: finish()
+    }
+
+    override fun stop() {
+        if (starting?.isActive == true) abandonedRequests.tryEmit(Unit)
+        starting?.cancel()
+        finish()
     }
 
     override fun resume() {

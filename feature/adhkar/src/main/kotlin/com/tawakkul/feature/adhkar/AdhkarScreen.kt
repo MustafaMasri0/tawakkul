@@ -39,6 +39,7 @@ import com.tawakkul.core.model.SetProgress
 internal fun AdhkarScreen(
     state: AdhkarUiState,
     onOpenSet: (AdhkarSet) -> Unit,
+    onOpenDuas: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,23 +61,62 @@ internal fun AdhkarScreen(
                     ),
             ) {
                 MomentCard(state.moment, state.minutesLeft, onOpen = { onOpenSet(state.moment.set) })
-                Text(
-                    text = stringResource(R.string.adhkar_daily),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(
-                            start = dimensionResource(R.dimen.adhkar_margin),
-                            top = dimensionResource(R.dimen.adhkar_page_bottom),
-                            bottom = dimensionResource(R.dimen.adhkar_section_bottom),
-                        )
-                        .semantics { heading() },
-                )
+                SectionTitle(R.string.adhkar_daily)
                 state.sets.forEachIndexed { index, progress ->
                     SetRow(progress, index, state.sets.size, onOpen = { onOpenSet(progress.set) })
                 }
+                SectionTitle(R.string.adhkar_book)
+                LinkRow(
+                    title = stringResource(R.string.adhkar_duas),
+                    detail = stringResource(R.string.adhkar_duas_detail),
+                    icon = R.drawable.adhkar_ic_auto_stories,
+                    index = 0,
+                    count = 1,
+                    onOpen = onOpenDuas,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: Int) {
+    Text(
+        text = stringResource(title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(
+                start = dimensionResource(R.dimen.adhkar_margin),
+                top = dimensionResource(R.dimen.adhkar_page_bottom),
+                bottom = dimensionResource(R.dimen.adhkar_section_bottom),
+            )
+            .semantics { heading() },
+    )
+}
+
+@Composable
+internal fun LinkRow(
+    title: String,
+    detail: String,
+    icon: Int,
+    index: Int,
+    count: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = onOpen,
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier,
+        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+        trailingContent = {
+            Icon(painterResource(DesignR.drawable.designsystem_ic_chevron_right), contentDescription = null)
+        },
+        supportingContent = { Text(detail) },
+    ) {
+        Text(title)
     }
 }
 

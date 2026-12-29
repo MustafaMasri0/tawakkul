@@ -5,6 +5,7 @@ import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.Recitation
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.RecitationPlayer
+import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.model.ReadingSettings
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.VerseKey
@@ -318,7 +319,7 @@ class ReaderListeningTest {
     }
 
     private class WaitingPlayer(player: RecitationPlayer) : RecitationPlayer by player {
-        override fun play(from: VerseKey, to: VerseKey?, again: Boolean) = Unit
+        override fun play(from: VerseKey, to: VerseKey?, again: Boolean, sleep: SleepChoice?) = Unit
 
         override fun moveTo(verse: VerseKey, word: Int) = Unit
     }

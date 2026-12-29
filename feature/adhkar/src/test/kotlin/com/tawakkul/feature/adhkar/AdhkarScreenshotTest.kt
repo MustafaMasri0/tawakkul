@@ -13,6 +13,8 @@ import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
+import com.tawakkul.core.model.BookText
+import com.tawakkul.core.model.DuaCollection
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetProgress
 import org.junit.Test
@@ -53,6 +55,37 @@ class AdhkarScreenshotTest(private val language: String, private val mode: Readi
     fun endWithTheStar() = capture("end") { SetPage(finished) }
 
     @Test
+    fun endOfTheSleepSet() = capture("end_sleep") {
+        SetPage(AdhkarFixtures.progress(AdhkarSet.Sleep, isMarkedDone = true))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun endOfTheSleepSetAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture("end_sleep_largest") { SetPage(AdhkarFixtures.progress(AdhkarSet.Sleep, isMarkedDone = true)) }
+    }
+
+    @Test
+    fun duaCollections() = capture("duas") { DuaCollectionsScreen(onOpen = {}, onBack = {}) }
+
+    @Test
+    fun duasFromTheBook() = capture("duas_sunnah") {
+        DuaCollectionScreen(
+            state = DuaCollectionUiState.Ready(
+                DuaCollection.Sunnah,
+                AdhkarFixtures.dhikr.map {
+                    DuaUi.FromBook(DhikrUi(it), BookText("دعاء السجود", "Du'a in prostration"))
+                },
+                AdhkarSettings(),
+            ),
+            onBack = {},
+            onSettingsChange = {},
+            passageActions = PassageActions(),
+        )
+    }
+
+    @Test
     fun onOnePage() = capture("one_page") { SetPage(underWay, AdhkarSettings(plainReading = true)) }
 
     @Test
@@ -80,6 +113,7 @@ class AdhkarScreenshotTest(private val language: String, private val mode: Readi
             ),
         ),
         onOpenSet = {},
+        onOpenDuas = {},
         onBack = {},
     )
 

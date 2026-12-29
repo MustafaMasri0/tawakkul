@@ -8,9 +8,11 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.audio)
     implementation(projects.core.data)
     implementation(projects.core.quran)
 
+    testImplementation(projects.core.database)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.compose.ui.test.junit4)

@@ -7,5 +7,6 @@ internal class AdhkarSetActions(
     val onCount: (Int) -> Unit = {},
     val onMoveTo: (Int) -> Unit = {},
     val onMarkDone: (Boolean) -> Unit = {},
+    val passages: PassageActions = PassageActions(),
     val onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit = {},
 )

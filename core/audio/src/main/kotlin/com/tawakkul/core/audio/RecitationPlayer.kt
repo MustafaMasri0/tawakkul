@@ -16,11 +16,13 @@ interface RecitationPlayer {
 
     suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage
 
-    fun play(from: VerseKey, to: VerseKey? = null, again: Boolean = false)
+    fun play(from: VerseKey, to: VerseKey? = null, again: Boolean = false, sleep: SleepChoice? = null)
 
     fun changeRange(ayahs: IntRange)
 
     fun pause()
+
+    fun stop()
 
     fun resume()
 

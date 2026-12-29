@@ -1,11 +1,6 @@
 package com.tawakkul
 
-import android.app.Application
-import android.content.ComponentName
-import android.content.Intent
-import android.os.Bundle
 import android.os.Looper
-import androidx.annotation.OptIn
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -17,16 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
-import androidx.media3.common.C
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
-import com.tawakkul.core.audio.RecitationService
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -35,13 +21,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-@OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-mdpi")
@@ -49,28 +33,18 @@ class ListeningJourneyTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val service = Robolectric.buildService(RecitationService::class.java)
+    @get:Rule
+    val recitation = SilentRecitation(mapOf(1 to 1..7))
+
     private lateinit var screen: ActivityScenario<MainActivity>
 
     @Before
     fun openTheAppWithAlFatihahOnThePhone() {
-        val surah = File(app.filesDir, "recitations/Alafasy_128kbps/001").apply { mkdirs() }
-        (1..7).forEach { File(surah, "00$it.mp3").writeBytes(SilentMinutes) }
-        service.create()
-        shadowOf(app).setComponentNameAndServiceForBindService(
-            ComponentName(app, RecitationService::class.java),
-            service.get().onBind(Intent(MediaSessionService.SERVICE_INTERFACE)),
-        )
-        playOnTheTestClock()
         screen = ActivityScenario.launch(MainActivity::class.java)
     }
 
     @After
-    fun closeTheApp() {
-        screen.close()
-        service.destroy()
-    }
+    fun closeTheApp() = screen.close()
 
     @Test
     fun theFullPagePlayerStaysOpenAndControlsTheRecitation() {
@@ -152,29 +126,10 @@ class ListeningJourneyTest {
         Thread.sleep(1)
     }
 
-    private fun playOnTheTestClock() {
-        val player = checkNotNull(service.get().onGetSession(notification())).player
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-            .build()
-    }
-
     private fun skipTo(verse: Int) {
-        val session = checkNotNull(service.get().onGetSession(notification()))
-        session.player.seekToNext()
+        recitation.player.seekToNext()
         awaitNode(hasContentDescription("Al-Fatihah $verse. Open the player"))
     }
-
-    private fun notification() = MediaSession.ControllerInfo.createTestOnlyControllerInfo(
-        app.packageName,
-        0,
-        0,
-        0,
-        0,
-        true,
-        Bundle.EMPTY,
-        true,
-    )
 
     private fun awaitNode(matcher: SemanticsMatcher) {
         compose.waitUntil(TIMEOUT) {
@@ -190,16 +145,8 @@ class ListeningJourneyTest {
         const val TIMEOUT = 30_000L
         const val MILLIS = 1_000L
         const val STEPS_PER_SECOND = 50
-        const val RATE = 8_000
-        const val SOUND = RATE * 2 * 180
 
         val openPlayer = hasContentDescription("Open the player", substring = true)
         val backToTheRecitation = hasText("Back to the recitation")
-
-        val SilentMinutes: ByteArray = ByteBuffer.allocate(44 + SOUND).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray()).putInt(36 + SOUND).put("WAVEfmt ".toByteArray())
-            putInt(16).putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16)
-            put("data".toByteArray()).putInt(SOUND)
-        }.array()
     }
 }
