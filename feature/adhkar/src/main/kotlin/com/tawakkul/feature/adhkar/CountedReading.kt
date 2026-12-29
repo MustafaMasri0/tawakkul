@@ -44,7 +44,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -57,7 +56,6 @@ import com.tawakkul.core.designsystem.component.DhikrCounter
 import com.tawakkul.core.designsystem.component.StarMark
 import com.tawakkul.core.designsystem.component.countOf
 import com.tawakkul.core.designsystem.component.isArabicUi
-import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.ReadingTypography
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.quran.surahName

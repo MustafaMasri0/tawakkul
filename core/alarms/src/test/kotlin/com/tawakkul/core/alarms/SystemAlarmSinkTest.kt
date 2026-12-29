@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.Prayer
 import java.time.Duration
 import java.time.Instant
@@ -75,6 +76,19 @@ class SystemAlarmSinkTest {
         sink.replaceAll(emptyList())
         sink.replaceAll(listOf(tomorrow), stillDue = listOf(maghrib))
         assertEquals(listOf(tomorrow), shadowOf(manager).scheduledAlarms.map { it.alarm() })
+    }
+
+    @Test
+    fun anAdhkarAlarmKeepsWhatItRemindsOf() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val evening = alarm(AlarmKind.Adhkar, Prayer.Asr, maghrib.at - Duration.ofHours(2))
+            .copy(reminders = setOf(AdhkarReminder.Evening, AdhkarReminder.AfterDhuhr))
+
+        sink.replaceAll(listOf(evening, maghrib))
+        assertEquals(listOf(evening, maghrib), shadowOf(manager).scheduledAlarms.map { it.alarm() })
+
+        sink.replaceAll(listOf(maghrib))
+        assertEquals(listOf(maghrib), shadowOf(manager).scheduledAlarms.map { it.alarm() })
     }
 
     @Suppress("DEPRECATION")

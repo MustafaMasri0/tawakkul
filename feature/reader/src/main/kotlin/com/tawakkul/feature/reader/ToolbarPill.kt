@@ -43,11 +43,13 @@ import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.adhkarSetIcon
 import com.tawakkul.core.designsystem.component.adhkarSetNameResource
+import com.tawakkul.core.designsystem.component.adhkarSetShortNameResource
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.countOf
 import com.tawakkul.core.designsystem.component.countdownTo
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.prayerName
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.Surah
 import com.tawakkul.core.navigation.LiveState
 import com.tawakkul.core.navigation.PlayerRoute
@@ -104,7 +106,7 @@ internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarAc
                 onClick = { actions.onOpen(liveState.destination) },
                 modifier = Modifier
                     .widthIn(max = pillWidth())
-                    .then(if (liveState.canBeDismissed) dismissible { asksToDismiss = true } else Modifier),
+                    .then(if (liveState.canBeDismissed) Modifier.dismissible { asksToDismiss = true } else Modifier),
             ) {
                 Icon(
                     painter = painterResource(liveState.icon),
@@ -112,16 +114,7 @@ internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarAc
                     modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
                 )
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                PillLabel(liveState.label, Modifier.weight(1f, fill = false))
-                if (liveState is LiveState.Adhkar && liveState.said != null) {
-                    Text(
-                        text = stringResource(
-                            R.string.reader_adhkar_count,
-                            countOf(liveState.said ?: 0, liveState.size),
-                        ),
-                        maxLines = 1,
-                    )
-                }
+                PillLabel(liveState.label)
             }
             DropdownMenu(
                 expanded = asksToDismiss,
@@ -143,11 +136,11 @@ internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarAc
 }
 
 @Composable
-private fun dismissible(onAsk: () -> Unit): Modifier {
+private fun Modifier.dismissible(onAsk: () -> Unit): Modifier {
     val label = stringResource(R.string.reader_not_now)
     val haptics = LocalHapticFeedback.current
     val ask by rememberUpdatedState(onAsk)
-    return Modifier
+    return this
         .semantics {
             onLongClick(label) {
                 ask()
@@ -184,7 +177,11 @@ private val LiveState.label: String
     get() = when (this) {
         LiveState.SetPrayerTimes -> stringResource(R.string.reader_set_prayer_times)
 
-        is LiveState.Adhkar -> stringResource(adhkarSetNameResource(set))
+        is LiveState.Adhkar -> {
+            val name = stringResource(adhkarSetShortNameResource(set))
+            said?.let { stringResource(R.string.reader_adhkar_count, name, countOf(it, size)) }
+                ?: if (set == AdhkarSet.AfterPrayer) name else stringResource(adhkarSetNameResource(set))
+        }
 
         is LiveState.NextPrayer -> {
             val name = prayerName(prayer, isJumuah)

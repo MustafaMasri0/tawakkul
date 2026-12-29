@@ -2,10 +2,6 @@
 <resources>
     <string name="adhkar_title">Adhkar</string>
     <string name="adhkar_daily">Daily</string>
-    <string name="adhkar_morning">Morning</string>
-    <string name="adhkar_evening">Evening</string>
-    <string name="adhkar_after_prayer">After prayer</string>
-    <string name="adhkar_sleep">Before sleep</string>
     <string name="adhkar_morning_time">After Fajr</string>
     <string name="adhkar_evening_time">After Asr</string>
     <string name="adhkar_after_prayer_time">After each obligatory prayer</string>

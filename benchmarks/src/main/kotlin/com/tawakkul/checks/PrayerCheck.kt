@@ -2,7 +2,9 @@ package com.tawakkul.checks
 
 import android.os.SystemClock
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Until
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -47,9 +49,12 @@ abstract class PrayerCheck : AppCheck() {
 
     protected abstract fun prepare()
 
-    protected fun timeOfTheNextPrayer(kind: String): Instant? {
-        val row = find(By.descContains(", Next")).contentDescription
-        val time = LocalTime.parse(Regex("$kind (\\d\\d:\\d\\d)").find(row)?.groupValues?.get(1) ?: return null)
+    protected fun timeOfTheNextPrayer(kind: String): Instant? = nextTime(By.descContains(", Next"), kind)
+
+    protected fun nextTime(prayer: BySelector, kind: String, later: Duration = Duration.ZERO): Instant? {
+        val row = find(prayer).contentDescription
+        val shown = Regex("$kind (\\d\\d:\\d\\d)").find(row)?.groupValues?.get(1) ?: return null
+        val time = LocalTime.parse(shown) + later
         val now = ZonedDateTime.now(riyadh)
         val today = now.with(time)
         return (if (today > now) today else today.plusDays(1)).withSecond(0).toInstant()

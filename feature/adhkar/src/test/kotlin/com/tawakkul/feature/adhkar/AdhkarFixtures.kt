@@ -50,10 +50,17 @@ internal object AdhkarFixtures {
         prayer: Prayer? = null,
     ) = SetProgress(set, sets.getValue(set), said, isMarkedDone = isMarkedDone, prayer = prayer)
 
-    fun ready(progress: SetProgress = progress(), settings: AdhkarSettings = AdhkarSettings()) = AdhkarSetUiState.Ready(
+    fun ready(
+        progress: SetProgress = progress(),
+        settings: AdhkarSettings = AdhkarSettings(),
+        next: AdhkarSet? = null,
+        asks: Asks = Asks(),
+    ) = AdhkarSetUiState.Ready(
         progress = progress,
         dhikr = progress.dhikr.map { DhikrUi(it.dhikr, progress.timesSaid(it), progress.isSaid(it)) },
         settings = settings,
+        next = next,
+        asks = asks,
     )
 
     private fun dhikr(

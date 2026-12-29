@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.ReadingSettings
@@ -90,6 +91,28 @@ class ReaderStatesScreenshotTest {
             .copy(backTo = backTo)
         val name = listOf("reader_reciting", settings.view, settings.pageColour, status, language)
         captureRoboImage("build/outputs/roborazzi/${name.joinToString("_").lowercase()}_$following$basmala.png") {
+            InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) }
+        }
+    }
+
+    @Test
+    fun adhkarInThePill() = pill("en", PageColour.Light, LiveState.Adhkar(AdhkarSet.AfterPrayer))
+
+    @Test
+    fun unfinishedAdhkarInThePillArabic() =
+        pill("ar", PageColour.Night, LiveState.Adhkar(AdhkarSet.Evening, said = 14, size = 22))
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun unfinishedAdhkarInThePillAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        pill("en", PageColour.Sepia, LiveState.Adhkar(AdhkarSet.Sleep, said = 14, size = 22))
+    }
+
+    private fun pill(language: String, colour: PageColour, live: LiveState) {
+        RuntimeEnvironment.setQualifiers("+$language")
+        val state = realReaderState(42, ReadingSettings(pageColour = colour)).copy(liveState = live)
+        captureRoboImage("build/outputs/roborazzi/reader_pill_adhkar_${colour.name.lowercase()}_$language.png") {
             InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) }
         }
     }

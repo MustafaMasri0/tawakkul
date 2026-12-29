@@ -94,7 +94,7 @@ class AlertHealthScreenTest {
     @Test
     fun withEveryAlertOffItNeverLooksFine() {
         show(HealthReport(problems = listOf(AlertProblem.NoneOn)))
-        compose.onNodeWithText("None, so nothing will arrive").assertExists()
+        compose.onNodeWithText("None, so no adhan or prayer alert will arrive").assertExists()
         compose.onNodeWithContentDescription("Choose: Prayers with alerts").performClick()
         assertEquals(listOf(AlertProblem.NoneOn), fixed)
     }

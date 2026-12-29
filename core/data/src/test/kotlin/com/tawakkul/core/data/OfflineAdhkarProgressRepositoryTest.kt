@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.UserDatabase
 import com.tawakkul.core.database.dao.AdhkarProgressDao
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.BookText
 import com.tawakkul.core.model.Dhikr
@@ -25,6 +26,8 @@ import com.tawakkul.core.testing.SettableClock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -48,7 +51,7 @@ class OfflineAdhkarProgressRepositoryTest {
     private val monday = LocalDate.parse("2026-12-28")
     private val riyadh = Place(Cities.Riyadh, Cities.Riyadh.coordinates, chosenByHand = true)
     private val places = FakePlaceRepository(riyadh)
-    private val clock = SettableClock(Instant.EPOCH)
+    private val clock = SettableClock(Instant.EPOCH, Cities.Riyadh.zone)
 
     private val once = dhikr(1, DhikrCount(1))
     private val thrice = dhikr(2, DhikrCount(3))
@@ -220,6 +223,29 @@ class OfflineAdhkarProgressRepositoryTest {
 
         repository.markDone(AdhkarSet.Morning, true)
         assertEquals(AdhkarSet.Morning, repository.daily.first().moment)
+    }
+
+    @Test
+    fun theLastTouchOfASetIsKnownButNotFromTheSharedDhikr() = runTest {
+        clock.now = adhan(Prayer.Asr).plusSeconds(60)
+        repository.say(AdhkarSet.Evening, hundredADay)
+        assertNull(progress(AdhkarSet.Evening).touchedAt)
+
+        repository.say(AdhkarSet.Evening, once)
+        assertEquals(clock.now, progress(AdhkarSet.Evening).touchedAt)
+        assertNull(progress(AdhkarSet.Morning).touchedAt)
+        assertEquals(adhan(Prayer.Asr), repository.daily.first().timeBegan)
+    }
+
+    @Test
+    fun anEarlyBedtimeReminderIsFollowedByTheOffers() = runTest {
+        settings.update { it.copy(reminders = setOf(AdhkarReminder.Sleep), sleepTime = LocalTime.of(20, 0)) }
+        clock.now = LocalDateTime.of(monday, LocalTime.of(20, 5)).atZone(Cities.Riyadh.zone).toInstant()
+
+        assertEquals(listOf(AdhkarSet.Sleep), repository.daily.first().offers)
+
+        settings.update { it.copy(reminders = emptySet()) }
+        assertEquals(emptyList<AdhkarSet>(), repository.daily.first().offers)
     }
 
     @Test

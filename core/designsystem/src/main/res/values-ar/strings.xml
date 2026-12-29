@@ -46,4 +46,8 @@
     <string name="designsystem_adhkar_evening">أذكار المساء</string>
     <string name="designsystem_adhkar_after_prayer">أذكار بعد الصلاة</string>
     <string name="designsystem_adhkar_sleep">أذكار النوم</string>
+    <string name="designsystem_adhkar_morning_short">الصباح</string>
+    <string name="designsystem_adhkar_evening_short">المساء</string>
+    <string name="designsystem_adhkar_after_prayer_short">بعد الصلاة</string>
+    <string name="designsystem_adhkar_sleep_short">قبل النوم</string>
 </resources>

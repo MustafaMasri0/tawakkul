@@ -42,6 +42,7 @@ class PrayerAlertsScreenshotTest(private val language: String, private val mode:
             prayer = Prayer.Maghrib,
             times = maghrib,
             alerts = PrayerAlerts(PrayerSound.Adhan, reminderMinutes = 15, iqamaReminder = true),
+            remindsOfAdhkar = true,
         ),
     )
 

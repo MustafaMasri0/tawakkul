@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.tawakkul.core.designsystem.component.adhkarSetIcon
 import com.tawakkul.core.designsystem.component.adhkarSetNameResource
+import com.tawakkul.core.designsystem.component.adhkarSetShortNameResource
 import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.Prayer
@@ -11,13 +12,7 @@ import com.tawakkul.core.model.SetProgress
 
 internal val AdhkarSet.title: Int get() = adhkarSetNameResource(this)
 
-internal val AdhkarSet.shortTitle: Int
-    get() = when (this) {
-        AdhkarSet.Morning -> R.string.adhkar_morning
-        AdhkarSet.Evening -> R.string.adhkar_evening
-        AdhkarSet.AfterPrayer -> R.string.adhkar_after_prayer
-        AdhkarSet.Sleep -> R.string.adhkar_sleep
-    }
+internal val AdhkarSet.shortTitle: Int get() = adhkarSetShortNameResource(this)
 
 internal val AdhkarSet.time: Int
     get() = when (this) {

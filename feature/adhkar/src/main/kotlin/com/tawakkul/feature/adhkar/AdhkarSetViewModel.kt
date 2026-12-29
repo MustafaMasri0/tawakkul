@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = AdhkarSetViewModel.Factory::class)
 class AdhkarSetViewModel @AssistedInject constructor(
     @Assisted private val set: AdhkarSet,

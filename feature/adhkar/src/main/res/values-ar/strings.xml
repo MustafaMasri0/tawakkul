@@ -2,10 +2,6 @@
 <resources>
     <string name="adhkar_title">الأذكار</string>
     <string name="adhkar_daily">اليومية</string>
-    <string name="adhkar_morning">الصباح</string>
-    <string name="adhkar_evening">المساء</string>
-    <string name="adhkar_after_prayer">بعد الصلاة</string>
-    <string name="adhkar_sleep">قبل النوم</string>
     <string name="adhkar_morning_time">بعد الفجر</string>
     <string name="adhkar_evening_time">بعد العصر</string>
     <string name="adhkar_after_prayer_time">بعد كل صلاة مفروضة</string>

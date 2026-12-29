@@ -59,6 +59,10 @@ fun EntryProviderScope<NavKey>.adhkarEntry(navigator: Navigator, onBack: () -> U
             ),
         )
     }
+    adhkarSettingsEntry(navigator, onBack)
+}
+
+private fun EntryProviderScope<NavKey>.adhkarSettingsEntry(navigator: Navigator, onBack: () -> Unit) {
     panelEntry<AdhkarSettingsRoute> {
         val viewModel = hiltViewModel<AdhkarSettingsViewModel>()
         val state by viewModel.uiState.collectAsStateWithLifecycle()

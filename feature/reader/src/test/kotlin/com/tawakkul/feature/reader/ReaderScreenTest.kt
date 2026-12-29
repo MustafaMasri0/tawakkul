@@ -22,7 +22,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.VerseKey
+import com.tawakkul.core.navigation.AdhkarSetRoute
+import com.tawakkul.core.navigation.LiveState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,6 +89,23 @@ class ReaderScreenTest {
         compose.onNodeWithText("Back to page 7").performClick()
 
         assertTrue(back)
+    }
+
+    @Test
+    fun thePillOpensTheAdhkarOrPutsThemAside() {
+        val evening = LiveState.Adhkar(AdhkarSet.Evening, said = 14, size = 22)
+        val done = mutableListOf<Any>()
+        compose.setContent {
+            ReaderScreen(
+                state = realReaderState(42).copy(liveState = evening),
+                actions = ReaderActions(onOpen = { done += it }, onDismissLiveState = { done += it }),
+            )
+        }
+        compose.onNodeWithText("Evening · 14 of 22").performClick()
+        compose.onNodeWithText("Evening · 14 of 22").performTouchInput { longClick(center) }
+        compose.onNodeWithText("Not now").performClick()
+
+        assertEquals(listOf(AdhkarSetRoute(AdhkarSet.Evening), evening), done)
     }
 
     @Test

@@ -5,7 +5,6 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.icu.text.ListFormatter
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,8 +17,6 @@ import com.tawakkul.core.alarms.PrayerAlarm
 import com.tawakkul.core.alarms.R
 import com.tawakkul.core.alarms.adhan.AdhanService
 import com.tawakkul.core.designsystem.R as DesignR
-import com.tawakkul.core.designsystem.component.adhkarSetNameResource
-import com.tawakkul.core.designsystem.component.formatClock
 import com.tawakkul.core.designsystem.component.formatNumber
 import com.tawakkul.core.designsystem.component.isArabic
 import com.tawakkul.core.designsystem.component.prayerNameResource
@@ -28,8 +25,6 @@ import com.tawakkul.core.prayertimes.City
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.math.ceil
 
@@ -82,43 +77,15 @@ internal class PrayerNotifications @Inject constructor(
     }
 
     fun remind(notice: AdhkarNotice, withSound: Boolean) {
-        val (alarm, sets) = notice
-        val main = localized.getString(adhkarSetNameResource(sets.last()))
-        val (title, text) = when {
-            alarm.kind == AlarmKind.EveningUnfinished ->
-                localized.getString(R.string.alarms_evening_unfinished) to
-                    localized.getString(R.string.alarms_evening_unfinished_text, localized.time(alarm.prayerTime))
-
-            sets.size > 1 -> main to together(sets)
-
-            sets.last() == AdhkarSet.Sleep -> main to localized.getString(R.string.alarms_before_sleep)
-
-            else -> main to localized.getString(
-                R.string.alarms_after_prayer,
-                localized.getString(prayerNameResource(alarm.prayer, alarm.isJumuah)),
-            )
-        }
+        val (title, text) = localized.reminderText(notice)
         post(
             ADHKAR_ID,
-            builder(if (withSound) AlertChannel.Adhkar else AlertChannel.Silent, EXTRA_OPEN_READER, sets)
+            builder(if (withSound) AlertChannel.Adhkar else AlertChannel.Silent, EXTRA_OPEN_READER, notice.sets)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setCategory(REMINDER)
                 .build(),
         )
-    }
-
-    private fun together(sets: List<AdhkarSet>): String = when (sets) {
-        listOf(AdhkarSet.AfterPrayer, AdhkarSet.Morning) ->
-            localized.getString(R.string.alarms_after_prayer_and_morning)
-
-        listOf(AdhkarSet.AfterPrayer, AdhkarSet.Evening) ->
-            localized.getString(R.string.alarms_after_prayer_and_evening)
-
-        listOf(AdhkarSet.AfterPrayer, AdhkarSet.Sleep) -> localized.getString(R.string.alarms_after_prayer_and_sleep)
-
-        else -> ListFormatter.getInstance(localized.resources.configuration.locales[0])
-            .format(sets.map { localized.getString(adhkarSetNameResource(it)) })
     }
 
     fun askToUpdateTimes(city: City) {
@@ -166,8 +133,6 @@ internal class PrayerNotifications @Inject constructor(
             .setContentText(text)
             .setCategory(if (channel == AlertChannel.Adhan) NotificationCompat.CATEGORY_ALARM else REMINDER)
     }
-
-    private fun Context.time(at: Instant) = formatClock(at.atZone(ZoneId.systemDefault()).toLocalTime(), this)
 
     fun builder(
         channel: AlertChannel,

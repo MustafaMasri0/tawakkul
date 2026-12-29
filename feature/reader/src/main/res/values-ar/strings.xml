@@ -76,6 +76,6 @@
     <string name="reader_waiting_for_internet">في انتظار الاتصال</string>
     <string name="reader_set_prayer_times">ضبط مواقيت الصلاة</string>
     <string name="reader_next_prayer">%1$s · %2$s</string>
-    <string name="reader_adhkar_count">\u0020· %1$s</string>
+    <string name="reader_adhkar_count">%1$s · %2$s</string>
     <string name="reader_not_now">ليس الآن</string>
 </resources>

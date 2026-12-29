@@ -110,6 +110,9 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - What was done today shows only as a star beside each finished set. No history, totals or streaks.
 - People who allowed notifications get the morning and evening reminders without a question. Others are asked once, after finishing their first morning or evening set. A finished set sends no reminder.
 - The sleep reminder is offered once, when the sleep adhkar are first opened, at 22:30 unless changed.
+- The pill offers adhkar once the prayer stands, not at its adhan. It names the set, with "14 of 22" once started; a long press puts it aside with "Not now" until its next time.
+- Reminders due within 15 minutes come as one, at the later time. Without a city, only the sleep reminder can come.
+- Until notifications are allowed, the morning and evening switches show off, because nothing would arrive.
 - The du'as of the Prophet ﷺ come from Hisn al-Muslim; the Quran's du'as open their verse.
 
 ### Tablets and foldables

@@ -37,18 +37,9 @@ import com.tawakkul.core.designsystem.component.TextSizeControl
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.AdhkarReminder
-import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AdhkarTextSize
 import com.tawakkul.core.model.Prayer
 import java.time.LocalTime
-
-internal class AdhkarSettingsActions(
-    val onBack: () -> Unit = {},
-    val onReminderChange: (AdhkarReminder, Boolean) -> Unit = { _, _ -> },
-    val onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit = {},
-    val onAllowNotifications: () -> Unit = {},
-    val onChooseCity: () -> Unit = {},
-)
 
 @Composable
 internal fun AdhkarSettingsScreen(

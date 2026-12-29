@@ -110,9 +110,7 @@ fun EntryProviderScope<NavKey>.readerEntry(navigator: Navigator, panel: SidePane
                 listening = if (compact) {
                     listening
                 } else {
-                    listening.openingPlayer(state, viewModel.abandonedPlays) {
-                        navigator.navigate(PlayerRoute)
-                    }
+                    listening.openingPlayer(state, viewModel.abandonedPlays) { navigator.navigate(PlayerRoute) }
                 },
                 onOpenContents = { shown, position -> openOverActions(ContentsRoute(shown, position)) },
                 onOpenSearch = { openOverActions(SearchRoute()) },
