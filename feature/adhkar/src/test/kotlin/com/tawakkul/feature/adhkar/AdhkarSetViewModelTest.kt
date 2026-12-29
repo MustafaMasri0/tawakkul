@@ -169,8 +169,7 @@ class AdhkarSetViewModelTest {
             adhkar,
             progress,
             settings,
-            quran,
-            FakeTranslationRepository(),
+            PassageLoader(quran, FakeTranslationRepository()),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
