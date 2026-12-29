@@ -42,6 +42,8 @@ SHARED_CHAPTERS = [(119, 120, 121)]
 LOOSE = re.compile(r"[\s\"“”'«»{}()*.,،؛:;﴿﴾\u200f]|\[Surat[^\]]*\]")
 QUOTES = re.compile(r"[\s\"“”«»{}*﴿﴾]|\(\(|\)\)")
 VERSE_MARK = "§"
+VERSE_NAMES = {"2:255": ["آية الكرسي", "Ayat al-Kursi"]}
+NEVER_STRIPPED = {"اللهم"}
 WRITTEN_COUNTS = {
     "ثلاثا وثلاثين": 33,
     "اربعا وثلاثين": 34,
@@ -95,9 +97,18 @@ def verse_range(verses: str) -> tuple[int, int, int]:
     return int(surah), int(first), int(last or first)
 
 
+class AdhkarFolding(ArabicSearchText):
+    def search_forms(self, word: str) -> list[str]:
+        return [word] if word in NEVER_STRIPPED else super().search_forms(word)
+
+
 class Quran:
     def __init__(self, path: Path):
         self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+
+    def surah_names(self, part: dict) -> tuple[str, str]:
+        surah, _, _ = verse_range(part["verses"])
+        return self.db.execute("SELECT name_ar, name_en FROM surah WHERE number = ?", (surah,)).fetchone()
 
     def text(self, part: dict) -> str:
         surah, first, last = verse_range(part["verses"])
@@ -188,6 +199,10 @@ def chapter_texts(dhikr_list: list[dict], language: str) -> list[str]:
         for part in parts[:-1] if closes_together else parts:
             texts += part_texts(part, language)
     return [text for text in texts if text]
+
+
+def published_verses(dhikr_list: list[dict]) -> list[str]:
+    return [text for dhikr in dhikr_list for part in dhikr["parts"] for text in part.get("published_en", [])]
 
 
 def without(text: str, left_out: list[str], name: str) -> str:
@@ -307,6 +322,8 @@ def check(book: dict) -> None:
             chapters = [source.chapters[number] for number in group]
             dhikr_list = [dhikr for number in group for dhikr in ours[number]["dhikr"]]
             skipped = left_out[language]["texts"].get(str(group[0]), [])
+            if language == "en":
+                skipped = skipped + published_verses(dhikr_list)
             check_chapter(chapters, dhikr_list, language, skipped, f"chapter {group[0]} ({language})")
             if language == "ar":
                 dhikr_list = [dhikr for dhikr in dhikr_list if not is_evening_wording(dhikr)]
@@ -319,7 +336,8 @@ def search_text(chapter: dict, dhikr: dict, quran: Quran, folding: TranslationSe
     texts = list(chapter["title"].values())
     for part in dhikr["parts"]:
         if "verses" in part:
-            texts.append(quran.text(part))
+            texts += [quran.text(part), *quran.surah_names(part), *VERSE_NAMES.get(part["verses"], [])]
+            texts += part["published_en"]
         elif "note" in part:
             texts += part["note"].values()
         else:
@@ -341,7 +359,7 @@ def insert(db: sqlite3.Connection, table: str, rows: list[tuple]) -> None:
 
 
 def build(book: dict, path: Path) -> None:
-    quran, folding = Quran(QURAN_DB), TranslationSearchText(ArabicSearchText(SEARCH_FOLDING))
+    quran, folding = Quran(QURAN_DB), TranslationSearchText(AdhkarFolding(SEARCH_FOLDING))
     db = fresh_db(path)
     create_schema(db, SCHEMA)
     insert(db, "chapter", [(c["id"], c["title"]["ar"], c["title"]["en"]) for c in book["chapters"]])

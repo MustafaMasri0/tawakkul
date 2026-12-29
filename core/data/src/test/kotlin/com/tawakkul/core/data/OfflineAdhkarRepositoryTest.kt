@@ -128,6 +128,23 @@ class OfflineAdhkarRepositoryTest {
     }
 
     @Test
+    fun findsVersesByTheirNameTransliterationAndTranslation() = runTest {
+        listOf("آية الكرسي", "ayat al-kursi").forEach { query ->
+            assertTrue(query, repository.search(query).map { it.id }.containsAll(listOf(710, 750, 1000)))
+        }
+        assertEquals(listOf(2350), repository.search("rabbana atina").map { it.id })
+        assertEquals(listOf(2060, 2070), repository.search("sakhkhara").map { it.id })
+        assertTrue(repository.search("Our Lord give us good in this world").any { it.id == 2350 })
+        assertTrue(repository.search("الإخلاص").map { it.id }.containsAll(listOf(701, 761, 990)))
+    }
+
+    @Test
+    fun allahummaIsNotFoundAsAnotherWord() = runTest {
+        assertEquals(listOf(1820), repository.search("بارك لهم").map { it.id })
+        assertTrue(repository.search("اللهم").size > 100)
+    }
+
+    @Test
     fun indexWasBuiltWithTheAppsFoldingRules() = runTest {
         val indexed = database.openHelper.readableDatabase.query("SELECT rowid, text FROM dhikr_search").use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getInt(0), " ${cursor.getString(1)} ") }
