@@ -66,11 +66,12 @@ internal fun OwnDhikrListScreen(
 
 @Composable
 private fun AddButton(onAdd: () -> Unit) {
+    val label = stringResource(R.string.adhkar_add)
     val flat = dimensionResource(R.dimen.adhkar_flat)
     ExtendedFloatingActionButton(
         onClick = onAdd,
-        icon = { Icon(painterResource(R.drawable.adhkar_ic_add), contentDescription = null) },
-        text = { Text(stringResource(R.string.adhkar_add)) },
+        icon = { Icon(painterResource(R.drawable.adhkar_ic_add), contentDescription = label) },
+        text = { Text(label) },
         elevation = FloatingActionButtonDefaults.elevation(flat, flat, flat, flat),
     )
 }

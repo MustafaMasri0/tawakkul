@@ -32,26 +32,41 @@ internal fun CountingLayout(
         val isWide = maxWidth > maxHeight
         val counterSize = (minOf(maxHeight, maxWidth) * COUNTER_SHARE)
             .coerceIn(dimensionResource(R.dimen.adhkar_counter_smallest), dimensionResource(R.dimen.adhkar_counter))
-        if (isWide) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                text(Modifier.weight(1f).fillMaxHeight())
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { counter(counterSize) }
-                    bottom()
-                }
-            }
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                text(Modifier.weight(1f))
-                Spacer(Modifier.height(dimensionResource(R.dimen.adhkar_gap)))
-                counter(counterSize)
-                bottom()
-            }
+        val counterOfSize = @Composable { counter(counterSize) }
+        if (isWide) SideBySide(text, counterOfSize, bottom) else Stacked(text, counterOfSize, bottom)
+    }
+}
+
+@Composable
+private fun SideBySide(
+    text: @Composable (Modifier) -> Unit,
+    counter: @Composable () -> Unit,
+    bottom: @Composable () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        text(Modifier.weight(1f).fillMaxHeight())
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { counter() }
+            bottom()
         }
+    }
+}
+
+@Composable
+private fun Stacked(
+    text: @Composable (Modifier) -> Unit,
+    counter: @Composable () -> Unit,
+    bottom: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        text(Modifier.weight(1f))
+        Spacer(Modifier.height(dimensionResource(R.dimen.adhkar_gap)))
+        counter()
+        bottom()
     }
 }
 

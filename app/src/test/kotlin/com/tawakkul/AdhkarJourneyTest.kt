@@ -7,12 +7,16 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertTrue
@@ -92,6 +96,77 @@ class AdhkarJourneyTest {
     }
 
     @Test
+    fun aDhikrIsFoundSavedAndOpenedFromFavorites() {
+        openAdhkar()
+        tap(hasContentDescription("Search adhkar"))
+        awaitNode(hasSetTextAction())
+        compose.onNode(hasSetTextAction()).performTextInput("سبحان الذي سخر لنا هذا")
+        awaitNode(hasText("Adhkar"))
+        capture("search")
+        tap(row("travel"))
+        awaitNode(counter)
+        tap(hasContentDescription("Favorite"))
+        awaitNode(hasContentDescription("Favorite") and isOn())
+        capture("found")
+        goBack()
+        awaitNode(hasSetTextAction())
+        goBack()
+
+        openRow("Favorites", "1 saved")
+        awaitNode(row("travel"))
+        capture("favorites")
+        tap(row("travel"))
+        awaitNode(counter)
+        tap(hasContentDescription("Favorite"))
+        awaitNode(hasContentDescription("Favorite") and isOff())
+        goBack()
+        awaitNode(hasText("Nothing saved yet"))
+    }
+
+    @Test
+    fun theBookOpensByOccasion() {
+        openAdhkar()
+        openRow("All occasions")
+        awaitNode(row("waking"))
+        capture("occasions")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("132"))
+        tap(row("132"))
+
+        awaitNode(hasContentDescription("Share"))
+        capture("last_chapter")
+        assertTrue(!isShown(counter))
+    }
+
+    @Test
+    fun anOwnDhikrIsAddedCountedResetAndDeleted() {
+        openAdhkar()
+        openRow("My dhikr")
+        tap(hasContentDescription("Add dhikr"))
+        awaitNode(hasSetTextAction() and hasText("Dhikr"))
+        compose.onNode(hasSetTextAction() and hasText("Dhikr")).performTextInput("سبحان الله وبحمده")
+        compose.onNode(hasSetTextAction() and hasText("Target (optional)")).performTextInput("5")
+        tap(hasText("Save"))
+        tap(row("سبحان الله وبحمده") and hasText("5 times"))
+        awaitNode(hasStateDescription("0 of 5"))
+        repeat(3) { tap(counter) }
+        awaitNode(hasStateDescription("3 of 5"))
+        goBack()
+        tap(row("سبحان الله وبحمده") and hasText("3 of 5"))
+        awaitNode(hasStateDescription("3 of 5"))
+        tap(hasText("Reset"))
+        awaitNode(hasStateDescription("0 of 5"))
+        tap(hasText("Undo"))
+        awaitNode(hasStateDescription("3 of 5"))
+        capture("own")
+
+        tap(hasContentDescription("More options"))
+        tap(hasText("Delete"))
+        awaitNode(hasText("Delete this dhikr?"))
+        tap(hasText("Delete"))
+        awaitNode(hasText("No dhikr of your own yet"))
+    }
+
+    @Test
     @Config(qualifiers = "w1280dp-h800dp-land-hdpi")
     fun onATabletASetOpensBesideTheReader() {
         openAdhkar()
@@ -126,7 +201,14 @@ class AdhkarJourneyTest {
         awaitNode(hasText("Daily"))
     }
 
-    private fun row(title: String) = hasClickAction() and hasText(title)
+    private fun openRow(title: String, detail: String = "") {
+        val target = row(title) and hasText(detail, substring = true)
+        awaitNode(target)
+        compose.onNode(target).performScrollTo()
+        tap(target)
+    }
+
+    private fun row(title: String) = hasClickAction() and hasText(title, substring = true)
 
     private fun goBack() {
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }

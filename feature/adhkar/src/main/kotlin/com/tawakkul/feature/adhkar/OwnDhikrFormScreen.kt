@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.designsystem.component.formatDigits
 import com.tawakkul.core.designsystem.component.localizedNumber
@@ -64,6 +66,7 @@ private fun Form(dhikr: OwnDhikr?, onSave: (String, Int?) -> Unit, modifier: Mod
     val target = rememberTextFieldState(dhikr?.target?.let { localizedNumber(it) }.orEmpty())
     val number = ArabicSearchText.westernDigits(target.text.toString()).toIntOrNull()
     val isZero = number == 0
+    var isSaved by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     var hasAsked by rememberSaveable { mutableStateOf(dhikr != null) }
     LaunchedEffect(focus) {
@@ -79,6 +82,7 @@ private fun Form(dhikr: OwnDhikr?, onSave: (String, Int?) -> Unit, modifier: Mod
     ) {
         OutlinedTextField(
             state = text,
+            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
             label = { Text(stringResource(R.string.adhkar_own_text)) },
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -96,7 +100,10 @@ private fun Form(dhikr: OwnDhikr?, onSave: (String, Int?) -> Unit, modifier: Mod
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
-            onClick = { onSave(text.text.toString().trim(), number) },
+            onClick = {
+                if (!isSaved) onSave(text.text.toString().trim(), number)
+                isSaved = true
+            },
             enabled = text.text.isNotBlank() && !isZero,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.adhkar_save)) }

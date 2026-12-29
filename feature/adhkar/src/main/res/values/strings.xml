@@ -63,7 +63,7 @@
     <string name="adhkar_search">Search adhkar</string>
     <string name="adhkar_clear">Clear</string>
     <string name="adhkar_matching_occasions">Occasions</string>
-    <string name="adhkar_matching_dhikr">Dhikr</string>
+    <string name="adhkar_matching_dhikr">Adhkar</string>
     <string name="adhkar_no_matches">No matches</string>
     <string name="adhkar_no_matches_hint">Try fewer words, or a word from the translation.</string>
     <string name="adhkar_favorite">Favorite</string>

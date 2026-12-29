@@ -17,8 +17,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
-internal class MenuChoice(val label: Int, val onClick: () -> Unit)
-
 @Composable
 internal fun OverflowMenu(choices: List<MenuChoice>, modifier: Modifier = Modifier) {
     var isOpen by remember { mutableStateOf(false) }

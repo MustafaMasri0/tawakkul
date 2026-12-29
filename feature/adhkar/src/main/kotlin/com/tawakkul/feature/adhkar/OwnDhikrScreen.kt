@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -37,31 +38,14 @@ import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.DhikrCounter
 import com.tawakkul.core.designsystem.component.ScreenTopBar
 import com.tawakkul.core.designsystem.theme.ReadingTypography
-import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.ArabicSearchText
 import kotlinx.coroutines.launch
-
-internal class OwnDhikrActions(
-    val onBack: () -> Unit = {},
-    val onCount: () -> Unit = {},
-    val onSetTimes: (Int) -> Unit = {},
-    val onEdit: () -> Unit = {},
-    val onDelete: () -> Unit = {},
-    val onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit = {},
-)
 
 @Composable
 internal fun OwnDhikrScreen(state: OwnDhikrUiState?, actions: OwnDhikrActions, modifier: Modifier = Modifier) {
     var showsTextSize by rememberSaveable { mutableStateOf(false) }
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val snackbars = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val reset = stringResource(R.string.adhkar_was_reset)
-    val undo = stringResource(R.string.adhkar_undo)
-    val count = {
-        snackbars.currentSnackbarData?.dismiss()
-        actions.onCount()
-    }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbars) },
@@ -84,26 +68,7 @@ internal fun OwnDhikrScreen(state: OwnDhikrUiState?, actions: OwnDhikrActions, m
         },
     ) { padding ->
         if (state == null) return@Scaffold
-        VibrateOnCount(state)
-        CountingLayout(
-            onTap = count,
-            text = { OwnText(state, it) },
-            counter = { DhikrCounter(state.dhikr.times, state.dhikr.target, count, Modifier.size(it)) },
-            bottom = {
-                ResetButton(
-                    enabled = state.dhikr.times > 0 && !state.isFinished,
-                    onReset = {
-                        val times = state.dhikr.times
-                        actions.onSetTimes(0)
-                        scope.launch {
-                            val answer = snackbars.showSnackbar(reset, undo)
-                            if (answer == SnackbarResult.ActionPerformed) actions.onSetTimes(times)
-                        }
-                    },
-                )
-            },
-            modifier = Modifier.padding(padding),
-        )
+        Counting(state, actions, snackbars, Modifier.padding(padding))
         if (showsTextSize) {
             TextSizeSheet(
                 size = state.textSize,
@@ -111,8 +76,48 @@ internal fun OwnDhikrScreen(state: OwnDhikrUiState?, actions: OwnDhikrActions, m
                 onDismiss = { showsTextSize = false },
             )
         }
-        if (asksToDelete) DeleteDialog(onDelete = actions.onDelete, onDismiss = { asksToDelete = false })
+        if (asksToDelete) {
+            DeleteDialog(
+                onDelete = {
+                    asksToDelete = false
+                    actions.onDelete()
+                },
+                onDismiss = { asksToDelete = false },
+            )
+        }
     }
+}
+
+@Composable
+private fun Counting(
+    state: OwnDhikrUiState,
+    actions: OwnDhikrActions,
+    snackbars: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val wasReset = stringResource(R.string.adhkar_was_reset)
+    val undo = stringResource(R.string.adhkar_undo)
+    val times = state.dhikr.times
+    val count = {
+        snackbars.currentSnackbarData?.dismiss()
+        actions.onCount()
+    }
+    val reset = {
+        actions.onSetTimes(0)
+        scope.launch {
+            val answer = snackbars.showSnackbar(wasReset, undo, duration = SnackbarDuration.Long)
+            if (answer == SnackbarResult.ActionPerformed) actions.onSetTimes(times)
+        }
+    }
+    VibrateOnCount(state)
+    CountingLayout(
+        onTap = count,
+        text = { OwnText(state, it) },
+        counter = { DhikrCounter(times, state.dhikr.target, count, Modifier.size(it)) },
+        bottom = { ResetButton(enabled = times > 0 && !state.isFinished, onReset = { reset() }) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -121,7 +126,7 @@ private fun VibrateOnCount(state: OwnDhikrUiState) {
     val times = state.dhikr.times
     var shown by remember { mutableIntStateOf(times) }
     LaunchedEffect(times) {
-        val counted = times > shown || times == 1
+        val counted = times > shown || (times == 1 && shown > 1)
         shown = times
         if (!counted) return@LaunchedEffect
         haptics.performHapticFeedback(

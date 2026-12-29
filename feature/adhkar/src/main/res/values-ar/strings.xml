@@ -110,10 +110,10 @@
     <string name="adhkar_delete_detail">سيُحذف عدده معه.</string>
     <plurals name="adhkar_saved">
         <item quantity="zero">%1$s محفوظة</item>
-        <item quantity="one">ذكر واحد محفوظ</item>
-        <item quantity="two">ذكران محفوظان</item>
-        <item quantity="few">%1$s أذكار محفوظة</item>
-        <item quantity="many">%1$s ذكرًا محفوظًا</item>
-        <item quantity="other">%1$s ذكر محفوظ</item>
+        <item quantity="one">%1$s محفوظة</item>
+        <item quantity="two">%1$s محفوظة</item>
+        <item quantity="few">%1$s محفوظة</item>
+        <item quantity="many">%1$s محفوظة</item>
+        <item quantity="other">%1$s محفوظة</item>
     </plurals>
 </resources>

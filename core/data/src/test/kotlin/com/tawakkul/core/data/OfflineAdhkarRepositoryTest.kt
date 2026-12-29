@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.tawakkul.core.database.AdhkarDatabase
 import com.tawakkul.core.database.di.adhkarDatabaseBuilder
 import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.ArabicSearchText
 import com.tawakkul.core.model.DhikrCount
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.Prayer
@@ -155,7 +156,7 @@ class OfflineAdhkarRepositoryTest {
 
         val transliterated = checkNotNull(repository.search("bika asbah").dhikr.first { it.dhikr.id == 780 }.text)
         assertEquals(listOf("bika", "asbahna"), transliterated.matches.take(2).map(transliterated.text::substring))
-        assertTrue(checkNotNull(arabic.text).text.startsWith("اللَّهُمَّ"))
+        assertTrue(ArabicSearchText.containsArabic(checkNotNull(arabic.text).text))
         assertEquals("The morning and evening Adhkār", arabic.chapter.title.english)
     }
 

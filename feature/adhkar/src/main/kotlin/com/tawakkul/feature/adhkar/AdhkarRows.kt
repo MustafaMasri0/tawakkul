@@ -21,6 +21,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.NumberCookie
@@ -76,6 +77,7 @@ internal fun ChapterRow(chapter: AdhkarChapter, index: Int, count: Int, onClick:
 @Composable
 internal fun DhikrRow(text: AnnotatedString, detail: String, index: Int, count: Int, onClick: () -> Unit) {
     val isArabic = ArabicSearchText.containsArabic(text.text)
+    val style = if (isArabic) ReadingTypography.longArabic else MaterialTheme.typography.bodyLarge
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
@@ -84,7 +86,7 @@ internal fun DhikrRow(text: AnnotatedString, detail: String, index: Int, count: 
     ) {
         Text(
             text = text,
-            style = if (isArabic) ReadingTypography.longArabic else MaterialTheme.typography.bodyLarge,
+            style = style.copy(textDirection = TextDirection.Content),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),

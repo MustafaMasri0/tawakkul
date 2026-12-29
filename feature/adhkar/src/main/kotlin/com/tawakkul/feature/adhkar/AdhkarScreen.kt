@@ -2,6 +2,7 @@ package com.tawakkul.feature.adhkar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,39 +77,49 @@ internal fun AdhkarScreen(
                 state.sets.forEachIndexed { index, progress ->
                     SetRow(progress, index, state.sets.size, onOpen = { onOpenSet(progress.set) })
                 }
-                SectionTitle(stringResource(R.string.adhkar_book_and_dua))
-                LinkRow(
-                    title = stringResource(R.string.adhkar_occasions),
-                    detail = stringResource(R.string.adhkar_occasions_detail),
-                    icon = R.drawable.adhkar_ic_menu_book,
-                    index = 0,
-                    count = 1,
-                    onClick = { onOpen(OccasionsRoute()) },
-                )
-                SectionTitle(stringResource(R.string.adhkar_yours))
-                LinkRow(
-                    title = stringResource(R.string.adhkar_favorites),
-                    detail = if (state.favorites == 0) {
-                        stringResource(R.string.adhkar_favorites_detail)
-                    } else {
-                        pluralStringResource(R.plurals.adhkar_saved, state.favorites, localizedNumber(state.favorites))
-                    },
-                    icon = R.drawable.adhkar_ic_favorite,
-                    index = 0,
-                    count = 2,
-                    onClick = { onOpen(FavoriteDhikrRoute) },
-                )
-                LinkRow(
-                    title = stringResource(R.string.adhkar_own),
-                    detail = stringResource(R.string.adhkar_own_detail),
-                    icon = R.drawable.adhkar_ic_add_circle,
-                    index = 1,
-                    count = 2,
-                    onClick = { onOpen(OwnDhikrListRoute) },
-                )
+                BookSection(onOpen)
+                YoursSection(state.favorites, onOpen)
             }
         }
     }
+}
+
+@Composable
+private fun ColumnScope.BookSection(onOpen: (NavKey) -> Unit) {
+    SectionTitle(stringResource(R.string.adhkar_book_and_dua))
+    LinkRow(
+        title = stringResource(R.string.adhkar_occasions),
+        detail = stringResource(R.string.adhkar_occasions_detail),
+        icon = R.drawable.adhkar_ic_menu_book,
+        index = 0,
+        count = 1,
+        onClick = { onOpen(OccasionsRoute()) },
+    )
+}
+
+@Composable
+private fun ColumnScope.YoursSection(favorites: Int, onOpen: (NavKey) -> Unit) {
+    SectionTitle(stringResource(R.string.adhkar_yours))
+    LinkRow(
+        title = stringResource(R.string.adhkar_favorites),
+        detail = if (favorites == 0) {
+            stringResource(R.string.adhkar_favorites_detail)
+        } else {
+            pluralStringResource(R.plurals.adhkar_saved, favorites, localizedNumber(favorites))
+        },
+        icon = R.drawable.adhkar_ic_favorite,
+        index = 0,
+        count = 2,
+        onClick = { onOpen(FavoriteDhikrRoute) },
+    )
+    LinkRow(
+        title = stringResource(R.string.adhkar_own),
+        detail = stringResource(R.string.adhkar_own_detail),
+        icon = R.drawable.adhkar_ic_add_circle,
+        index = 1,
+        count = 2,
+        onClick = { onOpen(OwnDhikrListRoute) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

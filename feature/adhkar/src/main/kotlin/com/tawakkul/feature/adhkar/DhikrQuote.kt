@@ -12,8 +12,8 @@ internal fun dhikrQuote(dhikr: DhikrUi, isArabic: Boolean, book: String, referen
 
             is DhikrPart.Note -> part.text.inLanguage(isArabic)
 
-            is DhikrPart.Verses -> dhikr.passages.find { it.range == part.range }?.let { passage ->
-                "﴿${passage.quoted(part)}﴾ [${reference(passage)}]"
+            is DhikrPart.Verses -> dhikr.passages.find { it.part == part }?.let { passage ->
+                "﴿${passage.quoted()}﴾ [${reference(passage)}]"
             }
         }
     }
@@ -29,7 +29,7 @@ internal fun dhikrQuote(dhikr: DhikrUi, isArabic: Boolean, book: String, referen
 
 private fun BookText.inLanguage(isArabic: Boolean) = if (isArabic) arabic else english
 
-private fun Passage.quoted(part: DhikrPart.Verses): String {
+private fun Passage.quoted(): String {
     val single = range.firstAyah == range.lastAyah
     return pages.flatMap { page -> page.verses.map { it to page.content.verseTexts[it].orEmpty() } }
         .joinToString(" ") { (verse, text) ->
