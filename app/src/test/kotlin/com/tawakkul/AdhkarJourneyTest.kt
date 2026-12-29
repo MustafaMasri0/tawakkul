@@ -77,6 +77,9 @@ class AdhkarJourneyTest {
     fun aSetReadOnOnePageIsDoneAndTheChoiceIsRemembered() {
         openAdhkar()
         tap(row("Before sleep"))
+        awaitNode(hasText("Remind you at", substring = true))
+        capture("sleep_offer")
+        tap(hasText("No thanks"))
         awaitNode(counter)
         tap(hasContentDescription("More options"))
         tap(hasText("Read on one page"))

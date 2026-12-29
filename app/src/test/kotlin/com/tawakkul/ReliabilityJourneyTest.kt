@@ -88,7 +88,7 @@ class ReliabilityJourneyTest {
         awaitNode(hasStateDescription("Alerts on"))
 
         comeBackAfter { shadowOf(notifications).setNotificationsEnabled(false) }
-        awaitNode(hasText("Prayer alerts are off"))
+        awaitNode(hasText("Alerts are off"))
         assertTrue(!isShown(hasStateDescription("Alerts on")))
         tap(hasText("Open settings"))
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, openedPage())
@@ -103,14 +103,14 @@ class ReliabilityJourneyTest {
         waitUntil { !isShown(hasContentDescription("Allow: Notifications")) }
         repeat(2) { goBack() }
         awaitNode(hasStateDescription("Alerts on"))
-        assertTrue(!isShown(hasText("Prayer alerts are off")))
+        assertTrue(!isShown(hasText("Alerts are off")))
     }
 
     @Test
     fun withEveryAlertOffTheHealthCheckSaysSoAndLeadsToThePrayers() {
         chooseRiyadhAndSay("No thanks")
         tap(hasContentDescription("Settings"))
-        scrollTo(hasText("No alerts are on"))
+        scrollTo(hasText("Adhkar reminders are on, but no prayer alerts"))
         tap(hasText("Notification health check"))
 
         tap(hasContentDescription("Choose: Prayers with alerts"))
@@ -122,7 +122,7 @@ class ReliabilityJourneyTest {
         chooseRiyadhAndSayYes()
         comeBackAfter { shadowOf(notifications).setNotificationsEnabled(false) }
         tap(hasText("Not now"))
-        waitUntil { !isShown(hasText("Prayer alerts are off")) }
+        waitUntil { !isShown(hasText("Alerts are off")) }
 
         tap(hasContentDescription("Settings"))
         scrollTo(hasText("Some alerts may not arrive"))
@@ -135,7 +135,7 @@ class ReliabilityJourneyTest {
         chooseRiyadhAndSayYes()
         comeBackAfter { shadowOf(notifications).setNotificationsEnabled(false) }
         tap(hasText("Not now"))
-        waitUntil { !isShown(hasText("Prayer alerts are off")) }
+        waitUntil { !isShown(hasText("Alerts are off")) }
 
         waitUntil { app.filesDir.walk().any { it.holdsSetting(AlertProblem.Notifications.name) } }
         BackupRules.sections.forEach { (file, sections) ->
@@ -228,7 +228,7 @@ class ReliabilityJourneyTest {
             )
         }
 
-        awaitNode(hasText("Some prayer alerts are off"))
+        awaitNode(hasText("Some alerts are off"))
         assertTrue(isShown(hasStateDescription("Alerts on") and hasContentDescription("Fajr", substring = true)))
     }
 
