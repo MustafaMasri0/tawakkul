@@ -5,6 +5,7 @@ import com.tawakkul.core.database.model.ChapterRow
 import com.tawakkul.core.database.model.DhikrEntity
 import com.tawakkul.core.database.model.DhikrPartEntity
 import com.tawakkul.core.model.AdhkarChapter
+import com.tawakkul.core.model.AdhkarMatches
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.BookText
 import com.tawakkul.core.model.Dhikr
@@ -34,9 +35,10 @@ class OfflineAdhkarRepository @Inject constructor(private val dao: AdhkarDao) : 
         return ids.mapNotNull(found::get)
     }
 
-    override suspend fun search(query: String): List<Dhikr> {
+    override suspend fun search(query: String): AdhkarMatches {
         val search = SearchQuery(TranslationSearchText.words(query))
-        return if (search.isEmpty) emptyList() else dao.matchingDhikr(search.matchExpression).withParts()
+        if (search.isEmpty) return AdhkarMatches()
+        return search.matchesAmong(chapters(), dao.matchingDhikr(search.matchExpression).withParts())
     }
 
     private suspend fun List<DhikrEntity>.withParts(): List<Dhikr> {

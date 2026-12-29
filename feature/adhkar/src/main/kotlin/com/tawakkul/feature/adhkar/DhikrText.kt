@@ -213,9 +213,9 @@ private fun Unfolding(label: Int, text: BookText) {
 }
 
 @Composable
-private fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
+internal fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
 
-private fun TextStyle.at(size: Int): TextStyle {
+internal fun TextStyle.at(size: Int): TextStyle {
     val scale = size.toFloat() / AdhkarTextSize.DEFAULT
     return copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
 }
