@@ -82,14 +82,13 @@ class AdhkarSetViewModel @AssistedInject constructor(
         if (times > dhikr.target) return
         justSaid.update { it + (key to times) }
         viewModelScope.launch { progress.say(set, dhikr.dhikr) }
-        if (times == dhikr.target) onMoveTo(state.after(index))
+        if (times == dhikr.target) keepPlace(state, state.after(index))
     }
 
     fun onMoveTo(index: Int) {
         val state = uiState.value as? AdhkarSetUiState.Ready ?: return
         silenceWhatIsLeft(state, index)
-        val dhikr = state.dhikr.getOrNull(index)?.dhikr ?: return
-        if (dhikr.id != state.progress.place) viewModelScope.launch { progress.moveTo(set, dhikr) }
+        keepPlace(state, index)
     }
 
     fun onPlay(range: VerseRange) = recital.toggle(range)
@@ -104,6 +103,11 @@ class AdhkarSetViewModel @AssistedInject constructor(
 
     fun onLanguageChange(language: String) {
         this.language.value = language
+    }
+
+    private fun keepPlace(state: AdhkarSetUiState.Ready, index: Int) {
+        val dhikr = state.dhikr.getOrNull(index)?.dhikr ?: return
+        if (dhikr.id != state.progress.place) viewModelScope.launch { progress.moveTo(set, dhikr) }
     }
 
     private fun silenceWhatIsLeft(state: AdhkarSetUiState.Ready, index: Int) {

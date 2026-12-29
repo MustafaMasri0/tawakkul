@@ -201,6 +201,18 @@ class AdhkarSetViewModelTest {
     }
 
     @Test
+    fun aVersePlayedAfterTheLastCountStopsWhenThePageTurns() = runTest {
+        val viewModel = openVerses()
+        viewModel.onMoveTo(0)
+        repeat(3) { viewModel.onCount(0) }
+        viewModel.onPlay(quls[0])
+
+        viewModel.onMoveTo(1)
+
+        assertNull(player.playback.value)
+    }
+
+    @Test
     fun movingToAnotherDhikrLeavesOtherRecitationsAlone() = runTest {
         val viewModel = openVerses()
         viewModel.onMoveTo(0)
