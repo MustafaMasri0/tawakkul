@@ -2,8 +2,6 @@ package com.tawakkul.checks
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -12,18 +10,12 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AdhkarVersesCheck : AppCheck() {
-    private val adhkar = By.text("Adhkar")
-
     @Before
     fun openTheAdhkarPage() {
         installAfresh()
         openTheApp()
         tapOnceItSettles(By.desc("Open the Tawakkul page"))
-        find(By.scrollable(true))
-        if (!device.hasObject(adhkar)) {
-            onceItSettles(By.scrollable(true)) { it.scrollUntil(Direction.DOWN, Until.findObject(adhkar)) }
-        }
-        tapOnceItSettles(adhkar)
+        tapOnceItSettles(By.text("Adhkar"))
         find(By.text("Daily"))
     }
 
