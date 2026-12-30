@@ -10,6 +10,8 @@ internal interface ReadingUi {
     val isMarkedDone: Boolean
     val missed: List<Int>
     val hasEnd: Boolean
+    val recited: RecitedVerses?
+    val offersAlMulk: Boolean
 
     fun after(index: Int): Int
 }

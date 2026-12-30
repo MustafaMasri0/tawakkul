@@ -1,9 +1,15 @@
 package com.tawakkul.feature.adhkar
 
 import android.content.res.Resources
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import com.tawakkul.core.designsystem.component.formatNumber
 import com.tawakkul.core.quran.surahName
 import java.util.Locale
+
+@Composable
+internal fun passageWording() = PassageWording(LocalResources.current, LocalConfiguration.current.locales[0])
 
 internal class PassageWording(private val resources: Resources, private val locale: Locale) {
     fun reference(passage: Passage): String {

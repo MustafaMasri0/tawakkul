@@ -2,6 +2,7 @@ package com.tawakkul.core.navigation
 
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.DuaCollection
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.VerseKey
 import kotlinx.serialization.Serializable
@@ -72,6 +73,12 @@ data object AdhkarRoute : PanelRoute
 
 @Serializable
 data class AdhkarSetRoute(val set: AdhkarSet) : PanelRoute
+
+@Serializable
+data object DuaCollectionsRoute : PanelRoute
+
+@Serializable
+data class DuaCollectionRoute(val collection: DuaCollection) : PanelRoute
 
 @Serializable
 data class OccasionsRoute(val searching: Boolean = false) : PanelRoute

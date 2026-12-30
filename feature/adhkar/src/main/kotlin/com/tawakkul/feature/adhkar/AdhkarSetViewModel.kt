@@ -11,6 +11,7 @@ import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.Dhikr
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.SetProgress
+import com.tawakkul.core.model.VerseRange
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -38,6 +39,7 @@ class AdhkarSetViewModel @AssistedInject constructor(
     private val settings: AdhkarSettingsRepository,
     private val favorites: FavoriteDhikrRepository,
     private val passageLoader: PassageLoader,
+    private val recital: PassageRecital,
 ) : ViewModel() {
     private val language = MutableStateFlow(language)
     private val justSaid = MutableStateFlow(emptyMap<Said, Int>())
@@ -53,13 +55,14 @@ class AdhkarSetViewModel @AssistedInject constructor(
             justSaid.update { said -> said.filter { (key, times) -> (saved.said[key.dhikr] ?: 0) < times } }
         }
 
+    private val choices = combine(settings.settings, favorites.favorites, recital.recited, ::Triple)
+
     val uiState: StateFlow<AdhkarSetUiState> =
-        combine(saved, justSaid, settings.settings, passages, favorites.favorites) {
+        combine(saved, justSaid, passages, choices) {
                 saved,
                 said,
-                settings,
                 passages,
-                kept,
+                (settings, kept, recited),
             ->
             val current = saved.copy(said = saved.said + said.filterKeys { it.round == saved.round }.byDhikr())
             AdhkarSetUiState.Ready(
@@ -69,6 +72,7 @@ class AdhkarSetViewModel @AssistedInject constructor(
                     DhikrUi(it.dhikr, times, current.isSaid(it), passages[it.dhikr.id].orEmpty(), it.dhikr.id in kept)
                 },
                 settings = settings,
+                recited = recited,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), AdhkarSetUiState.Loading(set))
 
@@ -80,14 +84,16 @@ class AdhkarSetViewModel @AssistedInject constructor(
         if (times > dhikr.target) return
         justSaid.update { it + (key to times) }
         viewModelScope.launch { progress.say(set, dhikr.dhikr) }
-        if (times == dhikr.target) onMoveTo(state.after(index))
+        if (times == dhikr.target) keepPlace(state, state.after(index))
     }
 
     fun onMoveTo(index: Int) {
         val state = uiState.value as? AdhkarSetUiState.Ready ?: return
-        val dhikr = state.dhikr.getOrNull(index)?.dhikr ?: return
-        if (dhikr.id != state.progress.place) viewModelScope.launch { progress.moveTo(set, dhikr) }
+        recital.turnTo(index, state.dhikr, state.settings.plainReading)
+        keepPlace(state, index)
     }
+
+    fun onPlay(range: VerseRange) = recital.toggle(range)
 
     fun onMarkDone(isDone: Boolean) {
         viewModelScope.launch { progress.markDone(set, isDone) }
@@ -103,6 +109,11 @@ class AdhkarSetViewModel @AssistedInject constructor(
 
     fun onLanguageChange(language: String) {
         this.language.value = language
+    }
+
+    private fun keepPlace(state: AdhkarSetUiState.Ready, index: Int) {
+        val dhikr = state.dhikr.getOrNull(index)?.dhikr ?: return
+        if (dhikr.id != state.progress.place) viewModelScope.launch { progress.moveTo(set, dhikr) }
     }
 
     private fun Map<Said, Int>.byDhikr() = mapKeys { it.key.dhikr }
@@ -127,9 +138,12 @@ sealed interface AdhkarSetUiState {
         val progress: SetProgress,
         override val dhikr: List<DhikrUi>,
         override val settings: AdhkarSettings,
+        override val recited: RecitedVerses? = null,
     ) : AdhkarSetUiState,
         ReadingUi {
         override val set: AdhkarSet get() = progress.set
+
+        override val offersAlMulk: Boolean get() = set == AdhkarSet.Sleep
 
         override val place: Int get() = dhikr.indexOfFirst { it.dhikr.id == progress.place }.coerceAtLeast(0)
 

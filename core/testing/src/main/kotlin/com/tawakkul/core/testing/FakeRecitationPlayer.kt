@@ -7,6 +7,7 @@ import com.tawakkul.core.audio.RecitationPlayer
 import com.tawakkul.core.audio.RecitationProgress
 import com.tawakkul.core.audio.RecitedPart
 import com.tawakkul.core.audio.RecitedPassage
+import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.audio.TimedWords
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.WordRange
@@ -38,7 +39,11 @@ class FakeRecitationPlayer(
     override suspend fun passage(from: VerseKey, to: VerseKey): RecitedPassage =
         playbackOf(from, to.ayah, recitation = recitation()).passage
 
-    override fun play(from: VerseKey, to: VerseKey?, again: Boolean) {
+    var sleep: SleepChoice? = null
+        private set
+
+    override fun play(from: VerseKey, to: VerseKey?, again: Boolean, sleep: SleepChoice?) {
+        this.sleep = sleep
         playback.value = playbackOf(from, to?.ayah ?: surahLength)
     }
 
@@ -50,6 +55,8 @@ class FakeRecitationPlayer(
     }
 
     override fun pause() = setStatus(PlaybackStatus.Paused)
+
+    override fun stop() = finish()
 
     override fun resume() = setStatus(PlaybackStatus.Playing)
 

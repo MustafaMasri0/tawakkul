@@ -60,10 +60,11 @@ internal fun PlainReading(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                DhikrText(dhikr, state.settings)
+                DhikrText(dhikr, state.settings, recited = state.recited, passageActions = actions.passages)
                 DhikrTools(dhikr, sharing, onFavorite = { actions.onFavorite(dhikr.dhikr.id, it) })
             }
         }
+        if (state.offersAlMulk) item { MulkOffer(state.recited, actions.passages) }
         if (state.hasEnd) {
             item {
                 Button(

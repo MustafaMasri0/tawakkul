@@ -8,6 +8,7 @@ import com.tawakkul.core.data.FavoriteDhikrRepository
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.BookText
+import com.tawakkul.core.model.VerseRange
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -32,6 +33,7 @@ class ChapterViewModel @AssistedInject constructor(
     private val settings: AdhkarSettingsRepository,
     private val favorites: FavoriteDhikrRepository,
     private val passageLoader: PassageLoader,
+    private val recital: PassageRecital,
 ) : ViewModel() {
     private val language = MutableStateFlow(language)
     private val said = MutableStateFlow(emptyMap<Int, Int>())
@@ -40,8 +42,10 @@ class ChapterViewModel @AssistedInject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val chapter: Flow<Chapter> = this.language.mapLatest(::chapter)
 
+    private val choices = combine(settings.settings, favorites.favorites, recital.recited, ::Triple)
+
     val uiState: StateFlow<ChapterUiState> =
-        combine(chapter, said, place, settings.settings, favorites.favorites) { chapter, said, place, settings, kept ->
+        combine(chapter, said, place, choices) { chapter, said, place, (settings, kept, recited) ->
             ChapterUiState.Ready(
                 title = chapter.title,
                 dhikr = chapter.dhikr.map {
@@ -51,6 +55,7 @@ class ChapterViewModel @AssistedInject constructor(
                 settings = settings,
                 place = chapter.dhikr.indexOfFirst { it.dhikr.id == place }.coerceAtLeast(0),
                 canCount = chapter.canCount,
+                recited = recited,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ChapterUiState.Loading)
 
@@ -63,9 +68,12 @@ class ChapterViewModel @AssistedInject constructor(
     }
 
     fun onMoveTo(index: Int) {
-        val dhikr = (uiState.value as? ChapterUiState.Ready)?.dhikr?.getOrNull(index) ?: return
-        place.value = dhikr.dhikr.id
+        val state = uiState.value as? ChapterUiState.Ready ?: return
+        recital.turnTo(index, state.dhikr, state.isPlain)
+        place.value = state.dhikr.getOrNull(index)?.dhikr?.id ?: return
     }
+
+    fun onPlay(range: VerseRange) = recital.toggle(range)
 
     fun onFavorite(dhikr: Int, isFavorite: Boolean) {
         viewModelScope.launch { favorites.set(dhikr, isFavorite) }
@@ -110,6 +118,7 @@ sealed interface ChapterUiState {
         override val settings: AdhkarSettings,
         override val place: Int = 0,
         val canCount: Boolean = true,
+        override val recited: RecitedVerses? = null,
     ) : ChapterUiState,
         ReadingUi {
         val isPlain: Boolean get() = !canCount || settings.plainReading
@@ -121,6 +130,8 @@ sealed interface ChapterUiState {
         override val missed: List<Int> get() = emptyList()
 
         override val hasEnd: Boolean get() = false
+
+        override val offersAlMulk: Boolean get() = false
 
         override fun after(index: Int): Int = (index + 1).coerceAtMost(dhikr.lastIndex)
     }

@@ -52,6 +52,34 @@
         <item quantity="other">%1$s times</item>
     </plurals>
     <string name="adhkar_times_or">%1$s or %2$s</string>
+    <string name="adhkar_duas">Du\'a collections</string>
+    <string name="adhkar_duas_detail">Quran, Prophets and Sunnah</string>
+    <string name="adhkar_duas_quran">Du\'as of the Quran</string>
+    <string name="adhkar_duas_prophets">Du\'as of the Prophets</string>
+    <string name="adhkar_duas_sunnah">Du\'as of the Prophet ﷺ</string>
+    <string name="adhkar_dua_adam">Adam and Hawwa, peace be upon them</string>
+    <string name="adhkar_dua_ibrahim_ismail">Ibrahim and Isma\'il, peace be upon them</string>
+    <string name="adhkar_dua_nuh">Nuh, peace be upon him</string>
+    <string name="adhkar_dua_ibrahim">Ibrahim, peace be upon him</string>
+    <string name="adhkar_dua_lut">Lut, peace be upon him</string>
+    <string name="adhkar_dua_yusuf">Yusuf, peace be upon him</string>
+    <string name="adhkar_dua_ayyub">Ayyub, peace be upon him</string>
+    <string name="adhkar_dua_shuayb">Shu\'ayb, peace be upon him</string>
+    <string name="adhkar_dua_musa">Musa, peace be upon him</string>
+    <string name="adhkar_dua_sulayman">Sulayman, peace be upon him</string>
+    <string name="adhkar_dua_yunus">Yunus, peace be upon him</string>
+    <string name="adhkar_dua_zakariyya">Zakariyya, peace be upon him</string>
+    <string name="adhkar_dua_isa">\'Isa, peace be upon him</string>
+    <string name="adhkar_play">Play</string>
+    <string name="adhkar_pause">Pause</string>
+    <string name="adhkar_open_in_mushaf">Open in the Mushaf</string>
+    <string name="adhkar_action_on">%1$s, %2$s</string>
+    <string name="adhkar_mulk">Surah Al-Mulk</string>
+    <string name="adhkar_mulk_detail">Recited before sleep. The recitation stops at the end of the surah.</string>
+    <plurals name="adhkar_dua_count">
+        <item quantity="one">%1$s du\'a</item>
+        <item quantity="other">%1$s du\'as</item>
+    </plurals>
     <string name="adhkar_book_and_dua">Hisn al-Muslim and du’a</string>
     <string name="adhkar_occasions">All occasions</string>
     <string name="adhkar_occasions_detail">Waking, home, travel, distress, illness…</string>

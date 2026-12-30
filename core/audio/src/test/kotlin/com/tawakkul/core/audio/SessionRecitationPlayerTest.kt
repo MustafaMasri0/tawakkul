@@ -369,6 +369,32 @@ class SessionRecitationPlayerTest {
     }
 
     @Test
+    fun stoppingEndsTheRecitation() = listening {
+        play(VerseKey(2, 255))
+
+        player.stop()
+        idle()
+
+        assertNull(player.playback.value)
+        assertFalse(device.playWhenReady && device.mediaItemCount > 0)
+    }
+
+    @Test
+    fun stoppingBeforeTheSoundStartsKeepsItSilent() = listening {
+        val connecting = CompletableDeferred<Unit>()
+        connection.ready = connecting
+        player.play(VerseKey(2, 255))
+        idle()
+
+        player.stop()
+        connecting.complete(Unit)
+        idle()
+
+        assertNull(player.playback.value)
+        assertEquals(0, device.mediaItemCount)
+    }
+
+    @Test
     fun losingWifiPausesUntilThePersonAnswers() = listening {
         play(VerseKey(2, 255))
 
