@@ -37,6 +37,7 @@ import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.SetProgress
 import com.tawakkul.core.navigation.AdhkarSetRoute
+import com.tawakkul.core.navigation.DuaCollectionsRoute
 import com.tawakkul.core.navigation.FavoriteDhikrRoute
 import com.tawakkul.core.navigation.OccasionsRoute
 import com.tawakkul.core.navigation.OwnDhikrListRoute
@@ -92,8 +93,16 @@ private fun ColumnScope.BookSection(onOpen: (NavKey) -> Unit) {
         detail = stringResource(R.string.adhkar_occasions_detail),
         icon = R.drawable.adhkar_ic_menu_book,
         index = 0,
-        count = 1,
+        count = 2,
         onClick = { onOpen(OccasionsRoute()) },
+    )
+    LinkRow(
+        title = stringResource(R.string.adhkar_duas),
+        detail = stringResource(R.string.adhkar_duas_detail),
+        icon = R.drawable.adhkar_ic_auto_stories,
+        index = 1,
+        count = 2,
+        onClick = { onOpen(DuaCollectionsRoute) },
     )
 }
 

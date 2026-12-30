@@ -157,10 +157,19 @@ private fun Pages(state: ReadingUi, turning: Turning, actions: AdhkarSetActions,
         ) {
             if (dhikr == null) {
                 EndText(state, actions)
+                if (state.offersAlMulk) {
+                    MulkOffer(
+                        recited = state.recited,
+                        actions = actions.passages,
+                        modifier = Modifier.padding(top = dimensionResource(R.dimen.adhkar_card_padding)),
+                    )
+                }
             } else {
                 DhikrText(
                     dhikr = dhikr,
                     settings = state.settings,
+                    recited = state.recited,
+                    passageActions = actions.passages,
                     chips = if (isArabicUi()) {
                         null
                     } else {

@@ -1,6 +1,8 @@
 package com.tawakkul.core.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.DuaCollection
 import com.tawakkul.core.model.VerseKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -104,6 +106,25 @@ class BackStackTest {
             listOf(ReaderRoute(jump = "1"), SearchRoute("a"), ReaderRoute(VerseKey(2, 255), jump = "2")),
             backStack,
         )
+    }
+
+    @Test
+    fun aVerseOpenedFromAdhkarLeadsBackToTheSameDhikr() {
+        listOf(
+            AdhkarSetRoute(AdhkarSet.Sleep),
+            ChapterRoute(27),
+            DuaCollectionRoute(DuaCollection.Prophets),
+        ).forEach { place ->
+            val backStack = mutableListOf<NavKey>(ReaderRoute(), HubRoute, AdhkarRoute, place)
+            var ids = 0
+
+            repeat(2) {
+                backStack.open(ReaderRoute(VerseKey(2, 255))) { "${++ids}" }
+                backStack.removeAt(backStack.lastIndex)
+            }
+
+            assertEquals(listOf(ReaderRoute(jump = "3"), HubRoute, AdhkarRoute, place), backStack)
+        }
     }
 
     @Test

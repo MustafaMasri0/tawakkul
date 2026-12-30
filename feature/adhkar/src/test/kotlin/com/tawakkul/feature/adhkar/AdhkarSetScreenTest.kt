@@ -26,6 +26,7 @@ import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.SetProgress
+import com.tawakkul.core.model.VerseRange
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +48,8 @@ class AdhkarSetScreenTest {
     private var progress by mutableStateOf(AdhkarFixtures.progress())
     private var settings by mutableStateOf(AdhkarSettings())
     private var closed = 0
+    private var recited by mutableStateOf<RecitedVerses?>(null)
+    private val opened = mutableListOf<VerseRange>()
     private var next by mutableStateOf<AdhkarSet?>(null)
     private var asks by mutableStateOf(Asks())
     private val answers = mutableListOf<String>()
@@ -137,6 +140,27 @@ class AdhkarSetScreenTest {
         compose.onNodeWithText("Mark as done").performClick()
 
         compose.onNodeWithText("You have finished this set").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSleepSetEndsWithAlMulk() {
+        progress = AdhkarFixtures.progress(AdhkarSet.Sleep, isMarkedDone = true)
+        show()
+
+        compose.onNodeWithContentDescription("Play, Surah Al-Mulk").performClick()
+        compose.onNodeWithContentDescription("Pause, Surah Al-Mulk").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open in the Mushaf, Surah Al-Mulk").performClick()
+
+        assertEquals(listOf(AlMulk), opened)
+        assertTrue(progress.said.isEmpty())
+    }
+
+    @Test
+    fun otherSetsEndWithoutAlMulk() {
+        progress = AdhkarFixtures.progress(isMarkedDone = true)
+        show()
+
+        compose.onNodeWithText("Surah Al-Mulk").assertDoesNotExist()
     }
 
     @Test
@@ -264,11 +288,15 @@ class AdhkarSetScreenTest {
     private fun show() = compose.setContent {
         TawakkulTheme {
             AdhkarSetScreen(
-                state = AdhkarFixtures.ready(progress, settings, next, asks),
+                state = AdhkarFixtures.ready(progress, settings, next, asks).copy(recited = recited),
                 actions = AdhkarSetActions(
                     onBack = { closed++ },
                     onCount = { index -> progress = progress.plusOne(index) },
                     onMarkDone = { progress = progress.copy(isMarkedDone = it) },
+                    passages = PassageActions(
+                        onPlay = { recited = RecitedVerses(it, verse = null, isPlaying = true) },
+                        onOpen = { opened += it },
+                    ),
                     onClose = { answers += "close" },
                     onContinue = { answers += "continue $it" },
                     onReminderAnswer = { answers += "remind $it" },

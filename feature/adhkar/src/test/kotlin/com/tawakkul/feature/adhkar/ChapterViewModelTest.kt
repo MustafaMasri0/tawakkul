@@ -1,10 +1,14 @@
 package com.tawakkul.feature.adhkar
 
+import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.Dhikr
+import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeFavoriteDhikrRepository
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +28,7 @@ class ChapterViewModelTest {
     val main = MainDispatcherRule()
 
     private val settings = FakeAdhkarSettingsRepository()
+    private val player = FakeRecitationPlayer()
     private val favorites = FakeFavoriteDhikrRepository(20)
 
     @Test
@@ -74,6 +79,18 @@ class ChapterViewModelTest {
         assertEquals(listOf(AdhkarFixtures.waking, AdhkarFixtures.sneezing).map(Dhikr::id), favorites.favorites.value)
     }
 
+    @Test
+    fun aVersePlaysAndPauses() = runTest {
+        val viewModel = open(chapter = 1)
+        val verse = VerseRange(3, 190, 200)
+
+        viewModel.onPlay(verse)
+        assertEquals(verse, viewModel.ready.recited?.range)
+
+        viewModel.onPlay(verse)
+        assertEquals(false, viewModel.ready.recited?.isPlaying)
+    }
+
     private val ChapterViewModel.ready get() = uiState.value as ChapterUiState.Ready
 
     private fun TestScope.open(chapter: Int, dhikr: Int? = null): ChapterViewModel {
@@ -85,6 +102,7 @@ class ChapterViewModelTest {
             settings,
             favorites,
             PassageLoader(FakeQuranRepository(), FakeTranslationRepository()),
+            PassageRecital(player, RecitationFollow(), FakeListeningSettingsRepository()),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel

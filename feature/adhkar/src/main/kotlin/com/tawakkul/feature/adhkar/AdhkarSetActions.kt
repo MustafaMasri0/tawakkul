@@ -15,6 +15,7 @@ internal class AdhkarSetActions(
     val onSleepOfferShown: () -> Unit = {},
     val onSleepAnswer: (Boolean) -> Unit = {},
     val onSleepOfferClosed: () -> Unit = {},
+    val passages: PassageActions = PassageActions(),
     val onSettingsChange: ((AdhkarSettings) -> AdhkarSettings) -> Unit = {},
     val onFavorite: (dhikr: Int, isFavorite: Boolean) -> Unit = { _, _ -> },
 )

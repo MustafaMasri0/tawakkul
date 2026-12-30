@@ -463,6 +463,20 @@ class RepeatAndTimingTest {
     }
 
     @Test
+    fun aPassageCanStartWithItsOwnSleepTimer() = listening {
+        play(2, 3)
+        controls.repeatRange(Repeats.ENDLESS)
+
+        player.play(VerseKey(112, 3), VerseKey(112, 4), sleep = SleepChoice.EndOfRange)
+        idle()
+
+        assertEquals(SleepChoice.EndOfRange, sleepTimer.sleep.value?.choice)
+        assertEquals(listOf("3", "4"), heard())
+        assertNull(player.playback.value)
+        assertNull(sleepTimer.sleep.value)
+    }
+
+    @Test
     fun somethingNewKeepsSpeedAndPauseOnly() = listening {
         play(2, 3)
         controls.repeatVerse(3)

@@ -11,17 +11,21 @@ import com.tawakkul.core.designsystem.component.PhoneSetting
 import com.tawakkul.core.designsystem.component.rememberNotificationRequest
 import com.tawakkul.core.designsystem.component.rememberNotificationsAllowed
 import com.tawakkul.core.designsystem.component.rememberPhoneSettings
+import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.navigation.AdhkarRoute
 import com.tawakkul.core.navigation.AdhkarSetRoute
 import com.tawakkul.core.navigation.AdhkarSettingsRoute
 import com.tawakkul.core.navigation.ChapterRoute
 import com.tawakkul.core.navigation.CityRoute
+import com.tawakkul.core.navigation.DuaCollectionRoute
+import com.tawakkul.core.navigation.DuaCollectionsRoute
 import com.tawakkul.core.navigation.FavoriteDhikrRoute
 import com.tawakkul.core.navigation.Navigator
 import com.tawakkul.core.navigation.OccasionsRoute
 import com.tawakkul.core.navigation.OwnDhikrFormRoute
 import com.tawakkul.core.navigation.OwnDhikrListRoute
 import com.tawakkul.core.navigation.OwnDhikrRoute
+import com.tawakkul.core.navigation.ReaderRoute
 import com.tawakkul.core.navigation.panelEntry
 
 fun EntryProviderScope<NavKey>.adhkarEntry(navigator: Navigator, onBack: () -> Unit) {
@@ -61,12 +65,14 @@ fun EntryProviderScope<NavKey>.adhkarEntry(navigator: Navigator, onBack: () -> U
                     viewModel.onSleepAnswer(yes)
                 },
                 onSleepOfferClosed = viewModel::onSleepOfferClosed,
+                passages = PassageActions(onPlay = viewModel::onPlay, onOpen = navigator::openInTheMushaf),
                 onSettingsChange = viewModel::onSettingsChange,
                 onFavorite = viewModel::onFavorite,
             ),
         )
     }
     occasionEntries(navigator, onBack)
+    duaEntries(navigator, onBack)
     ownDhikrEntries(navigator, onBack)
     adhkarSettingsEntry(navigator, onBack)
 }
@@ -91,6 +97,26 @@ private fun EntryProviderScope<NavKey>.adhkarSettingsEntry(navigator: Navigator,
                 onAllowNotifications = { openPhoneSettings(PhoneSetting.Notifications) },
                 onChooseCity = { navigator.navigate(CityRoute) },
             ),
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.duaEntries(navigator: Navigator, onBack: () -> Unit) {
+    panelEntry<DuaCollectionsRoute> {
+        DuaCollectionsScreen(onOpen = { navigator.navigate(DuaCollectionRoute(it)) }, onBack = onBack)
+    }
+    panelEntry<DuaCollectionRoute> { route ->
+        val language = LocalConfiguration.current.locales[0].language
+        val viewModel = hiltViewModel<DuaCollectionViewModel, DuaCollectionViewModel.Factory> {
+            it.create(route.collection, language)
+        }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(language) { viewModel.onLanguageChange(language) }
+        DuaCollectionScreen(
+            state = state,
+            onBack = onBack,
+            onSettingsChange = viewModel::onSettingsChange,
+            passageActions = PassageActions(onPlay = viewModel::onPlay, onOpen = navigator::openInTheMushaf),
         )
     }
 }
@@ -120,6 +146,7 @@ private fun EntryProviderScope<NavKey>.occasionEntries(navigator: Navigator, onB
                 onBack = onBack,
                 onCount = viewModel::onCount,
                 onMoveTo = viewModel::onMoveTo,
+                passages = PassageActions(onPlay = viewModel::onPlay, onOpen = navigator::openInTheMushaf),
                 onSettingsChange = viewModel::onSettingsChange,
                 onFavorite = viewModel::onFavorite,
             ),
@@ -171,3 +198,5 @@ private fun EntryProviderScope<NavKey>.ownDhikrEntries(navigator: Navigator, onB
         )
     }
 }
+
+private fun Navigator.openInTheMushaf(range: VerseRange) = navigate(ReaderRoute(range.first, highlight = true))

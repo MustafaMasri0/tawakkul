@@ -1,5 +1,8 @@
 package com.tawakkul.feature.adhkar
 
+import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.audio.RecitationFollow
+import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.data.AdhkarProgressRepository
 import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.AdhkarSet
@@ -25,8 +28,10 @@ import com.tawakkul.core.testing.FakeAdhkarProgressRepository
 import com.tawakkul.core.testing.FakeAdhkarRepository
 import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeFavoriteDhikrRepository
+import com.tawakkul.core.testing.FakeListeningSettingsRepository
 import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakeQuranRepository
+import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
 import com.tawakkul.core.testing.SettableClock
@@ -51,6 +56,8 @@ class AdhkarSetViewModelTest {
 
     private val progress = FakeAdhkarProgressRepository(AdhkarFixtures.sets)
     private val settings = FakeAdhkarSettingsRepository()
+    private val player = FakeRecitationPlayer()
+    private val follow = RecitationFollow()
     private val favorites = FakeFavoriteDhikrRepository()
     private val places = FakePlaceRepository(Place(Cities.Riyadh, Cities.Riyadh.coordinates, chosenByHand = true))
 
@@ -273,6 +280,103 @@ class AdhkarSetViewModelTest {
         assertEquals(AdhkarSettings(closed = mapOf(AdhkarSet.Morning to Now)), settings.settings.value)
     }
 
+    @Test
+    fun aVersePlaysPausesAndGoesOnWithoutCounting() = runTest {
+        val viewModel = openVerses()
+
+        viewModel.onPlay(quls[0])
+        assertEquals(quls[0], viewModel.ready.recited?.range)
+        assertTrue(viewModel.ready.recited?.isPlaying == true)
+
+        viewModel.onPlay(quls[0])
+        assertFalse(viewModel.ready.recited?.isPlaying == true)
+        assertEquals(PlaybackStatus.Paused, player.playback.value?.status)
+
+        viewModel.onPlay(quls[0])
+        assertTrue(viewModel.ready.recited?.isPlaying == true)
+        player.finish()
+        assertNull(viewModel.ready.recited)
+        assertEquals(0, viewModel.ready.dhikr[0].times)
+        assertNull(player.sleep)
+    }
+
+    @Test
+    fun playingAnotherVerseReplacesTheFirst() = runTest {
+        val viewModel = openVerses()
+        viewModel.onPlay(quls[0])
+
+        viewModel.onPlay(quls[1])
+
+        assertEquals(quls[1], viewModel.ready.recited?.range)
+    }
+
+    @Test
+    fun movingToAnotherDhikrStopsItsVerse() = runTest {
+        val viewModel = openVerses()
+        viewModel.onMoveTo(0)
+        viewModel.onPlay(quls[0])
+        viewModel.onMoveTo(0)
+        assertTrue(viewModel.ready.recited?.isPlaying == true)
+
+        viewModel.onMoveTo(1)
+
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun aVersePlayedAfterTheLastCountStopsWhenThePageTurns() = runTest {
+        val viewModel = openVerses()
+        viewModel.onMoveTo(0)
+        repeat(3) { viewModel.onCount(0) }
+        viewModel.onPlay(quls[0])
+
+        viewModel.onMoveTo(1)
+
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun movingToAnotherDhikrLeavesOtherRecitationsAlone() = runTest {
+        val viewModel = openVerses()
+        viewModel.onMoveTo(0)
+        player.play(VerseKey(2, 1), VerseKey(2, 5))
+
+        viewModel.onMoveTo(1)
+
+        assertEquals(VerseKey(2, 1), player.playback.value?.verse)
+    }
+
+    @Test
+    fun scrollingOnOnePageKeepsAVersePlaying() = runTest {
+        settings.settings.value = AdhkarSettings(plainReading = true)
+        val viewModel = openVerses()
+        viewModel.onMoveTo(0)
+        viewModel.onPlay(quls[0])
+
+        viewModel.onMoveTo(1)
+
+        assertTrue(viewModel.ready.recited?.isPlaying == true)
+    }
+
+    @Test
+    fun alMulkStopsAtTheEndOfTheSurah() = runTest {
+        val viewModel = open()
+
+        viewModel.onPlay(AlMulk)
+
+        assertEquals(SleepChoice.EndOfRange, player.sleep)
+        assertEquals(30, player.playback.value?.passage?.parts?.last()?.verse?.ayah)
+    }
+
+    private fun TestScope.openVerses(): AdhkarSetViewModel {
+        val sets = mapOf(
+            AdhkarSet.Morning to quls.mapIndexed { index, range ->
+                SetDhikr(ikhlas.copy(id = 761 + index, parts = listOf(DhikrPart.Verses(range))))
+            },
+        )
+        return open(FakeAdhkarProgressRepository(sets), FakeAdhkarRepository(sets = sets))
+    }
+
     private val AdhkarSetViewModel.ready get() = uiState.value as AdhkarSetUiState.Ready
 
     private suspend fun saved() = progress.daily.first().sets.first { it.set == AdhkarSet.Morning }
@@ -297,12 +401,15 @@ class AdhkarSetViewModelTest {
             settings,
             favorites,
             PassageLoader(quran, FakeTranslationRepository()),
+            PassageRecital(player, follow, FakeListeningSettingsRepository()),
             places,
             SettableClock(Now),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
     }
+
+    private val quls = listOf(VerseRange(112, 1, 1), VerseRange(112, 2, 2))
 
     private val ikhlas = Dhikr(
         id = 761,

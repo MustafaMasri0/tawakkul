@@ -39,11 +39,18 @@ private fun MutableList<NavKey>.moveReader(route: ReaderRoute, newId: () -> Stri
 
 private fun MutableList<NavKey>.jump(route: ReaderRoute, newId: () -> String) {
     val current = lastOrNull()
+    val wayBack = wayBack()
     clear()
     val continuesReading = current is ContentsRoute && current.readingPosition == route.verse
     if (!continuesReading) add(ReaderRoute(jump = newId()))
-    if (current is SearchRoute) add(current)
+    addAll(wayBack)
     add(route.copy(jump = newId()))
+}
+
+private fun List<NavKey>.wayBack(): List<NavKey> = when (lastOrNull()) {
+    is SearchRoute -> takeLast(1)
+    is AdhkarSetRoute, is ChapterRoute, is DuaCollectionRoute -> drop(panelStart)
+    else -> emptyList()
 }
 
 private val PanelRoute.opensFromPlayer: Boolean get() = this is RecitersRoute || this is SurahDownloadsRoute

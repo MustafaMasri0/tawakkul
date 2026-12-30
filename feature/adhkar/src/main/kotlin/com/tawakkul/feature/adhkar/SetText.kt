@@ -2,11 +2,14 @@ package com.tawakkul.feature.adhkar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.adhkarSetIcon
 import com.tawakkul.core.designsystem.component.adhkarSetNameResource
 import com.tawakkul.core.designsystem.component.adhkarSetShortNameResource
 import com.tawakkul.core.designsystem.component.prayerName
 import com.tawakkul.core.model.AdhkarSet
+import com.tawakkul.core.model.DuaCollection
+import com.tawakkul.core.model.DuaOwner
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetProgress
 
@@ -23,6 +26,37 @@ internal val AdhkarSet.time: Int
     }
 
 internal val AdhkarSet.icon: Int get() = adhkarSetIcon(this)
+
+internal val DuaCollection.title: Int
+    get() = when (this) {
+        DuaCollection.Quran -> R.string.adhkar_duas_quran
+        DuaCollection.Prophets -> R.string.adhkar_duas_prophets
+        DuaCollection.Sunnah -> R.string.adhkar_duas_sunnah
+    }
+
+internal val DuaCollection.icon: Int
+    get() = when (this) {
+        DuaCollection.Quran -> R.drawable.adhkar_ic_auto_stories
+        DuaCollection.Prophets -> R.drawable.adhkar_ic_history_edu
+        DuaCollection.Sunnah -> DesignR.drawable.designsystem_ic_mosque
+    }
+
+internal val DuaOwner.title: Int
+    get() = when (this) {
+        DuaOwner.Adam -> R.string.adhkar_dua_adam
+        DuaOwner.Nuh -> R.string.adhkar_dua_nuh
+        DuaOwner.Ibrahim -> R.string.adhkar_dua_ibrahim
+        DuaOwner.IbrahimAndIsmail -> R.string.adhkar_dua_ibrahim_ismail
+        DuaOwner.Lut -> R.string.adhkar_dua_lut
+        DuaOwner.Yusuf -> R.string.adhkar_dua_yusuf
+        DuaOwner.Ayyub -> R.string.adhkar_dua_ayyub
+        DuaOwner.Shuayb -> R.string.adhkar_dua_shuayb
+        DuaOwner.Musa -> R.string.adhkar_dua_musa
+        DuaOwner.Sulayman -> R.string.adhkar_dua_sulayman
+        DuaOwner.Yunus -> R.string.adhkar_dua_yunus
+        DuaOwner.Zakariyya -> R.string.adhkar_dua_zakariyya
+        DuaOwner.Isa -> R.string.adhkar_dua_isa
+    }
 
 @Composable
 internal fun momentLabel(progress: SetProgress): String {
