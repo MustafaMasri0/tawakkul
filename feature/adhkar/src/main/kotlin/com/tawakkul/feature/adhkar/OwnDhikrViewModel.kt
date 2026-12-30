@@ -38,7 +38,7 @@ class OwnDhikrViewModel @AssistedInject constructor(
 
     val uiState: StateFlow<OwnDhikrUiState?> =
         combine(saved.filterNotNull(), counted.filterNotNull(), settings.settings) { saved, counted, settings ->
-            OwnDhikrUiState(saved.copy(times = counted.times), settings.textSize)
+            OwnDhikrUiState(saved.copy(times = counted.times), settings.textSize, settings.vibration)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun onCount() {
@@ -70,6 +70,10 @@ class OwnDhikrViewModel @AssistedInject constructor(
     }
 }
 
-data class OwnDhikrUiState(val dhikr: OwnDhikr, val textSize: Int = AdhkarTextSize.DEFAULT) {
+data class OwnDhikrUiState(
+    val dhikr: OwnDhikr,
+    val textSize: Int = AdhkarTextSize.DEFAULT,
+    val vibrates: Boolean = true,
+) {
     val isFinished: Boolean get() = dhikr.target?.let { dhikr.times >= it } == true
 }

@@ -3,6 +3,7 @@ package com.tawakkul.feature.hub
 import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.data.LocationSearch
 import com.tawakkul.core.data.PrayerTimes
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerAlerts
@@ -13,6 +14,7 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.testing.Cities
+import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
 import com.tawakkul.core.testing.FakeHiddenProblemsRepository
@@ -39,6 +41,7 @@ class HubViewModelTest {
     private val positions = FakeReadingPositionRepository()
     private val places = FakePlaceRepository()
     private val alerts = FakeAlertSettingsRepository()
+    private val adhkar = FakeAdhkarSettingsRepository(AdhkarSettings(reminders = emptySet()))
     private val hiddenProblems = FakeHiddenProblemsRepository()
     private val sink = FakeAlarmSink()
     private val phone = FakePhoneChecks()
@@ -160,10 +163,24 @@ class HubViewModelTest {
         assertNull(viewModel.ready.alerts.problem)
     }
 
+    @Test
+    fun someoneWithOnlyAdhkarRemindersHearsWhatBlocksThemButNotAboutExactAlarms() = runTest(main.dispatcher) {
+        adhkar.settings.value = AdhkarSettings(remindersChosen = true)
+        sink.exactAllowed.value = false
+        val viewModel = viewModel()
+        viewModel.onAdhanAnswer(yes = false)
+        assertNull(viewModel.ready.alerts.problem)
+
+        phone.phone = PhoneState(showsNotifications = false)
+        viewModel.onShown()
+
+        assertEquals(AlertProblem.Notifications, viewModel.ready.alerts.problem)
+    }
+
     private val HubViewModel.ready get() = uiState.value as HubUiState.Ready
 
     private fun TestScope.viewModel(): HubViewModel {
-        val health = alertHealth(alerts, sink = sink, checks = phone)
+        val health = alertHealth(alerts, sink = sink, checks = phone, adhkar = adhkar)
         return HubViewModel(prayerTimes, positions, places, quran, alerts, hiddenProblems, health).also {
             backgroundScope.launch { it.uiState.collect {} }
         }

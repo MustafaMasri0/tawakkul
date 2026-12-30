@@ -2,6 +2,7 @@ package com.tawakkul.feature.reader
 
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tawakkul.core.audio.PlaybackStatus
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.PageColour
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.ReadingSettings
@@ -90,6 +91,41 @@ class ReaderStatesScreenshotTest {
             .copy(backTo = backTo)
         val name = listOf("reader_reciting", settings.view, settings.pageColour, status, language)
         captureRoboImage("build/outputs/roborazzi/${name.joinToString("_").lowercase()}_$following$basmala.png") {
+            InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) }
+        }
+    }
+
+    @Test
+    fun adhkarInThePill() = pill("en", PageColour.Light, LiveState.Adhkar(AdhkarSet.AfterPrayer))
+
+    @Test
+    fun unfinishedAdhkarInThePillArabic() =
+        pill("ar", PageColour.Night, LiveState.Adhkar(AdhkarSet.Evening, said = 14, size = 22))
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun unfinishedAdhkarInThePillAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        pill("en", PageColour.Sepia, LiveState.Adhkar(AdhkarSet.Sleep, said = 14, size = 22))
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun longCountsInThePill() {
+        pill("en", PageColour.Light, LiveState.Adhkar(AdhkarSet.AfterPrayer, said = 5, size = 13))
+        pill("ar", PageColour.Light, LiveState.Adhkar(AdhkarSet.AfterPrayer, said = 5, size = 13))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun aLongCountInThePillOnASmallPhone() =
+        pill("en", PageColour.Night, LiveState.Adhkar(AdhkarSet.AfterPrayer, said = 12, size = 13))
+
+    private fun pill(language: String, colour: PageColour, live: LiveState.Adhkar) {
+        val name = "${live.set}_${live.said}".lowercase()
+        RuntimeEnvironment.setQualifiers("+$language")
+        val state = realReaderState(42, ReadingSettings(pageColour = colour)).copy(liveState = live)
+        captureRoboImage("build/outputs/roborazzi/reader_pill_${name}_${colour.name.lowercase()}_$language.png") {
             InLanguage(language) { ReaderScreen(state = state, actions = ReaderActions()) }
         }
     }

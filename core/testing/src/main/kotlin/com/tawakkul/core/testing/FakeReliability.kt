@@ -12,10 +12,12 @@ import com.tawakkul.core.alarms.health.PhoneChecks
 import com.tawakkul.core.alarms.health.PhoneState
 import com.tawakkul.core.alarms.silence.PhoneSilencer
 import com.tawakkul.core.alarms.silence.SilenceAlarm
+import com.tawakkul.core.data.AdhkarSettingsRepository
 import com.tawakkul.core.data.AlertArrivalsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.PrayerTimes
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertSettings
 import java.time.Clock
 import java.time.Duration
@@ -55,7 +57,7 @@ class FakeSilenceAlarm : SilenceAlarm {
 }
 
 class FakePhoneChecks(var phone: PhoneState = PhoneState()) : PhoneChecks {
-    override fun check(settings: AlertSettings): PhoneState = phone
+    override fun check(settings: AlertSettings, adhkar: AdhkarSettings): PhoneState = phone
 }
 
 class FakeCountdownDisplay : CountdownDisplay {
@@ -82,4 +84,5 @@ fun alertHealth(
     phoneZone: PhoneZone = PhoneZone { ZoneOffset.UTC },
     phoneStart: PhoneStart = PhoneStart { Instant.EPOCH },
     clock: Clock = SettableClock(Instant.EPOCH),
-) = AlertHealth(settings, places, sink, downloads, arrivals, checks, ringer, phoneZone, phoneStart, clock)
+    adhkar: AdhkarSettingsRepository = FakeAdhkarSettingsRepository(AdhkarSettings(reminders = emptySet())),
+) = AlertHealth(settings, adhkar, places, sink, downloads, arrivals, checks, ringer, phoneZone, phoneStart, clock)

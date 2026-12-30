@@ -1,6 +1,6 @@
 # Reminders and the pill
 
-Status: ready-for-agent
+Status: done
 Spec: ../spec.md (slice 5, stories 29–35)
 Blocked by: 02
 

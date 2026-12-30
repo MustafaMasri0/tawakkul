@@ -30,7 +30,7 @@ class AdhanCheck : PrayerCheck() {
 
         waitForTheAdhan()
 
-        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+        assertTrue("The adhan did not ring. ${ringer()}", waitUntil { isRinging() })
         device.wakeUp()
         shell("wm dismiss-keyguard")
         device.openNotification()
@@ -47,7 +47,7 @@ class AdhanCheck : PrayerCheck() {
 
         waitForTheAdhan()
 
-        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+        assertTrue("The adhan did not ring. ${ringer()}", waitUntil { isRinging() })
     }
 
     @Test
@@ -58,7 +58,7 @@ class AdhanCheck : PrayerCheck() {
 
         waitForTheAdhan()
 
-        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+        assertTrue("The adhan did not ring. ${ringer()}", waitUntil { isRinging() })
         shell("input keyevent VOLUME_DOWN")
         assertTrue("The volume key did not stop it", waitUntil { !isRinging() })
     }
@@ -76,7 +76,7 @@ class AdhanCheck : PrayerCheck() {
     @Test
     fun theNotificationStaysWhenTheAdhanEnds() {
         waitForTheAdhan()
-        assertTrue("The adhan did not ring", waitUntil { isRinging() })
+        assertTrue("The adhan did not ring. ${ringer()}", waitUntil { isRinging() })
 
         assertTrue("It never ended", device.wait({ !isRinging() }, LONGEST_ADHAN_MILLIS) == true)
 

@@ -10,21 +10,21 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.tawakkul.core.alarms.AdhanRequest
+import com.tawakkul.core.alarms.AdhkarNotice
 import com.tawakkul.core.alarms.AlarmKind
 import com.tawakkul.core.alarms.Announcer
 import com.tawakkul.core.alarms.PrayerAlarm
 import com.tawakkul.core.alarms.R
 import com.tawakkul.core.alarms.adhan.AdhanService
 import com.tawakkul.core.designsystem.R as DesignR
-import com.tawakkul.core.designsystem.component.formatClock
 import com.tawakkul.core.designsystem.component.formatNumber
 import com.tawakkul.core.designsystem.component.isArabic
 import com.tawakkul.core.designsystem.component.prayerNameResource
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.prayertimes.City
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.Duration
-import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.math.ceil
 
@@ -40,6 +40,8 @@ internal class SystemAnnouncer @Inject constructor(
     }
 
     override fun notify(alarm: PrayerAlarm, withSound: Boolean) = notifications.show(alarm, withSound)
+
+    override fun remind(notice: AdhkarNotice, withSound: Boolean) = notifications.remind(notice, withSound)
 
     override fun askToUpdateTimes(city: City) = notifications.askToUpdateTimes(city)
 
@@ -74,6 +76,18 @@ internal class PrayerNotifications @Inject constructor(
         post(if (alarm.kind == AlarmKind.Adhan) PRAYER_ID else REMINDER_ID, prayer(alarm, channel).build())
     }
 
+    fun remind(notice: AdhkarNotice, withSound: Boolean) {
+        val (title, text) = localized.reminderText(notice)
+        post(
+            ADHKAR_ID,
+            builder(if (withSound) AlertChannel.Adhkar else AlertChannel.Silent, EXTRA_OPEN_READER, notice.sets)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setCategory(REMINDER)
+                .build(),
+        )
+    }
+
     fun askToUpdateTimes(city: City) {
         val name = city.name(localized.resources.configuration.locales[0].isArabic)
         post(
@@ -95,7 +109,7 @@ internal class PrayerNotifications @Inject constructor(
 
     private fun prayer(alarm: PrayerAlarm, channel: AlertChannel): NotificationCompat.Builder {
         val name = localized.getString(prayerNameResource(alarm.prayer, alarm.isJumuah))
-        val time = formatClock(alarm.prayerTime.atZone(ZoneId.systemDefault()).toLocalTime(), localized)
+        val time = localized.time(alarm.prayerTime)
         val (title, text) = when (alarm.kind) {
             AlarmKind.Adhan -> name to localized.getString(R.string.alarms_prayer_text, time)
 
@@ -111,6 +125,8 @@ internal class PrayerNotifications @Inject constructor(
             AlarmKind.Iqama ->
                 localized.getString(R.string.alarms_iqama_title, name) to
                     localized.getString(R.string.alarms_iqama_text, time)
+
+            AlarmKind.Adhkar, AlarmKind.EveningUnfinished, AlarmKind.Sleep -> error("Adhkar have their own reminder")
         }
         return builder(channel, EXTRA_OPEN_READER)
             .setContentTitle(title)
@@ -118,11 +134,15 @@ internal class PrayerNotifications @Inject constructor(
             .setCategory(if (channel == AlertChannel.Adhan) NotificationCompat.CATEGORY_ALARM else REMINDER)
     }
 
-    fun builder(channel: AlertChannel, destination: String): NotificationCompat.Builder {
+    fun builder(
+        channel: AlertChannel,
+        destination: String,
+        offered: List<AdhkarSet> = emptyList(),
+    ): NotificationCompat.Builder {
         manager.createNotificationChannel(channel.build())
         return NotificationCompat.Builder(context, channel.name)
             .setSmallIcon(DesignR.drawable.designsystem_ic_schedule)
-            .setContentIntent(open(destination))
+            .setContentIntent(open(destination, offered))
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
     }
@@ -137,15 +157,20 @@ internal class PrayerNotifications @Inject constructor(
         }
         .build()
 
-    private fun open(destination: String): PendingIntent? {
+    private fun open(destination: String, offered: List<AdhkarSet>): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         launch.putExtra(destination, true)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (offered.isNotEmpty()) launch.putExtra(EXTRA_OFFERED_ADHKAR, offered.map { it.name }.toTypedArray())
         return PendingIntent.getActivity(
             context,
-            if (destination == EXTRA_OPEN_PRAYER_TIMES) ZONE_ID else PRAYER_ID,
+            when {
+                offered.isNotEmpty() -> ADHKAR_ID
+                destination == EXTRA_OPEN_PRAYER_TIMES -> ZONE_ID
+                else -> PRAYER_ID
+            },
             launch,
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
@@ -159,10 +184,12 @@ internal class PrayerNotifications @Inject constructor(
         const val REMINDER_ID = 3_002
         const val ZONE_ID = 3_003
         const val COUNTDOWN_ID = 3_004
+        const val ADHKAR_ID = 3_005
         private const val MINUTE_MILLIS = 60_000.0
         private const val REMINDER = NotificationCompat.CATEGORY_REMINDER
     }
 }
 
 const val EXTRA_OPEN_READER = "com.tawakkul.open_reader"
+const val EXTRA_OFFERED_ADHKAR = "com.tawakkul.offered_adhkar"
 const val EXTRA_OPEN_PRAYER_TIMES = "com.tawakkul.open_prayer_times"

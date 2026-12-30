@@ -45,4 +45,8 @@
     <string name="settings_health_fine">كل التنبيهات تعمل في وقتها</string>
     <string name="settings_health_quiet">هاتفك على الوضع الصامت، فلن تسمع الأذان</string>
     <string name="settings_health_blocked">قد لا تصل بعض التنبيهات</string>
+    <string name="settings_adhkar_title">الأذكار</string>
+    <string name="settings_adhkar">تذكيرات الأذكار</string>
+    <string name="settings_adhkar_detail">مع الاهتزاز وحجم الخط</string>
+    <string name="settings_health_only_adhkar">تذكيرات الأذكار مفعّلة، ولا تنبيه للصلوات</string>
 </resources>

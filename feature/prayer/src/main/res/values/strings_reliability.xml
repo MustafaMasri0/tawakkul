@@ -16,7 +16,7 @@
     <string name="prayer_health_right">OK</string>
     <string name="prayer_health_fix">%1$s: %2$s</string>
     <string name="prayer_health_prayers">Prayers with alerts</string>
-    <string name="prayer_health_prayers_off">None, so nothing will arrive</string>
+    <string name="prayer_health_prayers_off">None, so no adhan or prayer alert will arrive</string>
     <string name="prayer_health_choose">Choose</string>
     <string name="prayer_health_city">City</string>
     <string name="prayer_health_city_missing">No city is set, so no alert can arrive</string>
@@ -24,8 +24,8 @@
     <string name="prayer_health_missed_detail">%1$s, %2$s. Your phone may have stopped Tawakkul in the background. Allow it to run there.</string>
     <string name="prayer_health_open_settings">Open settings</string>
     <string name="prayer_health_notifications">Notifications</string>
-    <string name="prayer_health_notifications_detail">Prayer alerts can show</string>
-    <string name="prayer_health_notifications_off">Prayer alerts can\'t show</string>
+    <string name="prayer_health_notifications_detail">Alerts and reminders can show</string>
+    <string name="prayer_health_notifications_off">Alerts and reminders can\'t show</string>
     <string name="prayer_health_alarms">Alarms and reminders</string>
     <string name="prayer_health_alarms_detail">Lets the adhan play at the exact minute</string>
     <string name="prayer_health_battery">Battery</string>
@@ -62,4 +62,5 @@
     <string name="prayer_health_some_notifications_off">Some alerts can\'t show</string>
     <string name="prayer_silent_mode_late">Silent mode may start late</string>
     <string name="prayer_silent_mode_late_body">Android needs your permission to act at the exact time. Allow alarms and reminders for Tawakkul.</string>
+    <string name="prayer_health_adhkar">Adhkar reminders</string>
 </resources>

@@ -36,4 +36,6 @@
     <string name="prayer_voice_failed">تعذّر التنزيل، وسنعيد المحاولة لاحقًا. حتى ذلك الحين تسمع صوت الإشعارات المعتاد في هاتفك.</string>
     <string name="prayer_voice_volume">مستوى صوت الأذان</string>
     <string name="prayer_voice_volume_state">%1$s٪</string>
+    <string name="prayer_alerts_after">بعد هذه الصلاة</string>
+    <string name="prayer_alerts_after_detail">تذكير هادئ، ما لم تكتمل قبله</string>
 </resources>

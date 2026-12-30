@@ -9,9 +9,11 @@ import com.tawakkul.core.alarms.adhan.AdhanSample
 import com.tawakkul.core.alarms.adhan.AdhanSampler
 import com.tawakkul.core.audio.Connection
 import com.tawakkul.core.audio.NetworkMonitor
+import com.tawakkul.core.data.AdhkarSettingsRepository
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.TimetableRepository
 import com.tawakkul.core.data.updatePrayer
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.Muezzin
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerAlerts
@@ -26,6 +28,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,12 +44,18 @@ class PrayerAlertsViewModel @AssistedInject constructor(
     @Assisted private val prayer: Prayer,
     timetables: TimetableRepository,
     private val settings: AlertSettingsRepository,
+    private val adhkar: AdhkarSettingsRepository,
     private val sampler: AdhanSampler,
     downloads: AdhanDownloads,
     network: NetworkMonitor,
     alarms: AlarmSink,
     private val clock: Clock,
 ) : ViewModel() {
+    private val notificationsAllowed = MutableStateFlow(false)
+    private val remindsOfAdhkar: Flow<Boolean> =
+        combine(adhkar.settings, notificationsAllowed) { settings, allowed ->
+            AdhkarReminder.after(prayer) in settings.remindersOn(allowed)
+        }
     private val sample: Flow<Sample> =
         combine(sampler.sample, downloads.saved, network.connection) { adhan, saved, connection ->
             Sample(adhan, saved, isOnline = connection != Connection.Offline)
@@ -56,8 +65,9 @@ class PrayerAlertsViewModel @AssistedInject constructor(
         timetables.timetable.filterNotNull().map { it.timesOf(prayer, clock.instant()) },
         settings.settings,
         sample,
+        remindsOfAdhkar,
         alarms.exactAllowed,
-    ) { times, settings, sample, exactAllowed ->
+    ) { times, settings, sample, remindsOfAdhkar, exactAllowed ->
         val alerts = settings.alerts(prayer)
         val muezzin = settings.muezzin(prayer)
         PrayerAlertsUiState.Ready(
@@ -66,6 +76,7 @@ class PrayerAlertsViewModel @AssistedInject constructor(
             alerts = alerts,
             muezzin = muezzin,
             sample = sample.of(AdhanRecording.of(muezzin, prayer)),
+            remindsOfAdhkar = remindsOfAdhkar,
             mayBeLate = alerts.isOn && !exactAllowed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PrayerAlertsUiState.Loading(prayer))
@@ -88,6 +99,16 @@ class PrayerAlertsViewModel @AssistedInject constructor(
         change { it.copy(reminderMinutes = minutes.coerceIn(PrayerAlerts.ReminderRange)) }
 
     fun onIqamaReminderChange(on: Boolean) = change { it.copy(iqamaReminder = on) }
+
+    fun onNotificationsAllowed(allowed: Boolean) {
+        notificationsAllowed.value = allowed
+    }
+
+    fun onAdhkarReminderChange(on: Boolean) {
+        viewModelScope.launch {
+            adhkar.update { it.choosing(AdhkarReminder.after(prayer), on, notificationsAllowed.value) }
+        }
+    }
 
     fun onToggleSample() {
         viewModelScope.launch {
@@ -148,6 +169,7 @@ sealed interface PrayerAlertsUiState {
         val alerts: PrayerAlerts,
         val muezzin: Muezzin = Muezzin.Alafasy,
         val sample: SampleState = SampleState(),
+        val remindsOfAdhkar: Boolean = false,
         val mayBeLate: Boolean = false,
     ) : PrayerAlertsUiState
 }

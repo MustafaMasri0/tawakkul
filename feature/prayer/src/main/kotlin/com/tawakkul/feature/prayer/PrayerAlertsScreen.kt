@@ -32,9 +32,11 @@ import com.tawakkul.core.designsystem.R as DesignR
 import com.tawakkul.core.designsystem.component.ConnectedGroup
 import com.tawakkul.core.designsystem.component.LateAlertsCard
 import com.tawakkul.core.designsystem.component.ScreenTopBar
+import com.tawakkul.core.designsystem.component.adhkarSetNameResource
 import com.tawakkul.core.designsystem.component.clockTime
 import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.component.prayerName
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerAlerts
 import com.tawakkul.core.model.PrayerSound
@@ -73,6 +75,13 @@ internal fun PrayerAlertsScreen(
                 AtTheTime(state, actions)
                 SectionTitle(R.string.prayer_alerts_iqama)
                 IqamaRows(state, actions)
+                SectionTitle(R.string.prayer_alerts_after)
+                SwitchItem(
+                    title = adhkarSetNameResource(AdhkarReminder.after(state.prayer).set),
+                    detail = R.string.prayer_alerts_after_detail,
+                    checked = state.remindsOfAdhkar,
+                    onCheckedChange = actions.onAdhkarReminderChange,
+                )
             }
         }
     }

@@ -16,7 +16,7 @@
     <string name="prayer_health_right">مضبوط</string>
     <string name="prayer_health_fix">%1$s: %2$s</string>
     <string name="prayer_health_prayers">الصلوات المفعّلة تنبيهاتها</string>
-    <string name="prayer_health_prayers_off">لا شيء، فلن يصلك أي تنبيه</string>
+    <string name="prayer_health_prayers_off">لا شيء، فلن يصلك أذان ولا تنبيه للصلاة</string>
     <string name="prayer_health_choose">اختيار</string>
     <string name="prayer_health_city">المدينة</string>
     <string name="prayer_health_city_missing">لم تُحدَّد مدينة، فلن يصل أي تنبيه</string>
@@ -24,8 +24,8 @@
     <string name="prayer_health_missed_detail">%1$s، %2$s. ربما أوقف هاتفك توكّل في الخلفية. اسمح له بالعمل فيها.</string>
     <string name="prayer_health_open_settings">فتح الإعدادات</string>
     <string name="prayer_health_notifications">الإشعارات</string>
-    <string name="prayer_health_notifications_detail">تظهر تنبيهات الصلاة</string>
-    <string name="prayer_health_notifications_off">لا تظهر تنبيهات الصلاة</string>
+    <string name="prayer_health_notifications_detail">تظهر التنبيهات والتذكيرات</string>
+    <string name="prayer_health_notifications_off">لا تظهر التنبيهات ولا التذكيرات</string>
     <string name="prayer_health_alarms">المنبّهات والتذكيرات</string>
     <string name="prayer_health_alarms_detail">ليُرفع الأذان في دقيقته</string>
     <string name="prayer_health_battery">البطارية</string>
@@ -62,4 +62,5 @@
     <string name="prayer_health_some_notifications_off">بعض التنبيهات لا يظهر</string>
     <string name="prayer_silent_mode_late">قد يتأخر الوضع الصامت</string>
     <string name="prayer_silent_mode_late_body">يحتاج أندرويد إلى إذنك ليبدأ الصمت في دقيقته. اسمح لتوكّل بالمنبّهات والتذكيرات.</string>
+    <string name="prayer_health_adhkar">تذكيرات الأذكار</string>
 </resources>

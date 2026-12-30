@@ -6,9 +6,12 @@ import com.tawakkul.core.data.AdhkarProgressRepository
 import com.tawakkul.core.data.AdhkarRepository
 import com.tawakkul.core.data.AdhkarSettingsRepository
 import com.tawakkul.core.data.FavoriteDhikrRepository
+import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
+import com.tawakkul.core.model.DailyAdhkar
 import com.tawakkul.core.model.Dhikr
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.SetProgress
 import com.tawakkul.core.model.VerseRange
@@ -16,7 +19,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = AdhkarSetViewModel.Factory::class)
 class AdhkarSetViewModel @AssistedInject constructor(
     @Assisted private val set: AdhkarSet,
@@ -40,6 +46,8 @@ class AdhkarSetViewModel @AssistedInject constructor(
     private val favorites: FavoriteDhikrRepository,
     private val passageLoader: PassageLoader,
     private val recital: PassageRecital,
+    places: PlaceRepository,
+    private val clock: Clock,
 ) : ViewModel() {
     private val language = MutableStateFlow(language)
     private val justSaid = MutableStateFlow(emptyMap<Said, Int>())
@@ -49,22 +57,43 @@ class AdhkarSetViewModel @AssistedInject constructor(
         passageLoader.load(adhkar.set(set).map(SetDhikr::dhikr), language)
     }
 
-    private val saved: Flow<SetProgress> = progress.daily
-        .map { daily -> daily.sets.first { it.set == set } }
-        .onEach { saved ->
-            justSaid.update { said -> said.filter { (key, times) -> (saved.said[key.dhikr] ?: 0) < times } }
+    private val notificationsAllowed = MutableStateFlow(true)
+    private val question = MutableStateFlow(Asking.NotYet)
+    private val sleepOffer = MutableStateFlow(Asking.NotYet)
+    private val asks: Flow<Asks> =
+        combine(
+            settings.settings,
+            places.place,
+            notificationsAllowed,
+            question,
+            sleepOffer,
+        ) { settings, place, allowed, question, sleep ->
+            Asks(
+                toRemind = set in AskedAfter && place != null && !allowed && question.isOpen(settings.mayAskToRemind),
+                offersSleep = set == AdhkarSet.Sleep && sleep.isOpen(settings.mayOfferSleep),
+                sleepTime = settings.sleepTime,
+            )
         }
+
+    private val daily: Flow<DailyAdhkar> = progress.daily.onEach { daily ->
+        val saved = daily.progress(set)
+        justSaid.update { said -> said.filter { (key, times) -> (saved.said[key.dhikr] ?: 0) < times } }
+    }
+
+    private val shown: Flow<Pair<DailyAdhkar, SetProgress>> = combine(daily, justSaid) { daily, said ->
+        val saved = daily.progress(set)
+        daily to saved.copy(said = saved.said + said.filterKeys { it.round == saved.round }.byDhikr())
+    }
 
     private val choices = combine(settings.settings, favorites.favorites, recital.recited, ::Triple)
 
     val uiState: StateFlow<AdhkarSetUiState> =
-        combine(saved, justSaid, passages, choices) {
-                saved,
-                said,
+        combine(shown, passages, choices, asks) {
+                (daily, current),
                 passages,
                 (settings, kept, recited),
+                asks,
             ->
-            val current = saved.copy(said = saved.said + said.filterKeys { it.round == saved.round }.byDhikr())
             AdhkarSetUiState.Ready(
                 progress = current,
                 dhikr = current.dhikr.map {
@@ -73,6 +102,8 @@ class AdhkarSetViewModel @AssistedInject constructor(
                 },
                 settings = settings,
                 recited = recited,
+                next = daily.setAfter(current),
+                asks = asks,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), AdhkarSetUiState.Loading(set))
 
@@ -107,6 +138,38 @@ class AdhkarSetViewModel @AssistedInject constructor(
         viewModelScope.launch { settings.update(change) }
     }
 
+    fun onClose() {
+        viewModelScope.launch { settings.update { it.copy(closed = it.closed + (set to clock.instant())) } }
+    }
+
+    fun onNotificationsAllowed(allowed: Boolean) {
+        notificationsAllowed.value = allowed
+    }
+
+    fun onQuestionShown() {
+        if (!question.compareAndSet(Asking.NotYet, Asking.Shown)) return
+        viewModelScope.launch { settings.update(AdhkarSettings::askedToRemind) }
+    }
+
+    fun onReminderAnswer(yes: Boolean) {
+        question.value = Asking.Over
+        viewModelScope.launch { settings.update { it.answeringToRemind(yes) } }
+    }
+
+    fun onSleepOfferShown() {
+        if (!sleepOffer.compareAndSet(Asking.NotYet, Asking.Shown)) return
+        viewModelScope.launch { settings.update { it.copy(timesSleepOffered = it.timesSleepOffered + 1) } }
+    }
+
+    fun onSleepAnswer(yes: Boolean) {
+        onSleepOfferClosed()
+        viewModelScope.launch { settings.update { it.answeringSleep(yes) } }
+    }
+
+    fun onSleepOfferClosed() {
+        sleepOffer.value = Asking.Over
+    }
+
     fun onLanguageChange(language: String) {
         this.language.value = language
     }
@@ -116,13 +179,37 @@ class AdhkarSetViewModel @AssistedInject constructor(
         if (dhikr.id != state.progress.place) viewModelScope.launch { progress.moveTo(set, dhikr) }
     }
 
+    private fun DailyAdhkar.setAfter(current: SetProgress): AdhkarSet? {
+        if (set != AdhkarSet.AfterPrayer) return null
+        val next = when (current.prayer) {
+            Prayer.Fajr -> AdhkarSet.Morning
+            Prayer.Asr -> AdhkarSet.Evening
+            Prayer.Dhuhr, Prayer.Maghrib, Prayer.Isha -> null
+            null -> moment.takeIf { it in AskedAfter }
+        }
+        return next?.takeUnless { progress(it).isFinished }
+    }
+
     private fun Map<Said, Int>.byDhikr() = mapKeys { it.key.dhikr }
+
+    private enum class Asking {
+        NotYet,
+        Shown,
+        Over,
+        ;
+
+        fun isOpen(isDue: Boolean) = this == Shown || (this == NotYet && isDue)
+    }
 
     private data class Said(val round: Instant?, val dhikr: Int)
 
     @AssistedFactory
     interface Factory {
         fun create(set: AdhkarSet, language: String): AdhkarSetViewModel
+    }
+
+    private companion object {
+        val AskedAfter = setOf(AdhkarSet.Morning, AdhkarSet.Evening)
     }
 }
 
@@ -139,6 +226,8 @@ sealed interface AdhkarSetUiState {
         override val dhikr: List<DhikrUi>,
         override val settings: AdhkarSettings,
         override val recited: RecitedVerses? = null,
+        override val next: AdhkarSet? = null,
+        override val asks: Asks = Asks(),
     ) : AdhkarSetUiState,
         ReadingUi {
         override val set: AdhkarSet get() = progress.set
@@ -159,6 +248,12 @@ sealed interface AdhkarSetUiState {
             (index + 1 until dhikr.size).firstOrNull { !dhikr[it].isSaid } ?: dhikr.size
     }
 }
+
+data class Asks(
+    val toRemind: Boolean = false,
+    val offersSleep: Boolean = false,
+    val sleepTime: LocalTime = AdhkarSettings.SleepTime,
+)
 
 data class DhikrUi(
     val dhikr: Dhikr,

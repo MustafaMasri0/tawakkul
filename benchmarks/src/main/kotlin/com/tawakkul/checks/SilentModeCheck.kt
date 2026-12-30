@@ -30,7 +30,7 @@ class SilentModeCheck : PrayerCheck() {
         assertTrue("It was quiet too early", !isQuiet())
 
         setTheClock(start.minusSeconds(SECONDS_BEFORE))
-        assertTrue("It did not go quiet. ${silence()}", waitUntil { isQuiet() })
+        assertTrue("It did not go quiet. ${ringer()} ${silence()}", waitUntil { isQuiet() })
 
         setTheClock((start + Length).minusSeconds(SECONDS_BEFORE))
         assertTrue("It did not come back. ${silence()}", waitUntil { !isQuiet() })
@@ -39,7 +39,7 @@ class SilentModeCheck : PrayerCheck() {
     @Test
     fun takingThePermissionAwayEndsTheSilence() {
         setTheClock(start.minusSeconds(SECONDS_BEFORE))
-        assertTrue("It did not go quiet. ${silence()}", waitUntil { isQuiet() })
+        assertTrue("It did not go quiet. ${ringer()} ${silence()}", waitUntil { isQuiet() })
 
         shell("am start -W -a android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS -d package:$PACKAGE")
         find(By.checkable(true)).click()

@@ -4,6 +4,7 @@ import com.tawakkul.core.audio.PlaybackStatus
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.audio.SleepChoice
 import com.tawakkul.core.data.AdhkarProgressRepository
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.BookText
@@ -12,6 +13,7 @@ import com.tawakkul.core.model.DhikrCount
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.MushafEdition
 import com.tawakkul.core.model.PageLine
+import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.Revelation
 import com.tawakkul.core.model.SetDhikr
@@ -20,15 +22,19 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.Word
+import com.tawakkul.core.prayertimes.Place
+import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhkarProgressRepository
 import com.tawakkul.core.testing.FakeAdhkarRepository
 import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeFavoriteDhikrRepository
 import com.tawakkul.core.testing.FakeListeningSettingsRepository
+import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeRecitationPlayer
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
+import com.tawakkul.core.testing.SettableClock
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -53,6 +59,7 @@ class AdhkarSetViewModelTest {
     private val player = FakeRecitationPlayer()
     private val follow = RecitationFollow()
     private val favorites = FakeFavoriteDhikrRepository()
+    private val places = FakePlaceRepository(Place(Cities.Riyadh, Cities.Riyadh.coordinates, chosenByHand = true))
 
     @Test
     fun aDhikrIsCountedUpToItsTargetAndNoFurther() = runTest {
@@ -171,6 +178,109 @@ class AdhkarSetViewModelTest {
     }
 
     @Test
+    fun afterFajrAndAsrTheAfterPrayerSetLeadsOn() = runTest {
+        val viewModel = open(set = AdhkarSet.AfterPrayer)
+        val leadsTo = Prayer.entries.associateWith { prayer ->
+            progress.change(AdhkarSet.AfterPrayer) { it.copy(prayer = prayer) }
+            viewModel.ready.next
+        }
+
+        assertEquals(
+            mapOf(Prayer.Fajr to AdhkarSet.Morning, Prayer.Asr to AdhkarSet.Evening),
+            leadsTo.filterValues { it != null },
+        )
+
+        progress.markDone(AdhkarSet.Evening, true)
+        progress.change(AdhkarSet.AfterPrayer) { it.copy(prayer = Prayer.Asr) }
+        assertNull(viewModel.ready.next)
+    }
+
+    @Test
+    fun onlySomeoneWithoutNotificationsIsAskedAndTheAnswerIsKept() = runTest {
+        val viewModel = open()
+        assertFalse(viewModel.ready.asks.toRemind)
+
+        viewModel.onNotificationsAllowed(false)
+        assertTrue(viewModel.ready.asks.toRemind)
+        viewModel.onQuestionShown()
+        assertTrue(viewModel.ready.asks.toRemind)
+
+        viewModel.onReminderAnswer(yes = true)
+        assertFalse(viewModel.ready.asks.toRemind)
+        assertEquals(AdhkarReminder.AroundTheDay, settings.settings.value.remindersOn(notificationsAllowed = false))
+        assertFalse(open().also { it.onNotificationsAllowed(false) }.ready.asks.toRemind)
+    }
+
+    @Test
+    fun theQuestionWaitsUntilACityMakesRemindersPossible() = runTest {
+        val city = places.place.value
+        places.place.value = null
+        val viewModel = open().also { it.onNotificationsAllowed(false) }
+        assertFalse(viewModel.ready.asks.toRemind)
+
+        places.place.value = city
+
+        assertTrue(viewModel.ready.asks.toRemind)
+    }
+
+    @Test
+    fun aQuestionLeftUnansweredComesBackOnceAndThenCountsAsNo() = runTest {
+        val asked = List(3) {
+            val viewModel = open().also { it.onNotificationsAllowed(false) }
+            viewModel.ready.asks.toRemind.also { if (it) viewModel.onQuestionShown() }
+        }
+
+        assertEquals(listOf(true, true, false), asked)
+        assertEquals(emptySet<AdhkarReminder>(), settings.settings.value.remindersOn(notificationsAllowed = true))
+    }
+
+    @Test
+    fun theSleepSetOffersItsReminder() = runTest {
+        assertFalse(open().ready.asks.offersSleep)
+        val viewModel = open(set = AdhkarSet.Sleep)
+        assertTrue(viewModel.ready.asks.offersSleep)
+        viewModel.onSleepOfferShown()
+        assertTrue(viewModel.ready.asks.offersSleep)
+
+        viewModel.onSleepAnswer(yes = true)
+
+        assertFalse(viewModel.ready.asks.offersSleep)
+        assertTrue(AdhkarReminder.Sleep in settings.settings.value.reminders)
+    }
+
+    @Test
+    fun aSleepOfferTurnedDownNeverComesBack() = runTest {
+        open(set = AdhkarSet.Sleep).run {
+            onSleepOfferShown()
+            onSleepAnswer(yes = false)
+        }
+
+        assertFalse(open(set = AdhkarSet.Sleep).ready.asks.offersSleep)
+        assertFalse(AdhkarReminder.Sleep in settings.settings.value.reminders)
+    }
+
+    @Test
+    fun aSleepOfferSwipedAwayComesBackOnce() = runTest {
+        val offered = List(3) {
+            val viewModel = open(set = AdhkarSet.Sleep)
+            viewModel.ready.asks.offersSleep.also {
+                if (it) viewModel.onSleepOfferShown()
+                viewModel.onSleepOfferClosed()
+                assertFalse(viewModel.ready.asks.offersSleep)
+            }
+        }
+
+        assertEquals(listOf(true, true, false), offered)
+    }
+
+    @Test
+    fun closingAnUnfinishedSetIsRemembered() = runTest {
+        open().onClose()
+
+        assertEquals(AdhkarSettings(closed = mapOf(AdhkarSet.Morning to Now)), settings.settings.value)
+    }
+
+    @Test
     fun aVersePlaysPausesAndGoesOnWithoutCounting() = runTest {
         val viewModel = openVerses()
 
@@ -274,6 +384,7 @@ class AdhkarSetViewModelTest {
     private fun TestScope.open(
         progress: AdhkarProgressRepository = this@AdhkarSetViewModelTest.progress,
         adhkar: FakeAdhkarRepository = FakeAdhkarRepository(sets = AdhkarFixtures.sets),
+        set: AdhkarSet = AdhkarSet.Morning,
     ): AdhkarSetViewModel {
         val keys = listOf(VerseKey(112, 1), VerseKey(112, 2))
         val line = PageLine.Verses(1, 112, true, keys.map { Word(it.ayah, it, 1, "", isVerseEnd = true) })
@@ -283,7 +394,7 @@ class AdhkarSetViewModelTest {
             pages = listOf(QuranPage(MushafEdition.MadaniV1, 604, listOf(line))),
         )
         val viewModel = AdhkarSetViewModel(
-            AdhkarSet.Morning,
+            set,
             "en",
             adhkar,
             progress,
@@ -291,6 +402,8 @@ class AdhkarSetViewModelTest {
             favorites,
             PassageLoader(quran, FakeTranslationRepository()),
             PassageRecital(player, follow, FakeListeningSettingsRepository()),
+            places,
+            SettableClock(Now),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
@@ -305,4 +418,8 @@ class AdhkarSetViewModelTest {
         count = DhikrCount(3),
         source = BookText("", ""),
     )
+
+    private companion object {
+        val Now: Instant = Instant.parse("2026-12-28T06:00:00Z")
+    }
 }

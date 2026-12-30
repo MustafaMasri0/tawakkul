@@ -128,7 +128,7 @@ private fun VibrateOnCount(state: OwnDhikrUiState) {
     LaunchedEffect(times) {
         val counted = times > shown || (times == 1 && shown > 1)
         shown = times
-        if (!counted) return@LaunchedEffect
+        if (!counted || !state.vibrates) return@LaunchedEffect
         haptics.performHapticFeedback(
             if (state.isFinished) HapticFeedbackType.Confirm else HapticFeedbackType.SegmentTick,
         )

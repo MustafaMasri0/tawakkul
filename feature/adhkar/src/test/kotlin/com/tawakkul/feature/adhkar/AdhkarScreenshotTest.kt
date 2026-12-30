@@ -2,6 +2,7 @@ package com.tawakkul.feature.adhkar
 
 import androidx.compose.runtime.Composable
 import com.tawakkul.core.designsystem.theme.ReadingMode
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.BookText
@@ -45,6 +46,39 @@ class AdhkarScreenshotTest(private val language: String, private val mode: Readi
     fun endWithTheStar() = capture("end") { SetPage(finished) }
 
     @Test
+    fun endThatLeadsOn() = capture("end_leads_on") {
+        EndPage(
+            progress = AdhkarFixtures.progress(AdhkarSet.AfterPrayer, isMarkedDone = true),
+            next = AdhkarSet.Evening,
+        )
+    }
+
+    @Test
+    fun endWithTheQuestion() = capture("end_question") { EndPage(finished, asks = Asks(toRemind = true)) }
+
+    @Test
+    fun endWithTheQuestionAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture("end_question_largest") { EndPage(finished, asks = Asks(toRemind = true)) }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    fun reminders() = capture("settings") { Settings(AdhkarSettingsUiState.Ready()) }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun remindersThatNeedSomething() = capture("settings_blocked") {
+        Settings(
+            AdhkarSettingsUiState.Ready(
+                AdhkarSettings(reminders = AdhkarReminder.entries.toSet()),
+                hasCity = false,
+                isBlocked = true,
+            ),
+        )
+    }
+
+    @Test
     fun endOfTheSleepSet() = capture("end_sleep") {
         SetPage(AdhkarFixtures.progress(AdhkarSet.Sleep, isMarkedDone = true))
     }
@@ -73,6 +107,15 @@ class AdhkarScreenshotTest(private val language: String, private val mode: Readi
             onSettingsChange = {},
             passageActions = PassageActions(),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1900dp-xhdpi")
+    fun remindersAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture("settings_largest") {
+            Settings(AdhkarSettingsUiState.Ready(AdhkarSettings(reminders = AdhkarReminder.entries.toSet())))
+        }
     }
 
     @Test
@@ -110,6 +153,13 @@ class AdhkarScreenshotTest(private val language: String, private val mode: Readi
     @Composable
     private fun SetPage(progress: SetProgress, settings: AdhkarSettings = AdhkarSettings()) =
         AdhkarSetScreen(AdhkarFixtures.ready(progress, settings), AdhkarSetActions())
+
+    @Composable
+    private fun EndPage(progress: SetProgress, next: AdhkarSet? = null, asks: Asks = Asks()) =
+        AdhkarSetScreen(AdhkarFixtures.ready(progress, next = next, asks = asks), AdhkarSetActions())
+
+    @Composable
+    private fun Settings(state: AdhkarSettingsUiState) = AdhkarSettingsScreen(state, AdhkarSettingsActions())
 
     private fun capture(name: String, content: @Composable () -> Unit) = captureLook(name, language, mode, content)
 

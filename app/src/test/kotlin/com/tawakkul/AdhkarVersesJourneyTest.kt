@@ -85,6 +85,7 @@ class AdhkarVersesJourneyTest {
     fun theSleepSetEndsWithAlMulkUntilTheEndOfTheSurah() {
         openAdhkar()
         tap(hasClickAction() and hasText("Before sleep"))
+        tap(hasText("No thanks"))
         tap(hasContentDescription("More options"))
         tap(hasText("Mark as done"))
 

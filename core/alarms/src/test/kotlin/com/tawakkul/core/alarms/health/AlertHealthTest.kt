@@ -1,7 +1,10 @@
 package com.tawakkul.core.alarms.health
 
+import com.tawakkul.core.alarms.AlarmKind
 import com.tawakkul.core.alarms.RingerState
 import com.tawakkul.core.alarms.adhan.AdhanRecording
+import com.tawakkul.core.model.AdhkarReminder
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertArrivals
 import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
@@ -12,6 +15,7 @@ import com.tawakkul.core.model.PrayerSound
 import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhanDownloads
+import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertArrivalsRepository
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
@@ -35,6 +39,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AlertHealthTest {
     private val settings = FakeAlertSettingsRepository(all(PrayerAlerts(PrayerSound.Adhan)))
+    private val adhkar = FakeAdhkarSettingsRepository(AdhkarSettings(reminders = emptySet()))
     private val sink = FakeAlarmSink()
     private val downloads = FakeAdhanDownloads()
     private val phone = FakePhoneChecks()
@@ -53,6 +58,7 @@ class AlertHealthTest {
         ringer = ringer,
         phoneZone = { phoneZone },
         clock = SettableClock(Instant.parse("2026-12-26T13:00:00Z")),
+        adhkar = adhkar,
     )
 
     @Test
@@ -159,6 +165,42 @@ class AlertHealthTest {
         val lost = asr.copy(at = Instant.parse("2026-12-26T12:50:00Z"))
         arrivals.arrivals.value = AlertArrivals(expected = setOf(lost))
         assertEquals(listOf(AlertProblem.Missed), problems())
+        assertEquals(lost, health.report.first().missed)
+    }
+
+    @Test
+    fun adhkarRemindersAloneAreCheckedToo() = runTest {
+        settings.settings.value = AlertSettings()
+        adhkar.settings.value = AdhkarSettings(reminders = setOf(AdhkarReminder.Evening), remindersChosen = true)
+        assertEquals(setOf(AdhkarReminder.Evening), health.report.first().adhkar)
+        assertTrue(health.report.first().expectsAnything)
+
+        phone.phone = PhoneState(showsNotifications = false)
+        assertEquals(listOf(AlertProblem.NoneOn, AlertProblem.Notifications), problems())
+
+        phone.phone = PhoneState()
+        places.place.value = null
+        assertEquals(listOf(AlertProblem.NoneOn, AlertProblem.City), problems())
+        adhkar.settings.value = AdhkarSettings(reminders = setOf(AdhkarReminder.Sleep), remindersChosen = true)
+        assertEquals(listOf(AlertProblem.NoneOn), problems())
+    }
+
+    @Test
+    fun remindersNobodyChoseAreNotExpectedWithoutNotifications() = runTest {
+        settings.settings.value = AlertSettings()
+        adhkar.settings.value = AdhkarSettings()
+        phone.phone = PhoneState(showsNotifications = false)
+
+        assertFalse(health.report.first().expectsAnything)
+    }
+
+    @Test
+    fun anAdhkarReminderThatNeverCameIsReported() = runTest {
+        settings.settings.value = AlertSettings()
+        adhkar.settings.value = AdhkarSettings()
+        val lost = ExpectedAlert(AlarmKind.Adhkar.name, Prayer.Asr, Instant.parse("2026-12-26T12:25:00Z"))
+        arrivals.arrivals.value = AlertArrivals(expected = setOf(lost))
+
         assertEquals(lost, health.report.first().missed)
     }
 

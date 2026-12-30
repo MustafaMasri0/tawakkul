@@ -57,7 +57,7 @@ class PrayerTimesJourneyTest {
         compose.onNode(hasText("Continue reading")).performScrollTo()
         tap(hasText("Continue reading"))
         awaitNode(contents)
-        awaitNode(pillWithAPrayer)
+        awaitNode(pillForThisMoment)
         assertFalse(isShown(setPrayerTimes))
     }
 
@@ -231,8 +231,12 @@ class PrayerTimesJourneyTest {
         val inDoha = hasContentDescription("Doha. Change city")
         val setPrayerTimes = hasText("Set prayer times")
         val contents = hasContentDescription("Al-Fatihah, page 1", substring = true)
-        val pillWithAPrayer = (listOf("Dhuhr", "Jumu'ah") + prayers)
+        val adhkar = listOf("Morning adhkar", "Evening adhkar", "After prayer", "Adhkar before sleep").map {
+            hasText(it)
+        }
+        val pillForThisMoment = (listOf("Dhuhr", "Jumu'ah") + prayers)
             .map { hasText("$it · ", substring = true) or hasText("$it in ", substring = true) }
+            .plus(adhkar)
             .reduce(SemanticsMatcher::or)
     }
 }

@@ -1,17 +1,12 @@
 package com.tawakkul.feature.adhkar
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,11 +35,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -57,10 +50,7 @@ import com.tawakkul.core.designsystem.component.DhikrCounter
 import com.tawakkul.core.designsystem.component.StarMark
 import com.tawakkul.core.designsystem.component.countOf
 import com.tawakkul.core.designsystem.component.isArabicUi
-import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.designsystem.theme.ReadingTypography
-import com.tawakkul.core.model.DhikrPart
-import com.tawakkul.core.quran.surahName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -122,6 +112,7 @@ private fun ReportPages(pager: PagerState, onMoveTo: (Int) -> Unit, onPageChange
 @Composable
 private fun AnswerTaps(state: ReadingUi, pager: PagerState, onTurnTo: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
+    val vibrates by rememberUpdatedState(state.settings.vibration)
     val page = pager.currentPage
     val dhikr = state.dhikr.getOrNull(page)
     val current by rememberUpdatedState(state)
@@ -132,9 +123,9 @@ private fun AnswerTaps(state: ReadingUi, pager: PagerState, onTurnTo: (Int) -> U
         shown = dhikr
         if (dhikr == null || before?.dhikr?.id != dhikr.dhikr.id || dhikr.times <= before.times) return@LaunchedEffect
         if (dhikr.times < dhikr.target) {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (vibrates) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         } else {
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (vibrates) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             delay(STAR_MILLIS)
             turnTo(current.after(page))
         }
@@ -165,7 +156,7 @@ private fun Pages(state: ReadingUi, turning: Turning, actions: AdhkarSetActions,
                 .padding(dimensionResource(R.dimen.adhkar_card_padding)),
         ) {
             if (dhikr == null) {
-                EndText(state)
+                EndText(state, actions)
                 if (state.offersAlMulk) {
                     MulkOffer(
                         recited = state.recited,
@@ -188,21 +179,6 @@ private fun Pages(state: ReadingUi, turning: Turning, actions: AdhkarSetActions,
             }
         }
     }
-}
-
-@Composable
-private fun EndText(state: ReadingUi) {
-    val missed = state.missed.size
-    Text(
-        text = if (state.isFinished) {
-            stringResource(R.string.adhkar_end_finished)
-        } else {
-            pluralStringResource(R.plurals.adhkar_end_missed, missed, localizedNumber(missed))
-        },
-        style = MaterialTheme.typography.headlineSmall,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -269,9 +245,7 @@ private fun Bottom(state: ReadingUi, pager: PagerState, actions: AdhkarSetAction
             .heightIn(min = dimensionResource(R.dimen.adhkar_next_height)),
     ) {
         if (page >= state.dhikr.size) {
-            Button(onClick = actions.onBack) {
-                Text(stringResource(if (state.isFinished) R.string.adhkar_done else R.string.adhkar_close))
-            }
+            EndButtons(state, actions)
         } else if (page < pager.pageCount - 1) {
             NextRow(state, page + 1, onClick = { onTurnTo(page + 1) })
         }

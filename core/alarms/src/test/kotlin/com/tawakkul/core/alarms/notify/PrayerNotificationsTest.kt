@@ -9,8 +9,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
+import com.tawakkul.core.alarms.AdhkarNotice
 import com.tawakkul.core.alarms.AlarmKind
 import com.tawakkul.core.alarms.PrayerAlarm
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.SettableClock
@@ -21,6 +23,7 @@ import java.time.LocalDateTime
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -118,6 +121,59 @@ class PrayerNotificationsTest {
         assertTrue("$taps", taps.all { it.filterEquals(icon) })
         assertEquals(1, taps.count { it.hasExtra(EXTRA_OPEN_READER) })
         assertEquals(1, taps.count { it.hasExtra(EXTRA_OPEN_PRAYER_TIMES) })
+    }
+
+    @Test
+    fun anAdhkarReminderNamesItsSet() {
+        remind(listOf(AdhkarSet.AfterPrayer, AdhkarSet.Evening), Prayer.Asr)
+        assertEquals("Evening adhkar" to "After-prayer and evening adhkar", shown())
+
+        remind(listOf(AdhkarSet.Evening), Prayer.Asr)
+        assertEquals("Evening adhkar" to "After Asr", shown())
+
+        remind(listOf(AdhkarSet.AfterPrayer), Prayer.Dhuhr)
+        assertEquals("Adhkar after prayer" to "After Dhuhr", shown())
+
+        remind(listOf(AdhkarSet.Sleep), Prayer.Isha, AlarmKind.Sleep)
+        assertEquals("Before you sleep", shown().second)
+
+        remind(listOf(AdhkarSet.Evening), Prayer.Maghrib, AlarmKind.EveningUnfinished)
+        assertEquals("Evening adhkar are still open" to "Their time lasts until Maghrib at 17:12", shown())
+    }
+
+    @Test
+    @Config(qualifiers = "ar")
+    fun adhkarRemindersAreWrittenInArabic() {
+        remind(listOf(AdhkarSet.AfterPrayer, AdhkarSet.Evening), Prayer.Asr)
+        assertEquals("أذكار المساء", shown().first)
+
+        remind(listOf(AdhkarSet.Evening), Prayer.Maghrib, AlarmKind.EveningUnfinished)
+        assertTrue(shown().second, "١٧:١٢" in shown().second)
+    }
+
+    @Test
+    fun anAdhkarReminderIsAnOrdinaryNotificationThatOpensTheReader() {
+        val main = ComponentName(app, "com.tawakkul.MainActivity")
+        shadowOf(app.packageManager).addActivityIfNotPresent(main)
+        shadowOf(app.packageManager).addIntentFilterForActivity(
+            main,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
+
+        remind(listOf(AdhkarSet.AfterPrayer, AdhkarSet.Evening), Prayer.Asr)
+
+        val channel = manager.getNotificationChannel(posted().single().channelId)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertFalse(channel.canBypassDnd())
+        val tap = shadowOf(posted().single().contentIntent).savedIntent
+        assertTrue(tap.hasExtra(EXTRA_OPEN_READER))
+        assertEquals(listOf("AfterPrayer", "Evening"), tap.getStringArrayExtra(EXTRA_OFFERED_ADHKAR)?.toList())
+    }
+
+    private fun remind(sets: List<AdhkarSet>, prayer: Prayer, kind: AlarmKind = AlarmKind.Adhkar) {
+        val time = LocalDateTime.parse("2026-12-26T17:12").atZone(Cities.Riyadh.zone).toInstant()
+        val alarm = PrayerAlarm(kind, prayer, LocalDate.parse("2026-12-26"), time, time)
+        PrayerNotifications(app, SettableClock(time)).remind(AdhkarNotice(alarm, sets), withSound = true)
     }
 
     private fun show(

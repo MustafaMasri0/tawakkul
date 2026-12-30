@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.tawakkul.core.designsystem.theme.ReadingMode
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
@@ -134,6 +135,16 @@ class PrayerAlertsScreenTest {
         compose.onNodeWithContentDescription("Play a sample", substring = true).assertExists()
     }
 
+    @Test
+    fun theAdhkarReminderIsThereEvenWithAlertsOff() {
+        alerts = PrayerAlerts()
+        show()
+
+        compose.onNodeWithText("Adhkar after prayer").performScrollTo().performClick()
+
+        assertEquals(listOf("adhkar true"), opened)
+    }
+
     private fun show(shown: AlertTimes = times) = compose.setContent {
         TawakkulTheme(ReadingMode.Light) {
             PrayerAlertsScreen(
@@ -144,6 +155,7 @@ class PrayerAlertsScreenTest {
                     onReminderChange = { alerts = alerts.copy(reminderMinutes = if (it) 15 else null) },
                     onReminderMinutesChange = { alerts = alerts.copy(reminderMinutes = it) },
                     onIqamaReminderChange = { alerts = alerts.copy(iqamaReminder = it) },
+                    onAdhkarReminderChange = { opened += "adhkar $it" },
                     onOpenIqama = { opened += "iqama" },
                     onOpenCalculation = { opened += "calculation" },
                 ),

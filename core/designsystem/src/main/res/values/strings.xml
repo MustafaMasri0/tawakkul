@@ -42,4 +42,12 @@
     <string name="designsystem_text_size">Text size</string>
     <string name="designsystem_smaller_text">Smaller text</string>
     <string name="designsystem_larger_text">Larger text</string>
+    <string name="designsystem_adhkar_morning">Morning adhkar</string>
+    <string name="designsystem_adhkar_evening">Evening adhkar</string>
+    <string name="designsystem_adhkar_after_prayer">Adhkar after prayer</string>
+    <string name="designsystem_adhkar_sleep">Adhkar before sleep</string>
+    <string name="designsystem_adhkar_morning_short">Morning</string>
+    <string name="designsystem_adhkar_evening_short">Evening</string>
+    <string name="designsystem_adhkar_after_prayer_short">After prayer</string>
+    <string name="designsystem_adhkar_sleep_short">Before sleep</string>
 </resources>

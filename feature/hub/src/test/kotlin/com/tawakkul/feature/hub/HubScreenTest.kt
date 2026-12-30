@@ -149,7 +149,7 @@ class HubScreenTest {
             AlertsState(problem = AlertProblem.Notifications),
         )
 
-        compose.onNodeWithText("Prayer alerts are off").assertIsDisplayed()
+        compose.onNodeWithText("Alerts are off").assertIsDisplayed()
         compose.onNodeWithText("Open settings").performClick()
         compose.onNodeWithText("Not now").performClick()
 

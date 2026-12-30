@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.Prayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
@@ -88,7 +89,7 @@ internal data class Slot(val kind: AlarmKind, val prayer: Prayer, val onEvenDay:
 
     companion object {
         val All = AlarmKind.entries.flatMap { kind ->
-            Prayer.entries.flatMap { prayer -> listOf(Slot(kind, prayer, true), Slot(kind, prayer, false)) }
+            kind.prayers.flatMap { prayer -> listOf(Slot(kind, prayer, true), Slot(kind, prayer, false)) }
         }
     }
 }
@@ -100,6 +101,7 @@ internal fun Intent.putAlarm(alarm: PrayerAlarm): Intent = putExtra(KIND, alarm.
     .putExtra(DATE, alarm.date.toEpochDay())
     .putExtra(AT, alarm.at.toEpochMilli())
     .putExtra(PRAYER_TIME, alarm.prayerTime.toEpochMilli())
+    .putExtra(REMINDERS, alarm.reminders.map { it.name }.toTypedArray())
 
 internal fun Intent.alarm(): PrayerAlarm? {
     val kind = AlarmKind.entries.find { it.name == getStringExtra(KIND) }
@@ -113,6 +115,8 @@ internal fun Intent.alarm(): PrayerAlarm? {
             date = LocalDate.ofEpochDay(getLongExtra(DATE, 0)),
             at = Instant.ofEpochMilli(getLongExtra(AT, 0)),
             prayerTime = Instant.ofEpochMilli(getLongExtra(PRAYER_TIME, 0)),
+            reminders = getStringArrayExtra(REMINDERS).orEmpty()
+                .mapNotNullTo(mutableSetOf()) { name -> AdhkarReminder.entries.find { it.name == name } },
         )
     }
 }
@@ -122,3 +126,4 @@ private const val PRAYER = "prayer"
 private const val DATE = "date"
 private const val AT = "at"
 private const val PRAYER_TIME = "prayer_time"
+private const val REMINDERS = "reminders"

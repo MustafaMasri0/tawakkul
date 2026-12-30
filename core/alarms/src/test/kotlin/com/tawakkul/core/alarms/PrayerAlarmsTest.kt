@@ -2,6 +2,7 @@ package com.tawakkul.core.alarms
 
 import com.tawakkul.core.alarms.adhan.AdhanRecording
 import com.tawakkul.core.data.AlertSettingsRepository
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Muezzin
 import com.tawakkul.core.model.Prayer
@@ -13,6 +14,8 @@ import com.tawakkul.core.prayertimes.Place
 import com.tawakkul.core.prayertimes.Timetable
 import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhanDownloads
+import com.tawakkul.core.testing.FakeAdhkarProgressRepository
+import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakeAlarmSink
 import com.tawakkul.core.testing.FakeAlertArrivalsRepository
 import com.tawakkul.core.testing.FakeAlertSettingsRepository
@@ -358,6 +361,8 @@ class PrayerAlarmsTest {
         timetables = FakeTimetableRepository(places, calculation, iqama),
         places = places,
         settings = settings,
+        adhkarSettings = FakeAdhkarSettingsRepository(AdhkarSettings(reminders = emptySet())),
+        adhkar = FakeAdhkarProgressRepository(),
         sink = sink,
         ringer = ringer,
         announcer = announcer,

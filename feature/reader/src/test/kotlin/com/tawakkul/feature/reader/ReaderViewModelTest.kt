@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.tawakkul.core.audio.RecitationFollow
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.TranslationRepository
+import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.Bookmark
 import com.tawakkul.core.model.BookmarkKind
 import com.tawakkul.core.model.LineSpacing
@@ -400,6 +401,18 @@ class ReaderViewModelTest {
         liveStates.current.value = LiveState.SetPrayerTimes
 
         assertEquals(LiveState.SetPrayerTimes, ready(viewModel).liveState)
+    }
+
+    @Test
+    fun whatIsLiveCanBePutAside() = runTest {
+        val viewModel = viewModel()
+        collect(viewModel)
+        val adhkar = LiveState.Adhkar(AdhkarSet.Evening)
+        liveStates.current.value = adhkar
+
+        viewModel.onDismissLiveState(adhkar)
+
+        assertNull(ready(viewModel).liveState)
     }
 
     @Test

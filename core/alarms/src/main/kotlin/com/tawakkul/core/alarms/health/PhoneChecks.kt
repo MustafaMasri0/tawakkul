@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import com.tawakkul.core.alarms.notify.AlertChannel
+import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.PrayerSound
@@ -44,15 +45,15 @@ enum class PhoneMaker {
 }
 
 fun interface PhoneChecks {
-    fun check(settings: AlertSettings): PhoneState
+    fun check(settings: AlertSettings, adhkar: AdhkarSettings): PhoneState
 }
 
 internal class SystemPhoneChecks @Inject constructor(@ApplicationContext private val context: Context) : PhoneChecks {
     private val notifications = NotificationManagerCompat.from(context)
 
-    override fun check(settings: AlertSettings) = PhoneState(
+    override fun check(settings: AlertSettings, adhkar: AdhkarSettings) = PhoneState(
         showsNotifications = notifications.areNotificationsEnabled(),
-        hidesSomeNotifications = settings.channels().any(::isBlocked),
+        hidesSomeNotifications = (settings.channels() + adhkar.channels()).any(::isBlocked),
         hiddenPrayers = settings.hiddenPrayers(),
         restrictsBattery = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             context.getSystemService<ActivityManager>()?.isBackgroundRestricted == true,
@@ -75,6 +76,9 @@ internal class SystemPhoneChecks @Inject constructor(@ApplicationContext private
 
     private fun isBlocked(channel: AlertChannel) = notifications.getNotificationChannelCompat(channel.name)
         ?.importance == NotificationManagerCompat.IMPORTANCE_NONE
+
+    private fun AdhkarSettings.channels() =
+        setOf(AlertChannel.Adhkar).filter { remindersOn(notifications.areNotificationsEnabled()).isNotEmpty() }
 
     private fun AlertSettings.channels(): Set<AlertChannel> = Prayer.entries.flatMapTo(mutableSetOf()) { prayer ->
         val alerts = alerts(prayer)

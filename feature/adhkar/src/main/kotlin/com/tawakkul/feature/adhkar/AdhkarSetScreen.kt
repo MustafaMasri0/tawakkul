@@ -1,15 +1,10 @@
 package com.tawakkul.feature.adhkar
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +68,7 @@ internal fun AdhkarSetScreen(state: AdhkarSetUiState, actions: AdhkarSetActions,
         if (ready != null) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 LinearProgressIndicator(
-                    progress = { ready.progress.saidCount.toFloat() / ready.dhikr.size },
+                    progress = { if (ready.isFinished) 1f else ready.progress.saidCount.toFloat() / ready.dhikr.size },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = dimensionResource(R.dimen.adhkar_margin)),
@@ -88,6 +82,7 @@ internal fun AdhkarSetScreen(state: AdhkarSetUiState, actions: AdhkarSetActions,
                 }
             }
         }
+        if (ready?.asks?.offersSleep == true) SleepOffer(ready.asks, actions)
         if (ready != null && showsTextSize) {
             TextSizeSheet(
                 size = ready.settings.textSize,

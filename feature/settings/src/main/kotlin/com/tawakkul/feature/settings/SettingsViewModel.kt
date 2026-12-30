@@ -11,6 +11,7 @@ import com.tawakkul.core.audio.download.RecitationDownloads
 import com.tawakkul.core.data.AlertSettingsRepository
 import com.tawakkul.core.data.ReadingSettingsRepository
 import com.tawakkul.core.data.TimetableRepository
+import com.tawakkul.core.model.AlertProblem
 import com.tawakkul.core.model.AlertSettings
 import com.tawakkul.core.model.Countdown
 import com.tawakkul.core.model.ReadingSettings
@@ -74,12 +75,15 @@ class SettingsViewModel @Inject constructor(
         maySilence = maySilence,
         showsCountdown = settings.countdown.isOn,
         health = when {
-            !report.isOn -> AlertsHealth.NothingOn
-            report.problems.isNotEmpty() -> AlertsHealth.Blocked
+            !report.isOn && !report.expectsAdhkar -> AlertsHealth.NothingOn
+            (report.problems - if (report.isOn) emptySet() else NotForAdhkar).isNotEmpty() -> AlertsHealth.Blocked
+            !report.isOn -> AlertsHealth.OnlyAdhkar
             report.isQuietNow -> AlertsHealth.Quiet
             else -> AlertsHealth.Fine
         },
     )
+
+    private val HealthReport.expectsAdhkar: Boolean get() = adhkar.any { city != null || !it.isTiedToAPrayer }
 
     private fun prayerSummary(timetable: Timetable): PrayerSummary {
         val today = clock.instant().atZone(timetable.place.zone).toLocalDate()
@@ -99,6 +103,7 @@ class SettingsViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        val NotForAdhkar = setOf(AlertProblem.NoneOn, AlertProblem.ExactAlarms, AlertProblem.City)
     }
 }
 
@@ -123,6 +128,6 @@ data class AlertSummary(
     val health: AlertsHealth = AlertsHealth.NothingOn,
 )
 
-enum class AlertsHealth { NothingOn, Fine, Quiet, Blocked }
+enum class AlertsHealth { NothingOn, OnlyAdhkar, Fine, Quiet, Blocked }
 
 enum class IqamaOrigin { Mosque, Country, None }

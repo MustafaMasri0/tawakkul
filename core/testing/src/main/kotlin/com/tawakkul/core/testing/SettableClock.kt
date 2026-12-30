@@ -6,10 +6,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-class SettableClock(var now: Instant) : Clock() {
+class SettableClock(var now: Instant, private val zone: ZoneId = ZoneOffset.UTC) : Clock() {
     override fun instant(): Instant = now
 
-    override fun getZone(): ZoneId = ZoneOffset.UTC
+    override fun getZone(): ZoneId = zone
 
     override fun withZone(zone: ZoneId): Clock = this
 

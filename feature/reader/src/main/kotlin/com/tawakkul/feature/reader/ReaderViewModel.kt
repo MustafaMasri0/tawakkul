@@ -64,7 +64,7 @@ class ReaderViewModel @AssistedInject constructor(
     listeningSettings: ListeningSettingsRepository,
     private val bookmarks: BookmarkRepository,
     private val recentPlaces: RecentPlaceRepository,
-    liveStates: LiveStateRepository,
+    private val liveStates: LiveStateRepository,
     player: RecitationPlayer,
     follow: RecitationFollow,
 ) : ViewModel() {
@@ -164,6 +164,10 @@ class ReaderViewModel @AssistedInject constructor(
             if (saved != null && jump != null && jump.page != saved.page) recentPlaces.add(saved.key)
             if (route.highlight && jump != null) fadeHighlight()
         }
+    }
+
+    fun onDismissLiveState(state: LiveState) {
+        viewModelScope.launch { liveStates.dismiss(state) }
     }
 
     fun onRouteChange(route: ReaderRoute) {

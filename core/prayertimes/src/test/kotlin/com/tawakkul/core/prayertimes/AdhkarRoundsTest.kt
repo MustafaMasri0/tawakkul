@@ -6,6 +6,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -144,6 +145,61 @@ class AdhkarRoundsTest {
 
         assertFalse(AdhkarSet.Sleep in offers.offers(isha.plus(Duration.ofMinutes(59))))
         assertTrue(AdhkarSet.Sleep in offers.offers(isha.plus(Duration.ofMinutes(60))))
+    }
+
+    @Test
+    fun thePillOffersNothingUntilThePrayerStands() {
+        val asr = riyadh.adhan(Prayer.Asr, monday)
+
+        assertEquals(emptyList<AdhkarSet>(), rounds.offersOnceItStands(asr.plus(Duration.ofMinutes(19))))
+        assertEquals(
+            listOf(AdhkarSet.AfterPrayer, AdhkarSet.Evening),
+            rounds.offersOnceItStands(asr.plus(Duration.ofMinutes(20))),
+        )
+        assertEquals(listOf(AdhkarSet.Evening), rounds.offersOnceItStands(asr.plus(Duration.ofMinutes(50))))
+        assertEquals(emptyList<AdhkarSet>(), rounds.offersOnceItStands(at("2026-12-28T14:30", riyadh.place.zone)))
+    }
+
+    @Test
+    fun withoutACityThePillOffersNothing() {
+        val clock = AdhkarRounds(null, riyadh.place.zone)
+
+        assertEquals(emptyList<AdhkarSet>(), clock.offersOnceItStands(at("2026-12-28T09:00", riyadh.place.zone)))
+    }
+
+    @Test
+    fun theFridayPrayerStandsHalfAnHourAfterTheKhutbah() {
+        val mosque = Timetable(riyadh.place, PrayerSettings(mosqueKhutbah = LocalTime.of(12, 15)), IqamaTimes.None)
+        val friday = AdhkarRounds(mosque, riyadh.place.zone)
+
+        assertEquals(emptyList<AdhkarSet>(), friday.offersOnceItStands(at("2027-01-01T12:44", riyadh.place.zone)))
+        assertEquals(
+            listOf(AdhkarSet.AfterPrayer),
+            friday.offersOnceItStands(at("2027-01-01T12:45", riyadh.place.zone)),
+        )
+    }
+
+    @Test
+    fun anEarlierBedtimeReminderBringsTheSleepSetForward() {
+        val early = AdhkarRounds(riyadh, riyadh.place.zone, sleepReminder = LocalTime.of(20, 0))
+        val beforeIsha = AdhkarRounds(riyadh, riyadh.place.zone, sleepReminder = LocalTime.of(18, 0))
+
+        assertEquals(emptyList<AdhkarSet>(), early.offersOnceItStands(at("2026-12-28T19:59", riyadh.place.zone)))
+        assertEquals(listOf(AdhkarSet.Sleep), early.offersOnceItStands(at("2026-12-28T20:00", riyadh.place.zone)))
+        assertEquals(listOf(AdhkarSet.Sleep), beforeIsha.offersOnceItStands(at("2026-12-28T18:05", riyadh.place.zone)))
+    }
+
+    @Test
+    fun anotherDailySetsTimeBeginsAtFajrAsrAndBedtime() {
+        val fajr = riyadh.adhan(Prayer.Fajr, monday)
+        val asr = riyadh.adhan(Prayer.Asr, monday)
+
+        assertEquals(fajr, rounds.dailyTimes(asr.minusSeconds(1))[AdhkarSet.Morning])
+        assertEquals(asr, rounds.dailyTimes(at("2026-12-28T20:59", riyadh.place.zone))[AdhkarSet.Evening])
+        assertEquals(
+            at("2026-12-28T21:00", riyadh.place.zone),
+            rounds.dailyTimes(at("2026-12-29T03:00", riyadh.place.zone))[AdhkarSet.Sleep],
+        )
     }
 
     private fun offers(time: String) = rounds.offers(at(time, riyadh.place.zone))

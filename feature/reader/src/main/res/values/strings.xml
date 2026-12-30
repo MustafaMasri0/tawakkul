@@ -68,4 +68,6 @@
     <string name="reader_waiting_for_internet">Waiting for internet</string>
     <string name="reader_set_prayer_times">Set prayer times</string>
     <string name="reader_next_prayer">%1$s · %2$s</string>
+    <string name="reader_adhkar_count">%1$s · %2$s</string>
+    <string name="reader_not_now">Not now</string>
 </resources>

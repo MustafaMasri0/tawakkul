@@ -125,6 +125,7 @@ class SettingsScreenTest {
             onOpenDownloads = { opened = true },
             onOpenCalculation = {},
             onOpenIqama = {},
+            onOpenAdhkar = { opened = true },
             alerts = alertActions,
         )
     }

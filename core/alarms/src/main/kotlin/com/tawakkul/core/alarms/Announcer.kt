@@ -15,6 +15,8 @@ interface Announcer {
 
     fun notify(alarm: PrayerAlarm, withSound: Boolean)
 
+    fun remind(notice: AdhkarNotice, withSound: Boolean)
+
     fun askToUpdateTimes(city: City)
 
     fun forgetUpdateQuestion()

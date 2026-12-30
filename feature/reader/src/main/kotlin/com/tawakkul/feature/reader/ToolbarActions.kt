@@ -3,6 +3,7 @@ package com.tawakkul.feature.reader
 import androidx.navigation3.runtime.NavKey
 import com.tawakkul.core.model.ReadingView
 import com.tawakkul.core.model.Verse
+import com.tawakkul.core.navigation.LiveState
 
 internal data class ToolbarActions(
     val onTogglePlay: () -> Unit = {},
@@ -11,6 +12,7 @@ internal data class ToolbarActions(
     val onBackToRecitation: () -> Unit = {},
     val onOpenHub: () -> Unit = {},
     val onOpen: (NavKey) -> Unit = {},
+    val onDismissLiveState: (LiveState) -> Unit = {},
 )
 
 internal fun toolbarActions(state: ReaderUiState.Ready, actions: ReaderActions, scroller: ReaderScroller, page: Int) =
@@ -27,6 +29,7 @@ internal fun toolbarActions(state: ReaderUiState.Ready, actions: ReaderActions, 
             actions.onOpen(route)
             actions.onClearSelection()
         },
+        onDismissLiveState = actions.onDismissLiveState,
     )
 
 private fun ReaderScroller.goBack(verse: Verse, view: ReadingView, actions: ReaderActions) {

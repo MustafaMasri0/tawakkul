@@ -45,4 +45,8 @@
     <string name="settings_health_fine">All alerts can ring on time</string>
     <string name="settings_health_quiet">Your phone is on silent, so the adhan is too</string>
     <string name="settings_health_blocked">Some alerts may not arrive</string>
+    <string name="settings_adhkar_title">Adhkar</string>
+    <string name="settings_adhkar">Adhkar reminders</string>
+    <string name="settings_adhkar_detail">With vibration and text size</string>
+    <string name="settings_health_only_adhkar">Adhkar reminders are on, but no prayer alerts</string>
 </resources>
