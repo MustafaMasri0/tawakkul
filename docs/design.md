@@ -117,7 +117,7 @@ The design lives on claude.ai boards, linked below. This page lists them and the
 - The sleep reminder is offered once, when the sleep adhkar are first opened, at 22:30 unless changed.
 - The du'as of the Prophet ﷺ come from Hisn al-Muslim; the Quran's du'as open their verse.
 - Each passage has its own Play and "Open in the Mushaf". Back returns to the same dhikr. Moving to another dhikr stops its verse, except when reading on one page.
-- A du'a inside a longer verse shows only its own words; Play recites the whole verse and the translation covers it all.
+- A du'a inside a longer verse shows only its own words; Play recites the whole verse, and the translation is labelled as the verse in full.
 - The sleep set ends with Surah Al-Mulk, played with the sleep timer at the end of the surah.
 
 ### Tablets and foldables
