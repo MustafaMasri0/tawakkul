@@ -1,6 +1,8 @@
 package com.tawakkul.checks
 
+import android.media.AudioManager
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Until
@@ -14,6 +16,8 @@ import org.junit.Before
 
 abstract class PrayerCheck : AppCheck() {
     private val riyadh = ZoneId.of("Asia/Riyadh")
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val audio = instrumentation.context.getSystemService(AudioManager::class.java)
     private val startedAt = System.currentTimeMillis()
     private val startedUpFor = SystemClock.elapsedRealtime()
 
@@ -23,6 +27,7 @@ abstract class PrayerCheck : AppCheck() {
         shell("settings put global auto_time_zone 0")
         shell("cmd alarm set-timezone $riyadh")
         shell("settings put system time_12_24 24")
+        turnTheRingerOn()
         installAfresh()
         shell("appops set $PACKAGE SCHEDULE_EXACT_ALARM allow")
         openTheApp()
@@ -46,6 +51,16 @@ abstract class PrayerCheck : AppCheck() {
         device.wakeUp()
         closeTheApp()
     }
+
+    private fun turnTheRingerOn() {
+        shell("cmd notification set_dnd off")
+        shell("cmd notification allow_dnd ${instrumentation.context.packageName}")
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        check(waitUntil { audio.ringerMode == AudioManager.RINGER_MODE_NORMAL }) { "The phone stayed on silent" }
+    }
+
+    protected fun ringer() = "Ringer mode ${audio.ringerMode}, audio mode ${audio.mode}, " +
+        "Do Not Disturb ${shell("settings get global zen_mode").trim()}."
 
     protected abstract fun prepare()
 
