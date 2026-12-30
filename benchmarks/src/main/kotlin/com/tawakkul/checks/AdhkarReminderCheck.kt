@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import java.time.Duration
 import java.time.Instant
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,6 +42,7 @@ class AdhkarReminderCheck : PrayerCheck() {
 
     @Test
     fun noReminderComesForAFinishedEvening() {
+        showPopUps(false)
         setTheClock(reminder - AfterTheIqama + Duration.ofMinutes(1))
         openTheApp()
         tapOnceItSettles(By.text("After prayer"))
@@ -54,6 +56,13 @@ class AdhkarReminderCheck : PrayerCheck() {
         setTheClock(reminder.minusSeconds(SECONDS_BEFORE))
 
         assertFalse("A reminder came for a finished set", waitUntil(::isReminded))
+    }
+
+    @After
+    fun bringPopUpsBack() = showPopUps(true)
+
+    private fun showPopUps(shown: Boolean) {
+        shell("settings put global heads_up_notifications_enabled ${if (shown) 1 else 0}")
     }
 
     private fun markAsDone() {
