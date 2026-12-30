@@ -110,7 +110,11 @@ class BackStackTest {
 
     @Test
     fun aVerseOpenedFromAdhkarLeadsBackToTheSameDhikr() {
-        listOf(AdhkarSetRoute(AdhkarSet.Sleep), DuaCollectionRoute(DuaCollection.Prophets)).forEach { place ->
+        listOf(
+            AdhkarSetRoute(AdhkarSet.Sleep),
+            ChapterRoute(27),
+            DuaCollectionRoute(DuaCollection.Prophets),
+        ).forEach { place ->
             val backStack = mutableListOf<NavKey>(ReaderRoute(), HubRoute, AdhkarRoute, place)
             var ids = 0
 

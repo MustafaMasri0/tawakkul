@@ -56,8 +56,8 @@ class AdhkarVersesJourneyTest {
         tap(hasStateDescription("0 of 3"))
         awaitNode(hasStateDescription("1 of 3"))
 
-        tap(hasContentDescription("Play, Al-Ikhlas 1–4"))
-        awaitNode(hasContentDescription("Pause, Al-Ikhlas 1–4"))
+        tap(hasContentDescription("Play, Al-Ikhlas 112:1–4"))
+        awaitNode(hasContentDescription("Pause, Al-Ikhlas 112:1–4"))
         recitation.player.seekToNext()
         compose.waitUntil(TIMEOUT) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
@@ -66,13 +66,13 @@ class AdhkarVersesJourneyTest {
         repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME)) }
         compose.waitForIdle()
         capture("playing")
-        tap(hasContentDescription("Open in the Mushaf, Al-Ikhlas 1–4"))
+        tap(hasContentDescription("Open in the Mushaf, Al-Ikhlas 112:1–4"))
         awaitNode(hasContentDescription("page 604", substring = true))
         capture("mushaf")
         goBack()
 
         awaitNode(hasStateDescription("1 of 3"))
-        awaitNode(hasContentDescription("Pause, Al-Ikhlas 1–4"))
+        awaitNode(hasContentDescription("Pause, Al-Ikhlas 112:1–4"))
         tap(hasText("Next · 3 of 25"))
         awaitNode(hasStateDescription("0 of 3"))
         compose.waitUntil(TIMEOUT) { recitation.player.mediaItemCount == 0 }
@@ -104,7 +104,7 @@ class AdhkarVersesJourneyTest {
         tap(hasClickAction() and hasText("Du'as of the Prophets"))
         awaitNode(hasText("Adam and Hawwa, peace be upon them"))
         capture("prophets")
-        val yunus = hasContentDescription("Open in the Mushaf, Al-Anbya 87")
+        val yunus = hasContentDescription("Open in the Mushaf, Al-Anbya 21:87")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(yunus)
         tap(yunus)
         awaitNode(hasContentDescription("page 329", substring = true))

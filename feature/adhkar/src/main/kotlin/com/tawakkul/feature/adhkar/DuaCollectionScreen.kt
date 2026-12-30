@@ -62,7 +62,7 @@ internal fun DuaCollectionsScreen(onOpen: (DuaCollection) -> Unit, onBack: () ->
                     icon = collection.icon,
                     index = index,
                     count = DuaCollection.entries.size,
-                    onOpen = { onOpen(collection) },
+                    onClick = { onOpen(collection) },
                 )
             }
         }
@@ -154,13 +154,14 @@ private fun DuaHeading(text: String) {
 
 @Composable
 private fun QuranDuaText(passage: Passage, state: DuaCollectionUiState.Ready, passageActions: PassageActions) {
+    val wording = passageWording()
     Text(
-        text = reference(passage),
+        text = wording.reference(passage),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
     )
     PassageView(passage, state.settings.textSize, state.recited, passageActions)
-    passage.translation?.takeIf { state.settings.translation && !isArabicUi() }?.let {
+    wording.meaning(passage)?.takeIf { state.settings.translation && !isArabicUi() }?.let {
         TranslationText(it, state.settings.textSize)
     }
 }

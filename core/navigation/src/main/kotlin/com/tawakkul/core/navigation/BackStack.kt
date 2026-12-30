@@ -49,7 +49,7 @@ private fun MutableList<NavKey>.jump(route: ReaderRoute, newId: () -> String) {
 
 private fun List<NavKey>.wayBack(): List<NavKey> = when (lastOrNull()) {
     is SearchRoute -> takeLast(1)
-    is AdhkarSetRoute, is DuaCollectionRoute -> drop(panelStart)
+    is AdhkarSetRoute, is ChapterRoute, is DuaCollectionRoute -> drop(panelStart)
     else -> emptyList()
 }
 

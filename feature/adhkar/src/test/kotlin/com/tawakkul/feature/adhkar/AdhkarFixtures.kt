@@ -1,5 +1,6 @@
 package com.tawakkul.feature.adhkar
 
+import com.tawakkul.core.model.AdhkarChapter
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.BookText
@@ -9,6 +10,7 @@ import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.Prayer
 import com.tawakkul.core.model.SetDhikr
 import com.tawakkul.core.model.SetProgress
+import com.tawakkul.core.testing.FakeAdhkarRepository
 
 internal object AdhkarFixtures {
     val forgiveness = dhikr(
@@ -40,6 +42,24 @@ internal object AdhkarFixtures {
     )
 
     val dhikr = listOf(forgiveness, peace, tenOrOnce)
+
+    val chapters = listOf(
+        AdhkarChapter(1, BookText("أذكار الاستيقاظ من النوم", "Remembrance upon waking"), isCounted = true),
+        AdhkarChapter(27, BookText("أذكار الصباح والمساء", "Remembrance of the morning and evening"), isCounted = true),
+        AdhkarChapter(
+            129,
+            BookText("الاستغفار والتوبة", "Seeking forgiveness and repentance to Allah"),
+            isCounted = false,
+        ),
+    )
+
+    val waking = forgiveness.copy(id = 10, chapter = 1)
+
+    val sneezing = peace.copy(id = 20, chapter = 1)
+
+    val reading = peace.copy(id = 1290, chapter = 129, count = null, virtue = null)
+
+    val book get() = FakeAdhkarRepository(chapters, dhikr + waking + sneezing + reading, sets)
 
     val sets = AdhkarSet.entries.associateWith { dhikr.map { SetDhikr(it) } }
 

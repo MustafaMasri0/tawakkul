@@ -6,11 +6,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tawakkul.core.database.dao.AdhkarProgressDao
 import com.tawakkul.core.database.dao.BookmarkDao
+import com.tawakkul.core.database.dao.FavoriteDhikrDao
+import com.tawakkul.core.database.dao.OwnDhikrDao
 import com.tawakkul.core.database.dao.ReadingPositionDao
 import com.tawakkul.core.database.dao.RecentPlaceDao
 import com.tawakkul.core.database.model.AdhkarPlaceEntity
 import com.tawakkul.core.database.model.AdhkarSaidEntity
 import com.tawakkul.core.database.model.BookmarkEntity
+import com.tawakkul.core.database.model.FavoriteDhikrEntity
+import com.tawakkul.core.database.model.OwnDhikrEntity
 import com.tawakkul.core.database.model.ReadingPositionEntity
 import com.tawakkul.core.database.model.RecentPlaceEntity
 
@@ -21,6 +25,8 @@ import com.tawakkul.core.database.model.RecentPlaceEntity
         RecentPlaceEntity::class,
         AdhkarSaidEntity::class,
         AdhkarPlaceEntity::class,
+        FavoriteDhikrEntity::class,
+        OwnDhikrEntity::class,
     ],
     version = UserDatabase.VERSION,
 )
@@ -33,11 +39,15 @@ abstract class UserDatabase : RoomDatabase() {
 
     abstract fun adhkarProgressDao(): AdhkarProgressDao
 
+    abstract fun favoriteDhikrDao(): FavoriteDhikrDao
+
+    abstract fun ownDhikrDao(): OwnDhikrDao
+
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val FILE_NAME = "user.db"
 
-        val MIGRATIONS = arrayOf<Migration>(AddBookmarks, AddRecentPlaces, AddAdhkarProgress)
+        val MIGRATIONS = arrayOf<Migration>(AddBookmarks, AddRecentPlaces, AddAdhkarProgress, AddKeptDhikr)
     }
 }
 
@@ -73,6 +83,19 @@ internal object AddAdhkarProgress : Migration(startVersion = 3, endVersion = 4) 
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `adhkar_place` (`adhkar_set` TEXT NOT NULL, `dhikr` INTEGER, " +
                 "`is_done` INTEGER NOT NULL, `touched_at` INTEGER NOT NULL, PRIMARY KEY(`adhkar_set`))",
+        )
+    }
+}
+
+internal object AddKeptDhikr : Migration(startVersion = 4, endVersion = 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `favorite_dhikr` (`dhikr` INTEGER NOT NULL, `saved_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`dhikr`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `own_dhikr` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`text` TEXT NOT NULL, `target` INTEGER, `times` INTEGER NOT NULL)",
         )
     }
 }

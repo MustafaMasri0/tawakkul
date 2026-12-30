@@ -64,7 +64,6 @@
         <item quantity="other">%1$s مرة</item>
     </plurals>
     <string name="adhkar_times_or">%1$s أو %2$s</string>
-    <string name="adhkar_book">حصن المسلم والأدعية</string>
     <string name="adhkar_duas">مجموعات الأدعية</string>
     <string name="adhkar_duas_detail">من القرآن والأنبياء والسنة</string>
     <string name="adhkar_duas_quran">أدعية من القرآن</string>
@@ -87,8 +86,6 @@
     <string name="adhkar_pause">إيقاف مؤقت</string>
     <string name="adhkar_open_in_mushaf">فتح في المصحف</string>
     <string name="adhkar_action_on">%1$s، %2$s</string>
-    <string name="adhkar_verse_reference">%1$s %2$s</string>
-    <string name="adhkar_verse_range">%1$s–%2$s</string>
     <string name="adhkar_mulk">سورة الملك</string>
     <string name="adhkar_mulk_detail">تُقرأ قبل النوم، وتتوقف التلاوة عند نهاية السورة.</string>
     <plurals name="adhkar_dua_count">
@@ -98,5 +95,59 @@
         <item quantity="few">%1$s أدعية</item>
         <item quantity="many">%1$s دعاءً</item>
         <item quantity="other">%1$s دعاء</item>
+    </plurals>
+    <string name="adhkar_book_and_dua">حصن المسلم والأدعية</string>
+    <string name="adhkar_occasions">كل المناسبات</string>
+    <string name="adhkar_occasions_detail">الاستيقاظ، المنزل، السفر، الكرب، المرض…</string>
+    <string name="adhkar_yours">الخاصة بك</string>
+    <string name="adhkar_favorites">المفضلة</string>
+    <string name="adhkar_favorites_detail">الأذكار التي تُحفظ بعلامة القلب</string>
+    <string name="adhkar_own">أذكاري</string>
+    <string name="adhkar_own_detail">أذكارك الخاصة، ومنها عدّاد حر</string>
+    <string name="adhkar_search">البحث في الأذكار</string>
+    <string name="adhkar_clear">مسح</string>
+    <string name="adhkar_matching_occasions">المناسبات</string>
+    <string name="adhkar_matching_dhikr">الأذكار</string>
+    <string name="adhkar_no_matches">لا توجد نتائج</string>
+    <string name="adhkar_no_matches_hint">يمكن البحث بكلمات أقل أو بكلمة أخرى.</string>
+    <string name="adhkar_favorite">المفضلة</string>
+    <string name="adhkar_copy">نسخ</string>
+    <string name="adhkar_share">مشاركة</string>
+    <string name="adhkar_copied">تم النسخ</string>
+    <string name="adhkar_clip_label">ذكر</string>
+    <string name="adhkar_share_title">مشاركة الذكر</string>
+    <string name="adhkar_book">حصن المسلم</string>
+    <string name="adhkar_ayah_range">%1$s–%2$s</string>
+    <string name="adhkar_verse_reference">%1$s %2$s:%3$s</string>
+    <string name="adhkar_no_favorites">لا توجد أذكار محفوظة بعد</string>
+    <string name="adhkar_no_favorites_hint">يظهر هنا كل ذكر يُحفظ بعلامة القلب.</string>
+    <string name="adhkar_add">إضافة ذكر</string>
+    <string name="adhkar_edit_own">تعديل الذكر</string>
+    <string name="adhkar_no_own">لا توجد أذكار خاصة بعد</string>
+    <string name="adhkar_no_own_hint">يمكن إضافة ذكر بعدد محدد، أو بلا عدد للعدّ الحر.</string>
+    <string name="adhkar_free_counter">عدّاد حر</string>
+    <string name="adhkar_free_counter_at">عدّاد حر · %1$s</string>
+    <string name="adhkar_own_text">الذكر</string>
+    <string name="adhkar_target">العدد (اختياري)</string>
+    <string name="adhkar_target_hint">يُترك فارغًا للعدّ الحر</string>
+    <string name="adhkar_target_zero">العدد ١ على الأقل</string>
+    <string name="adhkar_save">حفظ</string>
+    <string name="adhkar_reset">تصفير</string>
+    <string name="adhkar_was_reset">تم تصفير العدّاد</string>
+    <string name="adhkar_undo">تراجع</string>
+    <string name="adhkar_edit">تعديل</string>
+    <string name="adhkar_delete">حذف</string>
+    <string name="adhkar_cancel">إلغاء</string>
+    <string name="adhkar_delete_question">حذف هذا الذكر؟</string>
+    <string name="adhkar_delete_detail">سيُحذف عدده معه.</string>
+    <string name="adhkar_in_full">%1$s كاملة: %2$s</string>
+    <string name="adhkar_not_saved">تعذّر الحفظ. النص ما زال هنا.</string>
+    <plurals name="adhkar_saved">
+        <item quantity="zero">%1$s محفوظة</item>
+        <item quantity="one">%1$s محفوظة</item>
+        <item quantity="two">%1$s محفوظة</item>
+        <item quantity="few">%1$s محفوظة</item>
+        <item quantity="many">%1$s محفوظة</item>
+        <item quantity="other">%1$s محفوظة</item>
     </plurals>
 </resources>

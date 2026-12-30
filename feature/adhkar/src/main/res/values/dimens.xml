@@ -13,4 +13,6 @@
     <dimen name="adhkar_counter_smallest">112dp</dimen>
     <dimen name="adhkar_end_star">96dp</dimen>
     <dimen name="adhkar_next_height">56dp</dimen>
+    <dimen name="adhkar_empty_icon">48dp</dimen>
+    <dimen name="adhkar_above_button">96dp</dimen>
 </resources>

@@ -66,13 +66,15 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun CountedReading(
-    state: AdhkarSetUiState.Ready,
+    state: ReadingUi,
     actions: AdhkarSetActions,
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val end = state.dhikr.size
-    val pager = rememberPagerState(if (state.progress.isFinished) end else state.place) { state.dhikr.size + 1 }
+    val pager = rememberPagerState(if (state.isFinished) end else state.place) {
+        if (state.hasEnd) state.dhikr.size + 1 else state.dhikr.size
+    }
     val scope = rememberCoroutineScope()
     val turning = remember(pager) { Turning(pager) }
     val turnTo = { page: Int -> scope.launch { turning.to(page) } }
@@ -81,41 +83,16 @@ internal fun CountedReading(
     ShowTheStarWhenMarked(state, onTurnTo = { turnTo(it) })
     val current by rememberUpdatedState(state)
     val count by rememberUpdatedState(actions.onCount)
-    BoxWithConstraints(
-        modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures {
-                    val page = pager.currentPage
-                    if (page < current.dhikr.size) count(page)
-                }
-            },
-    ) {
-        val isWide = maxWidth > maxHeight
-        val counterSize = (minOf(maxHeight, maxWidth) * COUNTER_SHARE)
-            .coerceIn(dimensionResource(R.dimen.adhkar_counter_smallest), dimensionResource(R.dimen.adhkar_counter))
-        val counter = @Composable { Counter(state, pager, counterSize, actions, onTurnTo = { turnTo(it) }) }
-        if (isWide) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pages(state, turning, actions, Modifier.weight(1f).fillMaxHeight())
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { counter() }
-                    Bottom(state, pager, actions, onTurnTo = { turnTo(it) })
-                }
-            }
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Pages(state, turning, actions, Modifier.weight(1f))
-                Spacer(Modifier.height(dimensionResource(R.dimen.adhkar_gap)))
-                counter()
-                Bottom(state, pager, actions, onTurnTo = { turnTo(it) })
-            }
-        }
-    }
+    CountingLayout(
+        onTap = {
+            val page = pager.currentPage
+            if (page < current.dhikr.size) count(page)
+        },
+        text = { Pages(state, turning, actions, it) },
+        counter = { size -> Counter(state, pager, size, actions, onTurnTo = { turnTo(it) }) },
+        bottom = { Bottom(state, pager, actions, onTurnTo = { turnTo(it) }) },
+        modifier = modifier,
+    )
 }
 
 private class Turning(val pager: PagerState) {
@@ -143,7 +120,7 @@ private fun ReportPages(pager: PagerState, onMoveTo: (Int) -> Unit, onPageChange
 }
 
 @Composable
-private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState, onTurnTo: (Int) -> Unit) {
+private fun AnswerTaps(state: ReadingUi, pager: PagerState, onTurnTo: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val page = pager.currentPage
     val dhikr = state.dhikr.getOrNull(page)
@@ -165,8 +142,8 @@ private fun AnswerTaps(state: AdhkarSetUiState.Ready, pager: PagerState, onTurnT
 }
 
 @Composable
-private fun ShowTheStarWhenMarked(state: AdhkarSetUiState.Ready, onTurnTo: (Int) -> Unit) {
-    val isMarked = state.progress.isMarkedDone
+private fun ShowTheStarWhenMarked(state: ReadingUi, onTurnTo: (Int) -> Unit) {
+    val isMarked = state.isMarkedDone
     val turnTo by rememberUpdatedState(onTurnTo)
     var wasMarked by remember { mutableStateOf(isMarked) }
     LaunchedEffect(isMarked) {
@@ -177,12 +154,7 @@ private fun ShowTheStarWhenMarked(state: AdhkarSetUiState.Ready, onTurnTo: (Int)
 }
 
 @Composable
-private fun Pages(
-    state: AdhkarSetUiState.Ready,
-    turning: Turning,
-    actions: AdhkarSetActions,
-    modifier: Modifier = Modifier,
-) {
+private fun Pages(state: ReadingUi, turning: Turning, actions: AdhkarSetActions, modifier: Modifier = Modifier) {
     HorizontalPager(state = turning.pager, userScrollEnabled = !turning.isTurning, modifier = modifier) { page ->
         val dhikr = state.dhikr.getOrNull(page)
         Column(
@@ -219,10 +191,10 @@ private fun Pages(
 }
 
 @Composable
-private fun EndText(state: AdhkarSetUiState.Ready) {
+private fun EndText(state: ReadingUi) {
     val missed = state.missed.size
     Text(
-        text = if (state.progress.isFinished) {
+        text = if (state.isFinished) {
             stringResource(R.string.adhkar_end_finished)
         } else {
             pluralStringResource(R.plurals.adhkar_end_missed, missed, localizedNumber(missed))
@@ -236,7 +208,7 @@ private fun EndText(state: AdhkarSetUiState.Ready) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Counter(
-    state: AdhkarSetUiState.Ready,
+    state: ReadingUi,
     pager: PagerState,
     size: Dp,
     actions: AdhkarSetActions,
@@ -244,6 +216,7 @@ private fun Counter(
 ) {
     val page = pager.currentPage
     val dhikr = state.dhikr.getOrNull(page)
+    if (dhikr != null && dhikr.dhikr.count == null) return
     AnimatedContent(targetState = dhikr == null, contentAlignment = Alignment.Center) { isEnd ->
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             when {
@@ -251,10 +224,10 @@ private fun Counter(
                     count = dhikr?.times ?: 0,
                     target = dhikr?.target ?: 0,
                     onCount = { actions.onCount(page) },
-                    modifier = Modifier.fillMaxSize().turningActions(page, onTurnTo),
+                    modifier = Modifier.fillMaxSize().turningActions(page, pager.pageCount, onTurnTo),
                 )
 
-                state.progress.isFinished -> StarMark(
+                state.isFinished -> StarMark(
                     contentDescription = null,
                     size = dimensionResource(R.dimen.adhkar_end_star),
                 )
@@ -268,7 +241,7 @@ private fun Counter(
 }
 
 @Composable
-private fun Modifier.turningActions(page: Int, onTurnTo: (Int) -> Unit): Modifier {
+private fun Modifier.turningActions(page: Int, pageCount: Int, onTurnTo: (Int) -> Unit): Modifier {
     val next = stringResource(R.string.adhkar_next)
     val previous = stringResource(R.string.adhkar_previous)
     return semantics {
@@ -276,7 +249,7 @@ private fun Modifier.turningActions(page: Int, onTurnTo: (Int) -> Unit): Modifie
             CustomAccessibilityAction(next) {
                 onTurnTo(page + 1)
                 true
-            },
+            }.takeIf { page < pageCount - 1 },
             CustomAccessibilityAction(previous) {
                 onTurnTo(page - 1)
                 true
@@ -286,12 +259,7 @@ private fun Modifier.turningActions(page: Int, onTurnTo: (Int) -> Unit): Modifie
 }
 
 @Composable
-private fun Bottom(
-    state: AdhkarSetUiState.Ready,
-    pager: PagerState,
-    actions: AdhkarSetActions,
-    onTurnTo: (Int) -> Unit,
-) {
+private fun Bottom(state: ReadingUi, pager: PagerState, actions: AdhkarSetActions, onTurnTo: (Int) -> Unit) {
     val page = pager.currentPage
     Box(
         contentAlignment = Alignment.Center,
@@ -302,16 +270,16 @@ private fun Bottom(
     ) {
         if (page >= state.dhikr.size) {
             Button(onClick = actions.onBack) {
-                Text(stringResource(if (state.progress.isFinished) R.string.adhkar_done else R.string.adhkar_close))
+                Text(stringResource(if (state.isFinished) R.string.adhkar_done else R.string.adhkar_close))
             }
-        } else {
+        } else if (page < pager.pageCount - 1) {
             NextRow(state, page + 1, onClick = { onTurnTo(page + 1) })
         }
     }
 }
 
 @Composable
-private fun NextRow(state: AdhkarSetUiState.Ready, page: Int, onClick: () -> Unit) {
+private fun NextRow(state: ReadingUi, page: Int, onClick: () -> Unit) {
     val next = state.dhikr.getOrNull(page)
     Surface(
         onClick = onClick,
@@ -336,7 +304,7 @@ private fun NextRow(state: AdhkarSetUiState.Ready, page: Int, onClick: () -> Uni
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = opening(next),
+                        text = opening(next.dhikr, next.passages.map(Passage::surah)),
                         style = if (isArabicUi()) ReadingTypography.longArabic else MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -351,18 +319,4 @@ private fun NextRow(state: AdhkarSetUiState.Ready, page: Int, onClick: () -> Uni
     }
 }
 
-@Composable
-private fun opening(dhikr: DhikrUi): String {
-    val passage = dhikr.passages.firstOrNull()
-    val words = dhikr.dhikr.parts.firstNotNullOfOrNull { it as? DhikrPart.Words }
-    val note = dhikr.dhikr.parts.firstNotNullOfOrNull { it as? DhikrPart.Note }
-    return when {
-        passage != null -> surahName(passage.surah)
-        words != null -> words.translation?.takeUnless { isArabicUi() } ?: words.arabic
-        isArabicUi() -> note?.text?.arabic.orEmpty()
-        else -> note?.text?.english.orEmpty()
-    }
-}
-
-private const val COUNTER_SHARE = 0.45f
 private const val STAR_MILLIS = 700L

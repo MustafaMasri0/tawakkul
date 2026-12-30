@@ -156,7 +156,8 @@ private fun Meanings(dhikr: DhikrUi, settings: AdhkarSettings) {
         }
     }
     if (settings.translation) {
-        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(Passage::translation)).forEach {
+        val wording = passageWording()
+        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(wording::meaning)).forEach {
             TranslationText(it, settings.textSize)
         }
     }
@@ -212,7 +213,7 @@ private fun Unfolding(label: Int, text: BookText) {
 @Composable
 internal fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
 
-private fun TextStyle.at(size: Int): TextStyle {
+internal fun TextStyle.at(size: Int): TextStyle {
     val scale = size.toFloat() / AdhkarTextSize.DEFAULT
     return copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
 }

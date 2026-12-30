@@ -27,11 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tawakkul.core.designsystem.R as DesignR
-import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.quran.PassageText
 import com.tawakkul.core.quran.QuranTextStyle
-import com.tawakkul.core.quran.surahName
 import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
@@ -60,7 +58,7 @@ internal fun PassageView(
                 recitedWords = { words },
             )
         }
-        if (actions != null) PassageButtons(passage.range, reference(passage), recited, actions)
+        if (actions != null) PassageButtons(passage.range, passageWording().reference(passage), recited, actions)
     }
 }
 
@@ -123,17 +121,6 @@ private fun PassageButtons(range: VerseRange, name: String, recited: RecitedVers
             Text(open)
         }
     }
-}
-
-@Composable
-internal fun reference(passage: Passage): String {
-    val (_, first, last) = passage.range
-    val verses = if (first == last) {
-        localizedNumber(first)
-    } else {
-        stringResource(R.string.adhkar_verse_range, localizedNumber(first), localizedNumber(last))
-    }
-    return stringResource(R.string.adhkar_verse_reference, surahName(passage.surah), verses)
 }
 
 private const val VERSE_LINES = 2.1f

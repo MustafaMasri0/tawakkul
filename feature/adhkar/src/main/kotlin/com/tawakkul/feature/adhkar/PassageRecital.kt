@@ -23,6 +23,8 @@ class PassageRecital @Inject constructor(
     private val follow: RecitationFollow,
     settings: ListeningSettingsRepository,
 ) {
+    private var shown: Int? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val words: Flow<WordRange?> = settings.wordHighlight.distinctUntilChanged()
         .flatMapLatest { shown -> if (shown) player.words else flowOf(null) }
@@ -43,7 +45,14 @@ class PassageRecital @Inject constructor(
         }
     }
 
-    fun stop(ranges: List<VerseRange>) {
+    fun turnTo(page: Int, dhikr: List<DhikrUi>, plainReading: Boolean) {
+        val left = shown.takeIf { it != page }?.let(dhikr::getOrNull)
+        shown = page
+        val verses = left?.passages.orEmpty().map(Passage::range)
+        if (verses.isNotEmpty() && !plainReading) stop(verses)
+    }
+
+    private fun stop(ranges: List<VerseRange>) {
         val playback = player.playback.value
         if (playback == null || playback.passage.range in ranges) player.stop()
     }

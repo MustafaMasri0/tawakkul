@@ -81,6 +81,24 @@ data object DuaCollectionsRoute : PanelRoute
 data class DuaCollectionRoute(val collection: DuaCollection) : PanelRoute
 
 @Serializable
+data class OccasionsRoute(val searching: Boolean = false) : PanelRoute
+
+@Serializable
+data class ChapterRoute(val chapter: Int, val dhikr: Int? = null) : PanelRoute
+
+@Serializable
+data object FavoriteDhikrRoute : PanelRoute
+
+@Serializable
+data object OwnDhikrListRoute : PanelRoute
+
+@Serializable
+data class OwnDhikrRoute(val id: Int) : PanelRoute
+
+@Serializable
+data class OwnDhikrFormRoute(val id: Int? = null) : PanelRoute
+
+@Serializable
 data object NamesRoute : PanelRoute
 
 @Serializable

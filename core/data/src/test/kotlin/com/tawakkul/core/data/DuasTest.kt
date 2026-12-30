@@ -7,6 +7,7 @@ import com.tawakkul.core.model.DhikrCount
 import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.Duas
 import com.tawakkul.core.model.VerseKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,7 +36,7 @@ class DuasTest {
     @Test
     fun everyDuaOfTheProphetIsInTheBookAndSaidOnce() = runTest {
         val database = adhkarDatabaseBuilder(ApplicationProvider.getApplicationContext()).build()
-        val duas = OfflineAdhkarRepository(database.adhkarDao()).dhikr(Duas.ofTheSunnah)
+        val duas = OfflineAdhkarRepository(database.adhkarDao(), Dispatchers.Unconfined).dhikr(Duas.ofTheSunnah)
         database.close()
 
         assertEquals(Duas.ofTheSunnah, duas.map { it.id })
