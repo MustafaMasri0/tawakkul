@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.tawakkul.core.audio.PlaybackStatus
@@ -114,11 +117,12 @@ internal fun LivePill(liveState: LiveState, hubOpen: Boolean, actions: ToolbarAc
                     modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize),
                 )
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                PillLabel(liveState.label)
+                PillLabel(liveState.label, shrinks = true)
             }
             DropdownMenu(
                 expanded = asksToDismiss,
                 onDismissRequest = { asksToDismiss = false },
+                offset = DpOffset(0.dp, -dimensionResource(R.dimen.reader_pill_menu_gap)),
                 shape = MaterialTheme.shapes.large,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = 0.dp,
@@ -204,8 +208,15 @@ private fun PillLayout(hubOpen: Boolean, onOpenHub: () -> Unit, leadingButton: @
 }
 
 @Composable
-private fun PillLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+private fun PillLabel(text: String, modifier: Modifier = Modifier, shrinks: Boolean = false) {
+    val smallest = MaterialTheme.typography.labelSmall.fontSize
+    Text(
+        text = text,
+        autoSize = if (shrinks) TextAutoSize.StepBased(smallest, LocalTextStyle.current.fontSize) else null,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable

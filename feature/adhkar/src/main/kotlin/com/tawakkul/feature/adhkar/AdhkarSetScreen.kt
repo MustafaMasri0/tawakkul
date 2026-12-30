@@ -68,7 +68,7 @@ internal fun AdhkarSetScreen(state: AdhkarSetUiState, actions: AdhkarSetActions,
         if (ready != null) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 LinearProgressIndicator(
-                    progress = { ready.progress.saidCount.toFloat() / ready.dhikr.size },
+                    progress = { if (ready.isFinished) 1f else ready.progress.saidCount.toFloat() / ready.dhikr.size },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = dimensionResource(R.dimen.adhkar_margin)),

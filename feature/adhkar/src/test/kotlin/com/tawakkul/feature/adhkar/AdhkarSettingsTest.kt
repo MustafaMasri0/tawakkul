@@ -1,12 +1,17 @@
 package com.tawakkul.feature.adhkar
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tawakkul.core.designsystem.theme.TawakkulTheme
 import com.tawakkul.core.model.AdhkarReminder
@@ -17,6 +22,7 @@ import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
 import com.tawakkul.core.testing.FakePlaceRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +93,18 @@ class AdhkarSettingsTest {
     }
 
     @Test
+    fun theBedtimeTitleSitsAtTheStartInArabic() {
+        settings.settings.value = settings.settings.value.answeringSleep(yes = true)
+        show(LayoutDirection.Rtl)
+        compose.onNodeWithText("Bedtime reminder").performClick()
+
+        val title = compose.onNode(hasText("Bedtime reminder") and hasAnyAncestor(isDialog()))
+            .fetchSemanticsNode().boundsInRoot
+        val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        assertTrue(dialog.right - title.right <= title.left - dialog.left)
+    }
+
+    @Test
     fun withoutACityItSaysWhatIsMissing() {
         places.place.value = null
         show()
@@ -105,15 +123,17 @@ class AdhkarSettingsTest {
 
     private fun switch(text: String) = isToggleable() and hasText(text)
 
-    private fun show() = compose.setContent {
-        TawakkulTheme {
-            AdhkarSettingsScreen(
-                viewModel.uiState.collectAsStateWithLifecycle().value,
-                AdhkarSettingsActions(
-                    onReminderChange = viewModel::onReminderChange,
-                    onSettingsChange = viewModel::onSettingsChange,
-                ),
-            )
+    private fun show(direction: LayoutDirection = LayoutDirection.Ltr) = compose.setContent {
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            TawakkulTheme {
+                AdhkarSettingsScreen(
+                    viewModel.uiState.collectAsStateWithLifecycle().value,
+                    AdhkarSettingsActions(
+                        onReminderChange = viewModel::onReminderChange,
+                        onSettingsChange = viewModel::onSettingsChange,
+                    ),
+                )
+            }
         }
     }
 }

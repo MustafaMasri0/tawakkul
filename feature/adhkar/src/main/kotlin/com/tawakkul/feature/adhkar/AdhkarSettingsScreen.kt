@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -195,7 +196,7 @@ private fun SleepTimeDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm
     val picker = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute)
     TimePickerDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.adhkar_sleep_reminder_time)) },
+        title = { Text(stringResource(R.string.adhkar_sleep_reminder_time), Modifier.fillMaxWidth()) },
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime.of(picker.hour, picker.minute)) }) {
                 Text(stringResource(R.string.adhkar_save))
