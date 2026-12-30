@@ -30,14 +30,14 @@ import com.tawakkul.core.designsystem.component.localizedNumber
 import com.tawakkul.core.model.AdhkarSet
 
 @Composable
-internal fun EndText(state: AdhkarSetUiState.Ready, actions: AdhkarSetActions, modifier: Modifier = Modifier) {
+internal fun EndText(state: ReadingUi, actions: AdhkarSetActions, modifier: Modifier = Modifier) {
     val missed = state.missed.size
     Column(
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.adhkar_card_padding)),
         modifier = modifier,
     ) {
         Text(
-            text = if (state.progress.isFinished) {
+            text = if (state.isFinished) {
                 stringResource(R.string.adhkar_end_finished)
             } else {
                 pluralStringResource(R.plurals.adhkar_end_missed, missed, localizedNumber(missed))
@@ -46,16 +46,16 @@ internal fun EndText(state: AdhkarSetUiState.Ready, actions: AdhkarSetActions, m
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (state.progress.isFinished && state.asks.toRemind) ReminderQuestion(actions)
+        if (state.isFinished && state.asks.toRemind) ReminderQuestion(actions)
     }
 }
 
 @Composable
-internal fun EndButtons(state: AdhkarSetUiState.Ready, actions: AdhkarSetActions, modifier: Modifier = Modifier) {
+internal fun EndButtons(state: ReadingUi, actions: AdhkarSetActions, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         val next = state.next
         when {
-            !state.progress.isFinished -> Button(onClick = actions.onClose) {
+            !state.isFinished -> Button(onClick = actions.onClose) {
                 Text(stringResource(R.string.adhkar_close))
             }
 

@@ -24,7 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,7 +64,7 @@ internal fun DhikrText(
                 is DhikrPart.Words -> ArabicText(part.arabic, settings.textSize)
 
                 is DhikrPart.Verses -> PassagePages(
-                    dhikr.passages.firstOrNull { it.range == part.range },
+                    dhikr.passages.firstOrNull { it.part == part },
                     settings.textSize,
                 )
 
@@ -131,7 +133,7 @@ private fun ArabicText(text: String, size: Int) {
 private fun PassagePages(passage: Passage?, size: Int) {
     val verseSize = with(LocalDensity.current) { size.sp.toDp() }
     passage?.pages?.forEach { (content, verses) ->
-        PassageText(content, verses, QuranTextStyle(verseSize, VERSE_LINES))
+        PassageText(content, verses, QuranTextStyle(verseSize, VERSE_LINES), quote = passage.part)
     }
 }
 
@@ -164,7 +166,8 @@ private fun Meanings(dhikr: DhikrUi, settings: AdhkarSettings) {
         }
     }
     if (settings.translation) {
-        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(Passage::translation)).forEach {
+        val wording = PassageWording(LocalResources.current, LocalConfiguration.current.locales[0])
+        (words.mapNotNull(DhikrPart.Words::translation) + dhikr.passages.mapNotNull(wording::meaning)).forEach {
             Text(
                 text = it,
                 style = ReadingTypography.translation.at(settings.textSize),
@@ -213,9 +216,9 @@ private fun Unfolding(label: Int, text: BookText) {
 }
 
 @Composable
-private fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
+internal fun BookText.inUiLanguage(): String = if (isArabicUi()) arabic else english
 
-private fun TextStyle.at(size: Int): TextStyle {
+internal fun TextStyle.at(size: Int): TextStyle {
     val scale = size.toFloat() / AdhkarTextSize.DEFAULT
     return copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
 }

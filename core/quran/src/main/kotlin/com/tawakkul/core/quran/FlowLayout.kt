@@ -2,6 +2,7 @@ package com.tawakkul.core.quran
 
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Density
+import com.tawakkul.core.model.DhikrPart
 import com.tawakkul.core.model.PageLine
 import com.tawakkul.core.model.QuranPage
 import com.tawakkul.core.model.VerseKey
@@ -29,9 +30,11 @@ internal fun QuranPage.flowBlocks(): List<FlowBlock> = buildList {
     if (run.isNotEmpty()) add(run.toWords())
 }
 
-internal fun QuranPage.verseBlock(vararg verses: VerseKey): FlowBlock.Words {
+internal fun QuranPage.verseBlock(verse: VerseKey): FlowBlock.Words = passageBlock(listOf(verse))
+
+internal fun QuranPage.passageBlock(verses: List<VerseKey>, quote: DhikrPart.Verses? = null): FlowBlock.Words {
     val all = lines.filterIsInstance<PageLine.Verses>().toWords()
-    return all.copy(words = all.words.filter { it.verse in verses })
+    return all.copy(words = all.words.filter { it.verse in verses && quote.holds(it) })
 }
 
 private fun List<PageLine.Verses>.toWords() = FlowBlock.Words(

@@ -41,8 +41,8 @@ import com.tawakkul.core.designsystem.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DhikrCounter(count: Int, target: Int, onCount: () -> Unit, modifier: Modifier = Modifier) {
-    val isComplete = count >= target
+fun DhikrCounter(count: Int, target: Int?, onCount: () -> Unit, modifier: Modifier = Modifier) {
+    val isComplete = target != null && count >= target
     val motion = MaterialTheme.motionScheme
     val colors = MaterialTheme.colorScheme
     val star by animateFloatAsState(if (isComplete) 1f else 0f, motion.defaultSpatialSpec())
@@ -56,7 +56,11 @@ fun DhikrCounter(count: Int, target: Int, onCount: () -> Unit, modifier: Modifie
     )
     val pulse = pulseOn(count)
     val morph = remember { Morph(CounterCookie, EightPointStar) }
-    val state = if (isComplete) stringResource(R.string.designsystem_count_complete) else countOf(count, target)
+    val state = when {
+        isComplete -> stringResource(R.string.designsystem_count_complete)
+        target == null -> localizedNumber(count)
+        else -> countOf(count, target)
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -89,7 +93,7 @@ fun DhikrCounter(count: Int, target: Int, onCount: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun ColumnScope.CounterText(count: Int, target: Int, color: Color) {
+private fun ColumnScope.CounterText(count: Int, target: Int?, color: Color) {
     val type = MaterialTheme.typography
     Text(
         text = localizedNumber(count),
@@ -99,6 +103,7 @@ private fun ColumnScope.CounterText(count: Int, target: Int, color: Color) {
         color = color,
         modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
     )
+    if (target == null) return
     Text(
         text = countOf(count, target),
         style = type.labelLarge,

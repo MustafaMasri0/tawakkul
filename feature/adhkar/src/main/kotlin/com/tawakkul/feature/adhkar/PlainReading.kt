@@ -31,8 +31,9 @@ import com.tawakkul.core.model.DhikrCount
 
 @Composable
 internal fun PlainReading(
-    state: AdhkarSetUiState.Ready,
+    state: ReadingUi,
     actions: AdhkarSetActions,
+    sharing: DhikrSharing,
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -45,7 +46,7 @@ internal fun PlainReading(
             moveTo(it)
         }
     }
-    val showsMore = state.progress.isFinished && state.endsWithMore
+    val showsMore = state.isFinished && state.endsWithMore
     var wasShowingMore by remember { mutableStateOf(showsMore) }
     LaunchedEffect(showsMore) {
         if (showsMore && !wasShowingMore) list.animateScrollToItem(state.dhikr.size)
@@ -69,24 +70,30 @@ internal fun PlainReading(
                     )
                 }
                 DhikrText(dhikr, state.settings)
+                DhikrTools(dhikr, sharing, onFavorite = { actions.onFavorite(dhikr.dhikr.id, it) })
             }
         }
-        item {
-            if (showsMore) {
-                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.adhkar_card_padding))) {
-                    EndText(state, actions)
-                    EndButtons(state, actions, Modifier.fillMaxWidth())
-                }
-            } else {
-                Button(
-                    onClick = {
-                        actions.onMarkDone(true)
-                        if (!state.endsWithMore) actions.onBack()
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
-                ) { Text(stringResource(R.string.adhkar_done)) }
-            }
+        if (state.hasEnd) {
+            item { PlainEnd(state, actions, showsMore) }
         }
+    }
+}
+
+@Composable
+private fun PlainEnd(state: ReadingUi, actions: AdhkarSetActions, showsMore: Boolean) {
+    if (showsMore) {
+        Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.adhkar_card_padding))) {
+            EndText(state, actions)
+            EndButtons(state, actions, Modifier.fillMaxWidth())
+        }
+    } else {
+        Button(
+            onClick = {
+                actions.onMarkDone(true)
+                if (!state.endsWithMore) actions.onBack()
+            },
+            modifier = Modifier.fillMaxWidth().padding(bottom = dimensionResource(R.dimen.adhkar_margin)),
+        ) { Text(stringResource(R.string.adhkar_done)) }
     }
 }
 

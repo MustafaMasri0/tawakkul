@@ -5,6 +5,8 @@ import com.tawakkul.core.database.AdhkarDatabase
 import com.tawakkul.core.database.UserDatabase
 import com.tawakkul.core.database.dao.AdhkarDao
 import com.tawakkul.core.database.dao.AdhkarProgressDao
+import com.tawakkul.core.database.dao.FavoriteDhikrDao
+import com.tawakkul.core.database.dao.OwnDhikrDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -24,4 +26,10 @@ internal object AdhkarDatabaseModule {
 
     @Provides
     fun adhkarProgressDao(database: UserDatabase): AdhkarProgressDao = database.adhkarProgressDao()
+
+    @Provides
+    fun favoriteDhikrDao(database: UserDatabase): FavoriteDhikrDao = database.favoriteDhikrDao()
+
+    @Provides
+    fun ownDhikrDao(database: UserDatabase): OwnDhikrDao = database.ownDhikrDao()
 }
