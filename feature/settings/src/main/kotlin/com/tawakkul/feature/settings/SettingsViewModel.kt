@@ -75,13 +75,15 @@ class SettingsViewModel @Inject constructor(
         maySilence = maySilence,
         showsCountdown = settings.countdown.isOn,
         health = when {
-            !report.expectsAnything -> AlertsHealth.NothingOn
-            (report.problems - AlertProblem.NoneOn).isNotEmpty() -> AlertsHealth.Blocked
+            !report.isOn && !report.expectsAdhkar -> AlertsHealth.NothingOn
+            (report.problems - if (report.isOn) emptySet() else NotForAdhkar).isNotEmpty() -> AlertsHealth.Blocked
             !report.isOn -> AlertsHealth.OnlyAdhkar
             report.isQuietNow -> AlertsHealth.Quiet
             else -> AlertsHealth.Fine
         },
     )
+
+    private val HealthReport.expectsAdhkar: Boolean get() = adhkar.any { city != null || !it.isTiedToAPrayer }
 
     private fun prayerSummary(timetable: Timetable): PrayerSummary {
         val today = clock.instant().atZone(timetable.place.zone).toLocalDate()
@@ -101,6 +103,7 @@ class SettingsViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        val NotForAdhkar = setOf(AlertProblem.NoneOn, AlertProblem.ExactAlarms, AlertProblem.City)
     }
 }
 

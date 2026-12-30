@@ -4,6 +4,7 @@ import com.tawakkul.core.model.AdhkarReminder
 import com.tawakkul.core.model.AdhkarSet
 import com.tawakkul.core.model.AdhkarSettings
 import com.tawakkul.core.model.Prayer
+import com.tawakkul.core.prayertimes.AdhkarRounds
 import com.tawakkul.core.prayertimes.City
 import com.tawakkul.core.prayertimes.Coordinates
 import com.tawakkul.core.prayertimes.IqamaTimes
@@ -243,6 +244,50 @@ class AdhkarAlarmsTest {
         alarms.onAlarm(nudge)
 
         assertEquals(emptyList<Any>(), announcer.reminded)
+    }
+
+    @Test
+    fun everyReminderFindsItsOfferInThePill() {
+        val year = (0L until 365L).map { LocalDate.parse("2026-01-01").plusDays(it) }
+        listOf(LocalTime.of(22, 30), LocalTime.of(21, 0), LocalTime.of(20, 25)).forEach { sleepTime ->
+            val chosen = AdhkarSettings(reminders = AdhkarReminder.entries.toSet(), sleepTime = sleepTime)
+            listOf(
+                Timetable(place(Cities.Riyadh), PrayerSettings(), saudiIqama),
+                Timetable(london, PrayerSettings(), IqamaTimes.None),
+                null,
+            ).forEach { timetable ->
+                val zone = timetable?.place?.zone ?: london.zone
+                val rounds = AdhkarRounds(timetable, zone, sleepTime)
+                val lost = adhkarAlarms(chosen, timetable, zone, year).filter { alarm ->
+                    val offers = rounds.offersOnceItStands(alarm.at)
+                    alarm.reminders.none { it.set in offers }
+                }
+                assertEquals("$sleepTime ${timetable?.place}", emptyList<PrayerAlarm>(), lost)
+            }
+        }
+    }
+
+    @Test
+    fun aNightsSleepSetNeverSilencesTheNextNightsReminder() {
+        val year = (0L until 365L).map { LocalDate.parse("2026-01-01").plusDays(it) }
+        val timetables = listOf(Timetable(london, PrayerSettings(), IqamaTimes.None), null)
+        listOf(LocalTime.of(22, 30), LocalTime.of(21, 0)).forEach { sleepTime ->
+            val chosen = AdhkarSettings(reminders = setOf(AdhkarReminder.Sleep), sleepTime = sleepTime)
+            timetables.forEach { timetable ->
+                val rounds = AdhkarRounds(timetable, london.zone, sleepTime)
+                val silenced = adhkarAlarms(chosen, timetable, london.zone, year).zipWithNext { last, tonight ->
+                    (0L..3L).any { last.at + Duration.ofHours(it) in rounds.round(AdhkarSet.Sleep, tonight.at) }
+                }
+                assertTrue("$sleepTime ${timetable?.place}", silenced.none { it })
+            }
+        }
+    }
+
+    @Test
+    fun aTravellerWithOnlyAdhkarRemindersIsAskedToUpdateTheCity() = test { alarms ->
+        phoneZone = london.zone
+        alarms.onTimeZoneChanged()
+        assertEquals(Cities.Riyadh, announcer.question)
     }
 
     private fun test(body: suspend TestScope.(PrayerAlarms) -> Unit) = runTest(UnconfinedTestDispatcher()) {

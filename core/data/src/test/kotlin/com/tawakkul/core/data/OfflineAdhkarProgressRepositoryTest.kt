@@ -234,7 +234,7 @@ class OfflineAdhkarProgressRepositoryTest {
         repository.say(AdhkarSet.Evening, once)
         assertEquals(clock.now, progress(AdhkarSet.Evening).touchedAt)
         assertNull(progress(AdhkarSet.Morning).touchedAt)
-        assertEquals(adhan(Prayer.Asr), repository.daily.first().timeBegan)
+        assertEquals(adhan(Prayer.Asr), repository.daily.first().dailyTimes[AdhkarSet.Evening])
     }
 
     @Test
@@ -246,6 +246,42 @@ class OfflineAdhkarProgressRepositoryTest {
 
         settings.update { it.copy(reminders = emptySet()) }
         assertEquals(emptyList<AdhkarSet>(), repository.daily.first().offers)
+    }
+
+    @Test
+    fun lastNightsSleepSetIsOverAtTonightsReminder() = runTest {
+        settings.update { it.copy(reminders = setOf(AdhkarReminder.Sleep), sleepTime = LocalTime.of(16, 0)) }
+        clock.now = LocalDateTime.of(monday, LocalTime.of(22, 0)).atZone(Cities.Riyadh.zone).toInstant()
+        repository.markDone(AdhkarSet.Sleep, true)
+        assertTrue(progress(AdhkarSet.Sleep).isFinished)
+
+        clock.now = LocalDateTime.of(monday.plusDays(1), LocalTime.of(16, 0)).atZone(Cities.Riyadh.zone).toInstant()
+        assertFalse(progress(AdhkarSet.Sleep).isFinished)
+        repository.markDone(AdhkarSet.Sleep, true)
+        assertTrue(progress(AdhkarSet.Sleep).isFinished)
+    }
+
+    @Test
+    fun withoutACityASleepSetFinishedAfterMidnightIsOverByTheEvening() = runTest {
+        places.place.value = null
+        clock.now = LocalDateTime.of(monday, LocalTime.of(0, 20)).atZone(Cities.Riyadh.zone).toInstant()
+        repository.markDone(AdhkarSet.Sleep, true)
+        assertTrue(progress(AdhkarSet.Sleep).isFinished)
+
+        clock.now = LocalDateTime.of(monday, LocalTime.of(22, 30)).atZone(Cities.Riyadh.zone).toInstant()
+        assertFalse(progress(AdhkarSet.Sleep).isFinished)
+    }
+
+    @Test
+    fun aSleepSetStartedEarlyKeepsItsPlaceAtBedtime() = runTest {
+        listOf(riyadh, null).forEach { place ->
+            places.place.value = place
+            clock.now = LocalDateTime.of(monday, LocalTime.of(20, 30)).atZone(Cities.Riyadh.zone).toInstant()
+            repository.say(AdhkarSet.Sleep, once)
+
+            clock.now = LocalDateTime.of(monday, LocalTime.of(21, 1)).atZone(Cities.Riyadh.zone).toInstant()
+            assertEquals(AdhkarSet.Sleep, repository.daily.first().unfinished(emptyMap())?.set)
+        }
     }
 
     @Test
@@ -266,6 +302,7 @@ class OfflineAdhkarProgressRepositoryTest {
     private fun repository(dao: AdhkarProgressDao) = OfflineAdhkarProgressRepository(
         adhkar = FakeAdhkarRepository(
             sets = mapOf(
+                AdhkarSet.Sleep to listOf(once, thrice).map { SetDhikr(it) },
                 AdhkarSet.Morning to listOf(once, thrice, tenOrOnce, hundredADay).map { SetDhikr(it) },
                 AdhkarSet.Evening to listOf(once, hundredADay).map { SetDhikr(it) },
                 AdhkarSet.AfterPrayer to listOf(SetDhikr(once), SetDhikr(afterFajr, setOf(Prayer.Fajr))),

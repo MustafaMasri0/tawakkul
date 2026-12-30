@@ -23,5 +23,5 @@
     <string name="alarms_iqama_title">إقامة %1$s</string>
     <string name="alarms_iqama_text">تُقام الصلاة %1$s</string>
     <string name="alarms_update_title">هل تريد تحديث مواقيت الصلاة؟</string>
-    <string name="alarms_update_text">تغيّرت المنطقة الزمنية، ومواقيتك ما زالت لمدينة %1$s. يبقى الأذان صامتًا حتى تحدّثها.</string>
+    <string name="alarms_update_text">تغيّرت المنطقة الزمنية، ومواقيتك ما زالت لمدينة %1$s. تبقى التنبيهات صامتة حتى تحدّثها.</string>
 </resources>

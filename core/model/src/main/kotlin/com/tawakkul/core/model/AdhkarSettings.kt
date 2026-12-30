@@ -21,7 +21,7 @@ data class AdhkarSettings(
     val mayOfferSleep: Boolean get() = AdhkarReminder.Sleep !in reminders && timesSleepOffered < TIMES_ASKED
 
     fun remindersOn(notificationsAllowed: Boolean): Set<AdhkarReminder> =
-        if (remindersChosen || notificationsAllowed) reminders else emptySet()
+        if (remindersChosen || notificationsAllowed) reminders else reminders - AdhkarReminder.AroundTheDay
 
     fun choosing(reminder: AdhkarReminder, isOn: Boolean, notificationsAllowed: Boolean): AdhkarSettings {
         val shown = remindersOn(notificationsAllowed)

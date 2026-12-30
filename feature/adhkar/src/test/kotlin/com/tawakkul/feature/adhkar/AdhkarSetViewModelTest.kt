@@ -19,9 +19,12 @@ import com.tawakkul.core.model.Verse
 import com.tawakkul.core.model.VerseKey
 import com.tawakkul.core.model.VerseRange
 import com.tawakkul.core.model.Word
+import com.tawakkul.core.prayertimes.Place
+import com.tawakkul.core.testing.Cities
 import com.tawakkul.core.testing.FakeAdhkarProgressRepository
 import com.tawakkul.core.testing.FakeAdhkarRepository
 import com.tawakkul.core.testing.FakeAdhkarSettingsRepository
+import com.tawakkul.core.testing.FakePlaceRepository
 import com.tawakkul.core.testing.FakeQuranRepository
 import com.tawakkul.core.testing.FakeTranslationRepository
 import com.tawakkul.core.testing.MainDispatcherRule
@@ -47,6 +50,7 @@ class AdhkarSetViewModelTest {
 
     private val progress = FakeAdhkarProgressRepository(AdhkarFixtures.sets)
     private val settings = FakeAdhkarSettingsRepository()
+    private val places = FakePlaceRepository(Place(Cities.Riyadh, Cities.Riyadh.coordinates, chosenByHand = true))
 
     @Test
     fun aDhikrIsCountedUpToItsTargetAndNoFurther() = runTest {
@@ -188,6 +192,18 @@ class AdhkarSetViewModelTest {
     }
 
     @Test
+    fun theQuestionWaitsUntilACityMakesRemindersPossible() = runTest {
+        val city = places.place.value
+        places.place.value = null
+        val viewModel = open().also { it.onNotificationsAllowed(false) }
+        assertFalse(viewModel.ready.asks.toRemind)
+
+        places.place.value = city
+
+        assertTrue(viewModel.ready.asks.toRemind)
+    }
+
+    @Test
     fun aQuestionLeftUnansweredComesBackOnceAndThenCountsAsNo() = runTest {
         val asked = List(3) {
             val viewModel = open().also { it.onNotificationsAllowed(false) }
@@ -268,6 +284,7 @@ class AdhkarSetViewModelTest {
             settings,
             quran,
             FakeTranslationRepository(),
+            places,
             SettableClock(Now),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }

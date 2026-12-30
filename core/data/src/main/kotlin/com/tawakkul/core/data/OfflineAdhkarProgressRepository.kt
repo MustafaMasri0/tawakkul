@@ -73,7 +73,7 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
     private suspend fun save(set: AdhkarSet, change: suspend (Long, Map<AdhkarSet, AdhkarRound>) -> Unit) =
         withContext(NonCancellable + dispatcher) {
             val now = clock.instant()
-            val rounds = AdhkarRounds(timetables.timetable.first(), clock.zone).at(now)
+            val rounds = AdhkarRounds(timetables.timetable.first(), clock.zone, sleepReminder.first()).at(now)
             saveIfPossible(TAG) {
                 change(now.toEpochMilli(), rounds)
                 if (set in SHARING && rounds.shareTheDay()) keepTheDaysCounts(now, rounds)
@@ -117,7 +117,7 @@ internal class OfflineAdhkarProgressRepository @Inject constructor(
         }
         val offers = rounds.offers(now)
         val moment = offers.firstOrNull { offer -> progress.none { it.set == offer && it.isFinished } } ?: offers.last()
-        return DailyAdhkar(progress, moment, rounds.offersOnceItStands(now), rounds.lastDailyTime(now))
+        return DailyAdhkar(progress, moment, rounds.offersOnceItStands(now), rounds.dailyTimes(now))
     }
 
     private fun Map<AdhkarSet, AdhkarRound>.isCurrent(set: String, touchedAt: Long) =

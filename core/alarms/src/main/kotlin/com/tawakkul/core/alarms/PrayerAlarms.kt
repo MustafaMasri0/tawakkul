@@ -88,7 +88,8 @@ class PrayerAlarms @Inject constructor(
 
     suspend fun onTimeZoneChanged() {
         val plan = plans.first()
-        if (plan.place != null && plan.settings.isOn && !phoneZone.sharesTheClockWith(plan.place, clock.instant())) {
+        val followsTheCity = plan.settings.isOn || plan.adhkar.reminders.any { it.isTiedToAPrayer }
+        if (plan.place != null && followsTheCity && !phoneZone.sharesTheClockWith(plan.place, clock.instant())) {
             announcer.askToUpdateTimes(plan.place.city)
         }
         schedule(plan)

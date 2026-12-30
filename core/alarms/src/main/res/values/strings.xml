@@ -23,5 +23,5 @@
     <string name="alarms_iqama_title">%1$s iqama</string>
     <string name="alarms_iqama_text">The congregation stands at %1$s</string>
     <string name="alarms_update_title">Update your prayer times?</string>
-    <string name="alarms_update_text">The time zone changed, and your times are still for %1$s. The adhan stays silent until you update them.</string>
+    <string name="alarms_update_text">The time zone changed, and your times are still for %1$s. Alerts stay silent until you update them.</string>
 </resources>

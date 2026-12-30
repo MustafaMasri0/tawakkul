@@ -61,6 +61,19 @@ class AdhkarSettingsTest {
     }
 
     @Test
+    fun anAcceptedSleepReminderShowsAndStaysWithoutNotifications() {
+        viewModel.onNotificationsAllowed(false)
+        settings.settings.value = settings.settings.value.answeringSleep(yes = true)
+        show()
+        compose.onNode(switch("Every night")).assertIsOn()
+        compose.onNodeWithText("Reminders can't show").assertExists()
+
+        compose.onNode(switch("Morning adhkar")).performClick()
+
+        assertEquals(setOf(AdhkarReminder.Sleep, AdhkarReminder.Morning), settings.settings.value.reminders)
+    }
+
+    @Test
     fun theBedtimeCanBeChangedOnceItIsOn() {
         show()
         compose.onNodeWithText("Bedtime reminder").assertDoesNotExist()

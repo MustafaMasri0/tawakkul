@@ -32,7 +32,7 @@ data class DailyAdhkar(
     val sets: List<SetProgress>,
     val moment: AdhkarSet,
     val offers: List<AdhkarSet> = emptyList(),
-    val timeBegan: Instant? = null,
+    val dailyTimes: Map<AdhkarSet, Instant> = emptyMap(),
 ) {
     fun progress(set: AdhkarSet): SetProgress = sets.first { it.set == set }
 
@@ -48,6 +48,7 @@ data class DailyAdhkar(
 
     private fun SetProgress.isStillOpen(closedAt: Instant?): Boolean {
         val touched = touchedAt ?: return false
-        return (timeBegan == null || touched >= timeBegan) && (closedAt == null || closedAt < touched)
+        val anotherBegan = dailyTimes.filterKeys { it != set }.values.any { it > touched }
+        return !anotherBegan && (closedAt == null || closedAt < touched)
     }
 }

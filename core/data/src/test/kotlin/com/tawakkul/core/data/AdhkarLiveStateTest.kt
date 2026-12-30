@@ -55,7 +55,7 @@ class AdhkarLiveStateTest {
         start(AdhkarSet.Morning, at = asr.minusSeconds(60))
         assertEquals(AdhkarSet.Morning, (shown() as LiveState.Adhkar).set)
 
-        progress.daily.update { it.copy(timeBegan = asr) }
+        progress.daily.update { it.copy(dailyTimes = mapOf(AdhkarSet.Evening to asr)) }
 
         assertNull(shown())
     }
@@ -92,7 +92,13 @@ class AdhkarLiveStateTest {
     }
 
     private fun offer(vararg sets: AdhkarSet) = progress.daily.update { daily ->
-        daily.copy(sets = daily.sets.map { it.copy(round = asr) }, offers = sets.toList(), timeBegan = asr)
+        daily.copy(
+            sets = daily.sets.map {
+                it.copy(round = asr)
+            },
+            offers = sets.toList(),
+            dailyTimes = mapOf(AdhkarSet.Evening to asr),
+        )
     }
 
     private fun start(set: AdhkarSet, at: Instant) = progress.change(set) { started: SetProgress ->

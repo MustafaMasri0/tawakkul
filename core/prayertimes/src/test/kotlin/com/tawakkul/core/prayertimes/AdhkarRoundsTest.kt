@@ -194,11 +194,11 @@ class AdhkarRoundsTest {
         val fajr = riyadh.adhan(Prayer.Fajr, monday)
         val asr = riyadh.adhan(Prayer.Asr, monday)
 
-        assertEquals(fajr, rounds.lastDailyTime(asr.minusSeconds(1)))
-        assertEquals(asr, rounds.lastDailyTime(at("2026-12-28T20:59", riyadh.place.zone)))
+        assertEquals(fajr, rounds.dailyTimes(asr.minusSeconds(1))[AdhkarSet.Morning])
+        assertEquals(asr, rounds.dailyTimes(at("2026-12-28T20:59", riyadh.place.zone))[AdhkarSet.Evening])
         assertEquals(
             at("2026-12-28T21:00", riyadh.place.zone),
-            rounds.lastDailyTime(at("2026-12-29T03:00", riyadh.place.zone)),
+            rounds.dailyTimes(at("2026-12-29T03:00", riyadh.place.zone))[AdhkarSet.Sleep],
         )
     }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tawakkul.core.data.AdhkarProgressRepository
 import com.tawakkul.core.data.AdhkarRepository
 import com.tawakkul.core.data.AdhkarSettingsRepository
+import com.tawakkul.core.data.PlaceRepository
 import com.tawakkul.core.data.QuranRepository
 import com.tawakkul.core.data.TranslationRepository
 import com.tawakkul.core.model.AdhkarSet
@@ -50,6 +51,7 @@ class AdhkarSetViewModel @AssistedInject constructor(
     private val settings: AdhkarSettingsRepository,
     private val quran: QuranRepository,
     private val translations: TranslationRepository,
+    places: PlaceRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val language = MutableStateFlow(language)
@@ -62,9 +64,15 @@ class AdhkarSetViewModel @AssistedInject constructor(
     private val question = MutableStateFlow(Asking.NotYet)
     private val sleepOffer = MutableStateFlow(Asking.NotYet)
     private val asks: Flow<Asks> =
-        combine(settings.settings, notificationsAllowed, question, sleepOffer) { settings, allowed, question, sleep ->
+        combine(
+            settings.settings,
+            places.place,
+            notificationsAllowed,
+            question,
+            sleepOffer,
+        ) { settings, place, allowed, question, sleep ->
             Asks(
-                toRemind = set in AskedAfter && !allowed && question.isOpen(settings.mayAskToRemind),
+                toRemind = set in AskedAfter && place != null && !allowed && question.isOpen(settings.mayAskToRemind),
                 offersSleep = set == AdhkarSet.Sleep && sleep.isOpen(settings.mayOfferSleep),
                 sleepTime = settings.sleepTime,
             )
